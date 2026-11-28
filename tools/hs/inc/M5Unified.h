@@ -51,7 +51,13 @@ struct M5Canvas {
   void setFont(const lgfx::IFont* f) { font=f->id; } void setTextSize(float s) { size=s; } void setTextDatum(textdatum_t d) { datum=(int)d; } void setTextColor(uint16_t c) { col=c; }
   void drawString(const char* s, int x, int y) { g_texts.push_back({s,x,y,font,size,datum,col}); }
 };
-struct Btn { bool wp=false, wr=false, held=false; bool wasPressed(){return wp;} bool wasReleased(){return wr;} bool isPressed(){return held;} bool pressedFor(uint32_t){return false;} bool wasClicked(){return false;} bool wasHold(){return false;} void setRawState(uint32_t,bool){} };
+// bouton simule : le harnais remplit wp/held puis appelle tick() une fois par image (20 ms) -> clic / maintien comme M5Unified (seuil 500 ms)
+struct Btn { bool wp=false, wr=false, held=false, clk=false, hld=false; int dur=0, prevDur=0;
+  bool wasPressed(){return wp;} bool wasReleased(){return wr;} bool isPressed(){return held;} bool pressedFor(uint32_t ms){return held && dur*20>=(int)ms;}
+  bool wasClicked(){return clk;} bool wasHold(){return hld;} bool isHolding(){return held && dur>=25;} void setRawState(uint32_t,bool){}
+  void tick(){ bool was=prevDur>0; clk=hld=wr=false; if (held) { dur=was?prevDur+1:1; if (dur==25) hld=true; } else { if (was) { wr=true; if (prevDur<25) clk=true; } else if (wp) clk=true; dur=0; } prevDur=dur; } };
+struct Ser_ { template<class... T> void printf(const char*, T...) {} void println(const char*) {} };
+extern Ser_ Serial;
 struct Spk { void tone(float,int,int=-1,bool=true) {} void stop(int=0) {} void setVolume(int) {} void setChannelVolume(int,int) {} };
 struct Imu_ { bool isEnabled(){return true;} void getAccel(float* x,float* y,float* z); };
 struct M5Cfg {};

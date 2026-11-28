@@ -6,10 +6,10 @@
 
 namespace settings {
 
-static const int NROWS = 15, VIS = 6;
-enum { R_BRI, R_VOL, R_MUS, R_CTRL, R_SCREEN, R_DIFF, R_SKIN, R_THEME, R_SLEEP, R_STAB, R_CAL, R_LANG, R_DATE, R_ABOUT, R_BACK };
-static const char* ROWS_EN[NROWS] = {"Brightness", "Volume", "Game music", "Controls", "Screen", "Difficulty", "Skin", "Theme", "Sleep", "Stabilize", "Calibrate", "Language", "Date", "About", "Back"};
-static const char* ROWS_FR[NROWS] = {"Luminosite", "Volume", "Musique jeux", "Commandes", "Ecran", "Difficulte", "Apparence", "Theme", "Veille", "Stabiliser", "Calibrage", "Langue", "Date", "A propos", "Retour"};
+static const int NROWS = 16, VIS = 6;
+enum { R_BRI, R_VOL, R_MUS, R_CTRL, R_SCREEN, R_DIFF, R_SKIN, R_THEME, R_SLEEP, R_STAB, R_CAL, R_LANG, R_DATE, R_ITEST, R_ABOUT, R_BACK };
+static const char* ROWS_EN[NROWS] = {"Brightness", "Volume", "Game music", "Controls", "Screen", "Difficulty", "Skin", "Theme", "Sleep", "Stabilize", "Calibrate", "Language", "Date", "Input test", "About", "Back"};
+static const char* ROWS_FR[NROWS] = {"Luminosite", "Volume", "Musique jeux", "Commandes", "Ecran", "Difficulte", "Apparence", "Theme", "Veille", "Stabiliser", "Calibrage", "Langue", "Date", "Test boutons", "A propos", "Retour"};
 static const char* DIFF_EN[3] = {"EASY", "NORMAL", "HARD"}, *DIFF_FR[3] = {"FACILE", "NORMAL", "DIFFICILE"};
 static int skView = 0;
 static const char* SLEEPS_EN[5] = {"30 s", "1 min", "2 min", "5 min", "never"};
@@ -64,11 +64,11 @@ static void render() {
     else if (i == R_SLEEP) txt((g_lang ? SLEEPS_FR : SLEEPS_EN)[g_sleepIdx], vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
     else if (i == R_LANG) txt(g_lang ? "FRANCAIS" : "ENGLISH", vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
     else if (i == R_STAB || i == R_CAL) { canvas.fillRect(vx - 22, y + 3, 22, 11, P_K); canvas.fillRect(vx - 21, y + 4, 20, 9, P_G); txt("GO", vx - 11, y + 5, &fonts::Font0, P_K, textdatum_t::top_center); }
-    else if (i == R_DATE || i == R_ABOUT) { canvas.fillTriangle(vx - 8, y + 3, vx - 8, y + 13, vx, y + 8, P_K); canvas.fillTriangle(vx - 6, y + 6, vx - 6, y + 10, vx - 3, y + 8, P_G); }
+    else if (i == R_DATE || i == R_ITEST || i == R_ABOUT) { canvas.fillTriangle(vx - 8, y + 3, vx - 8, y + 13, vx, y + 8, P_K); canvas.fillTriangle(vx - 6, y + 6, vx - 6, y + 10, vx - 3, y + 8, P_G); }
   }
   if (top > 0) { canvas.fillTriangle(SCR_W - 9, LY + 1, SCR_W - 14, LY + 7, SCR_W - 4, LY + 7, P_R); }
   if (top + VIS < NROWS) { canvas.fillTriangle(SCR_W - 9, LY + VIS * RH - 1, SCR_W - 14, LY + VIS * RH - 7, SCR_W - 4, LY + VIS * RH - 7, P_R); }
-  ui::footer(L("B:down  PWR:up  A:change", "B:bas  PWR:haut  A:changer"));
+  ui::footer(L("B:down  hold B:up  A:change", "B:bas  B long:haut  A:changer"));
   if (stabStart) {
     int left = 3 - (int)((millis() - stabStart) / 1000);
     ui::window(28, 30, 184, 70, P_G, L("STABILIZE", "STABILISER"));
@@ -134,11 +134,12 @@ static void renderAdmin() {
   }
   if (aTop > 0) canvas.fillTriangle(SCR_W - 9, LY + 1, SCR_W - 14, LY + 7, SCR_W - 4, LY + 7, P_R);
   if (aTop + VISA < NADM) canvas.fillTriangle(SCR_W - 9, LY + VISA * RH - 1, SCR_W - 14, LY + VISA * RH - 7, SCR_W - 4, LY + VISA * RH - 7, P_R);
-  ui::footer(L("B:down PWR:up A:do", "B:bas PWR:haut A:agir"));
+  ui::footer(L("B:down  hold B:up  A:do", "B:bas  B long:haut  A:agir"));
   if (millis() < aMsgUntil) { int w = (int)strlen(aMsg) * 8 + 16; if (w > 226) w = 226; canvas.fillRect(SCR_W / 2 - w / 2, 96, w, 20, P_K); canvas.fillRect(SCR_W / 2 - w / 2 + 1, 97, w - 2, 18, P_S); canvas.fillRect(SCR_W / 2 - w / 2 + 1, 97, w - 2, 1, P_B); txt(aMsg, SCR_W / 2, 98, &fonts::Font2, P_K, textdatum_t::top_center); }
 }
 static void adminLoop() {
-  bool a = M5.BtnA.wasPressed(), b = M5.BtnB.wasPressed(), p = BTN_PWR.wasPressed();
+  int nav = navStep();                                                      // B court = suivant, B maintenu / PWR = precedent (issue #12)
+  bool a = M5.BtnA.wasPressed(), b = nav > 0, p = nav < 0;
   if (b) { aSel = (aSel + 1) % NADM; confirmClear = false; sfx(1200, 15); }
   else if (p) { aSel = (aSel + NADM - 1) % NADM; confirmClear = false; sfx(1000, 15); }
   else if (a) {
@@ -182,7 +183,8 @@ void loop() {
   if (stabStart) {
     if (millis() - stabStart >= 3000) { tilt::zero(); stabStart = 0; sfx(1320, 80); sfx(1760, 120, false); }
   } else {
-    bool a = M5.BtnA.wasPressed(), b = M5.BtnB.wasPressed(), p = BTN_PWR.wasPressed();
+    int nav = navStep();                                                    // B court = suivant, B maintenu / PWR = precedent (issue #12)
+    bool a = M5.BtnA.wasPressed(), b = nav > 0, p = nav < 0;
     if (b) { sel = (sel + 1) % NROWS; sfx(1200, 15); }
     else if (p) { sel = (sel + NROWS - 1) % NROWS; sfx(1000, 15); }
     else if (a) {
@@ -200,6 +202,7 @@ void loop() {
         case R_CAL: tilt::startCalibration(); break;
         case R_LANG: g_lang ^= 1; saveSettings(); sfx(1100, 40); sfx(1500, 60, false); break;
         case R_DATE: session::dateBegin(); sfx(1100, 30); break;
+        case R_ITEST: itest::begin(); sfx(1100, 30); break;                    // test des boutons (issue #8)
         case R_ABOUT: about = true; sfx(1100, 30); break;
         case R_BACK: g_quit = true; break;
       }

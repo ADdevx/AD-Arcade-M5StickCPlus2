@@ -124,6 +124,8 @@ void loop() {
   if (st == LANG) {
     static int sel = 0;
     if (M5.BtnB.wasPressed() || BTN_PWR.wasPressed()) { sel ^= 1; g_lang = sel; sfx(1000, 15); }
+    static bool tLatch = false; if (!M5.BtnB.isPressed()) tLatch = false;
+    if (!tLatch && M5.BtnB.pressedFor(2000) && !M5.BtnA.isPressed()) { tLatch = true; sel ^= 1; g_lang = sel; itest::begin(); return; }   // B maintenu 2 s = test des boutons (issue #8 : A ne validait pas)
     if (M5.BtnA.wasPressed()) { g_lang = sel; saveSettings(); sfx(988, 60); sfx(1318, 90, false); tilt::startCalibration(); st = CALIB; return; }
     ui::bg(t);
     logo(8);
@@ -134,7 +136,11 @@ void loop() {
       txt(i ? "FRANCAIS" : "ENGLISH", 120, y + 1, &fonts::Font2, P_K, textdatum_t::top_center);
       if (on) { canvas.fillTriangle(54, y + 4, 54, y + 12, 60, y + 8, P_R); canvas.fillTriangle(186, y + 4, 186, y + 12, 180, y + 8, P_R); }
     }
-    ui::footer("B:change  A:OK");
+#ifdef AD_CARDPUTER
+    ui::footer("Tab:change  Enter:OK  hold Tab:test");          // le Cardputer n'a pas de boutons A / B (issue #8)
+#else
+    ui::footer("B:change  A:OK  hold B:test");
+#endif
     present(0, 0); delay(10); return;
   }
   if (st == CALIB) {
@@ -332,8 +338,9 @@ void loop() {
   anim++;
   char b[48];
   if (phase == PICK) {
-    if (M5.BtnB.wasPressed()) { pick = (pick + 1) % NELIG; sfx(1200, 15); }
-    if (BTN_PWR.wasPressed()) { pick = (pick + NELIG - 1) % NELIG; sfx(1000, 15); }
+    int nav = navStep();                                                    // B court = suivant, B maintenu / PWR = precedent (issue #12)
+    if (nav > 0) { pick = (pick + 1) % NELIG; sfx(1200, 15); }
+    if (nav < 0) { pick = (pick + NELIG - 1) % NELIG; sfx(1000, 15); }
     if (M5.BtnA.wasPressed()) { game = ELIG[pick]; rounds = mode == 2 ? 3 : 1; soloBest = 0; startMatch(); sfx(880, 40); sfx(1320, 60, false); return; }
     header(L("2 PLAYERS", "2 JOUEURS"), P_G);
     int sl = (int)(sinf(anim * 0.08f) * 2);
@@ -344,7 +351,7 @@ void loop() {
     }
     txt(gameName(ELIG[pick]), SCR_W / 2, 98, &fonts::Font2, P_K, textdatum_t::top_center);
     snprintf(b, sizeof b, "%d/%d", pick + 1, NELIG); txt(b, SCR_W - 5, 3, &fonts::Font0, P_M, textdatum_t::top_right);
-    footer(L("B/PWR: choose   A: select", "B/PWR : choisir   A : valider")); present(0, 0); delay(10); return;
+    footer(L("B: next  hold B: back  A: select", "B : suiv.  B long : prec.  A : valider")); present(0, 0); delay(10); return;
   }
   if (phase == READY) {
     if (round == 0 && pl == 0 && M5.BtnB.wasPressed()) { mode = (mode + 1) % 3; rounds = mode == 2 ? 3 : 1; sfx(1200, 15); }

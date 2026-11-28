@@ -135,8 +135,9 @@ static void render() {
 }
 
 void loop() {
-  if (M5.BtnA.wasPressed() || M5.BtnB.wasPressed()) { page = (page + 1) % PAGES; sfx(1200, 15); }
-  else if (BTN_PWR.wasPressed()) { page = (page + PAGES - 1) % PAGES; sfx(1000, 15); }
+  int nav = navStep();                                                      // A / B court = suivant, B maintenu / PWR = precedent (issue #12)
+  if (M5.BtnA.wasPressed() || nav > 0) { page = (page + 1) % PAGES; sfx(1200, 15); }
+  else if (nav < 0) { page = (page + PAGES - 1) % PAGES; sfx(1000, 15); }
   render();
   present(0, 0);
   delay(10);

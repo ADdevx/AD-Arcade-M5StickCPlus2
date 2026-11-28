@@ -6,7 +6,7 @@
 #include <sstream>
 #include "../../src/main.cpp"
 lgfx::IFont fonts::Font0{0}, fonts::Font2{2}, fonts::Font4{4}, fonts::Font8{8}, fonts::Font8x8C64{9}, fonts::AsciiFont8x16{10};
-std::vector<TextRec> g_texts; M5_ M5;
+std::vector<TextRec> g_texts; M5_ M5; Ser_ Serial;
 std::map<std::string,int>& Preferences::store() { static std::map<std::string,int> m; return m; }
 static uint32_t g_us = 1000000, g_rand = 12345;
 uint32_t micros() { return g_us; } uint32_t millis() { return g_us/1000; } void delay(uint32_t ms) { }
@@ -44,7 +44,8 @@ int main(int argc,char**argv){
     }
     // maintien
     M5.BtnA.held=M5.BtnB.held=M5.BtnPWR.held=false;
-    for (auto &e:ev) if (e.c=="hold" && f>=e.f && f<e.f+atoi(e.d.c_str())) { if (e.a=="A") { M5.BtnA.held=true; if (f==e.f) M5.BtnA.wp=true; } if (e.a=="B") { M5.BtnB.held=true; if (f==e.f) M5.BtnB.wp=true; } }
+    for (auto &e:ev) if (e.c=="hold" && f>=e.f && f<e.f+atoi(e.d.c_str())) { if (e.a=="A") { M5.BtnA.held=true; if (f==e.f) M5.BtnA.wp=true; } if (e.a=="B") { M5.BtnB.held=true; if (f==e.f) M5.BtnB.wp=true; } if (e.a=="P") { M5.BtnPWR.held=true; if (f==e.f) M5.BtnPWR.wp=true; } }
+    M5.BtnA.tick(); M5.BtnB.tick(); M5.BtnPWR.tick();
     g_us += 20000; g_texts.clear(); loop();
     for (auto &e:ev) if (e.f==f && e.c=="shot") dump(e.a.c_str());
     for (auto &e:ev) if (e.f==f && e.c=="ui") {   // apercu direct d'un element du kit UI : ui <genre> <nom>

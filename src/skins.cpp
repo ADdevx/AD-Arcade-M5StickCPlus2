@@ -17,8 +17,9 @@ static void cell(int x, int y, int w, int h) { canvas.fillRect(x, y, w, h, P_K);
 
 void loop() {
   int n = skin::count();
-  if (M5.BtnB.wasPressed()) { sel = (sel + 1) % n; sfx(1200, 20); }
-  if (BTN_PWR.wasPressed()) { sel = (sel + n - 1) % n; sfx(1000, 20); }
+  int nav = navStep();                                                      // B court = suivant, B maintenu / PWR = precedent (issue #12)
+  if (nav > 0) { sel = (sel + 1) % n; sfx(1200, 20); }
+  if (nav < 0) { sel = (sel + n - 1) % n; sfx(1000, 20); }
   bool ok = skin::unlocked(sel);
   if (M5.BtnA.wasPressed()) {
     if (ok) { g_skin = sel; saveSettings(); sfx(988, 50); sfx(1318, 80, false); } else sfx(300, 90);
@@ -68,7 +69,7 @@ void loop() {
     canvas.fillRect(WX + 5, WY + WH - 13, WW - 10, 10, P_K); canvas.fillRect(WX + 6, WY + WH - 12, WW - 12, 8, ((t / 400) & 1) ? P_S : P_B);
     txt(L("A : EQUIP", "A : EQUIPER"), WX + WW / 2, WY + WH - 11, &fonts::Font0, P_K, textdatum_t::top_center);
   }
-  ui::footer(L("B:next  PWR:prev  A:equip  hold PWR:menu", "B:suiv  PWR:prec  A:equiper  PWR long:menu"));
+  ui::footer(L("B:next  hold B:prev  A:equip", "B:suiv  B long:prec  A:equiper"));
   present(0, 0);
 }
 
