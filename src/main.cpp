@@ -86,6 +86,7 @@ void present(int ox, int oy) {
 }
 
 static bool g_pwrHold = false;   // vrai une frame quand l'utilisateur demande "retour au menu" (PWR maintenu ou A+B maintenus)
+static bool g_bChord = false;    // B est (ou vient d'etre) appuye en meme temps que A
 
 // M5.update() + corrections de boutons selon l'appareil :
 //  - StickC / StickC Plus / StickS3 : le bouton PWR est lu par le circuit d'alimentation (AXP192 / M5PM1). La bibliotheque ne
@@ -142,6 +143,24 @@ void btnUpdate() {
   static uint32_t chord = 0;
   if (M5.BtnA.isPressed() && M5.BtnB.isPressed()) { if (!chord) chord = now; else if (now - chord > 1200) { g_pwrHold = true; chord = 0; } }
   else chord = 0;
+  // B a servi a un A+B (retour menu, chute Tetris...) : son relachement ne doit pas compter comme "suivant" (navStep)
+  if (!M5.BtnB.isPressed() && !M5.BtnB.wasReleased()) g_bChord = false;
+  if (M5.BtnA.isPressed() && M5.BtnB.isPressed()) g_bChord = true;
+}
+
+// Listes (menu, reglages, skins...) : B court = suivant, B maintenu = precedent qui se repete, PWR = precedent.
+// Issue #12 : sur StickS3 le PWR n'est pas lisible, B ne faisait qu'avancer (25 entrees : un appui de trop = 24 de plus).
+// "Suivant" part au relachement de B (avant 0,5 s), sinon on ne pourrait pas distinguer un appui d'un maintien.
+int navStep() {
+  static uint32_t rep = 0;
+  uint32_t now = millis();
+  auto &b = M5.BtnB;
+  if (BTN_PWR.wasPressed()) return -1;
+  if (g_bChord) return 0;
+  if (b.wasClicked()) return 1;
+  if (b.wasHold()) { rep = now + 380; return -1; }
+  if (b.isHolding() && now >= rep) { rep = now + 170; return -1; }
+  return 0;
 }
 
 void sfx(int freq, int ms, bool stopPrev) { if (g_sound) { bgm::onSfx(ms); M5.Speaker.tone(freq, ms, -1, stopPrev); } }
@@ -418,6 +437,7 @@ static void intro() {
 
 void setup() {
   auto cfg = M5.config();
+  cfg.serial_baudrate = 115200;              // M5Unified ne demarre pas Serial par defaut : necessaire pour le journal de diagnostic (issue #8)
 #ifdef AD_CARDPUTER
   M5Cardputer.begin(cfg, true);
 #else
@@ -428,6 +448,8 @@ void setup() {
     g_pwrIsC = bd == m5::board_t::board_M5Stack || bd == m5::board_t::board_M5StackCore2 || bd == m5::board_t::board_M5Tough
             || bd == m5::board_t::board_M5StackCoreS3 || bd == m5::board_t::board_M5StackCoreS3SE;
     if (g_pwrIsC) g_baseRot = 0; }                                                               // M5Stack Core : paysage normal (boutons en bas) = rotation 0 (teste sur Grey, issue #9)
+  // journal de demarrage sur le port serie (115200) : aide les rapports de bug (issue #8)
+  Serial.printf("[AD Arcade] v%s board=%d imu=%d pwrIsC=%d\n", AD_VERSION, (int)M5.getBoard(), (int)M5.Imu.isEnabled(), (int)g_pwrIsC);
   M5.Display.setRotation(g_baseRot);
   if (M5.Display.width() < M5.Display.height()) g_baseRot = (g_baseRot + 1) & 3;   // securite : toujours en paysage (selon la version de M5GFX)
   applyRotation();
@@ -457,6 +479,10 @@ void setup() {
 void loop() {
   btnUpdate();
   bool anyBtn = M5.BtnA.wasPressed() || M5.BtnB.wasPressed() || BTN_PWR.wasPressed();
+  if (itest::active()) {                                                    // test des boutons (issue #8) : A+B ou PWR maintenus = sortir
+    if (g_pwrHold || BTN_PWR.pressedFor(1500)) { itest::end(); sfx(440, 60); sfx(330, 90, false); } else itest::loop();
+    lastAct = millis(); return;
+  }
   if (wizard::active()) { wizard::loop(); lastAct = millis(); return; }
   if (tilt::calibrating()) { tilt::calibrationStep(); lastAct = millis(); return; }
   if (running >= 0) {
@@ -477,7 +503,7 @@ void loop() {
   uint32_t now = millis();
   // ----- ecran de veille (uniquement dans le menu)
   if (saver) {
-    if (anyBtn) { saver = 0; applyBrightness(); lastAct = now; return; }          // le 1er appui reveille seulement
+    if (anyBtn) { saver = 0; applyBrightness(); lastAct = now; if (M5.BtnB.isPressed()) g_bChord = true; return; }   // le 1er appui reveille seulement (B : ne pas avancer au relachement)
     if (saver == 1) { drawSaver(); delay(16); if (now - lastAct > SLEEP_MS[g_sleepIdx] + 60000) { saver = 2; M5.Display.setBrightness(0); } }
     else delay(40);
     return;
@@ -488,8 +514,9 @@ void loop() {
     batT = now; int l = M5.Power.getBatteryLevel(); if (l >= 0) batLevel = l > 100 ? 100 : l;
     batChg = M5.Power.isCharging() == m5::Power_Class::is_charging;
   }
-  if (M5.BtnB.wasPressed()) { sel = (sel + 1) % NGAMES; slide = -1; sfx(1200, 20); }
-  if (BTN_PWR.wasPressed()) { sel = (sel + NGAMES - 1) % NGAMES; slide = 1; sfx(1000, 20); }
+  int nav = navStep();                                                      // B court = suivant, B maintenu / PWR = precedent (issue #12)
+  if (nav > 0) { sel = (sel + 1) % NGAMES; slide = -1; sfx(1200, 20); }
+  if (nav < 0) { sel = (sel + NGAMES - 1) % NGAMES; slide = 1; sfx(1000, 20); }
   if (slide != 0) { slide *= 0.7f; if (fabsf(slide) < 0.03f) slide = 0; }
   if (M5.BtnA.wasPressed()) {
     mp.putInt("sel", sel); sfx(880, 50); sfx(1320, 90, false);

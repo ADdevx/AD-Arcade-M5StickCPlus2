@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9.3
+- **Input test screen** (Settings > Input test): shows live the raw state of A, B and PWR, the Go button and the keyboard keys (Cardputer) and the motion sensor. On the first-boot language screen, hold B (Tab on the Cardputer) for 2 seconds to open it, even if A does not work. Exit: hold A+B or PWR. The firmware also prints its version and detected board on the serial port (115200) at boot. This helps to report button problems like #8.
+- **Go back in lists without PWR** (#12, idea by @Senshu-hiro2): short press B = next, hold B = previous (repeats while held). PWR still goes back. Works in the main menu, Settings, Skins, Trophies, Stats and the 2 Players game choice. Useful on the StickS3, where PWR cannot be read.
+- **Cardputer**: the language screen now shows "Tab:change Enter:OK".
+
 ## v1.9.2
 - **Cardputer / Cardputer-ADV**: Enter, Space and the Go button work again as A (the language screen could not be validated). The Go button was read with `digitalRead(0)`, which always returns LOW with Arduino-ESP32 3.x, so A stayed pressed forever (#8).
 - **M5Stack Core (Basic / Grey / Fire / Core2)**: normal landscape orientation, buttons below the screen (#9, patch by @Senshu-hiro2).

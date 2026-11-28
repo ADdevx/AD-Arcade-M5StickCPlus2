@@ -22,7 +22,7 @@ extern bool g_pwrIsC;
 #ifndef SCR_ROT
 #define SCR_ROT 3          // 1 ou 3 : change le sens de l'ecran (donc haut/bas physiques)
 #endif
-#define AD_VERSION "1.9.2"   // version affichee dans les reglages
+#define AD_VERSION "1.9.3"   // version affichee dans les reglages
 #define SCR_W   240
 #define SCR_H   135
 
@@ -60,6 +60,11 @@ static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (
 void present(int ox = 0, int oy = 0);   // envoie le tampon a l'ecran (mis a l'echelle sur les petits ecrans, ex. StickC 160x80)
 void btnUpdate();   // M5.update() + bouton PWR de remplacement sur les appareils qui n'en ont pas (Nesso N1 : toucher l'ecran)
 void sfx(int freq, int ms, bool stopPrev = true);   // son (defini dans main.cpp) ; muet si le son est coupe dans les reglages
+// navigation dans les listes (issue #12 : le StickS3 n'a pas de PWR lisible) : B court = suivant (+1),
+// B maintenu = precedent (-1, avec repetition), PWR = precedent (-1). 0 = rien. B pendant A+B (retour menu) est ignore.
+int navStep();
+// ecran "test des boutons" (issue #8) : montre l'etat brut des boutons / touches / capteur pour les rapports de bug
+namespace itest { void begin(); void loop(); void end(); bool active(); }
 
 // reglages globaux (definis dans main.cpp, modifies dans settings.cpp)
 extern int  g_bright;       // 0..4

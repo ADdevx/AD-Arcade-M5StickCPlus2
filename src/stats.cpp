@@ -97,12 +97,13 @@ static void render() {
   ui::header("STATS", P_S);
   char b[24]; snprintf(b, sizeof b, "%d/%d", page + 1, PGS); txt(b, SCR_W - 4, 5, &fonts::Font0, P_K, textdatum_t::top_right);
   if (page == 0) renderSummary(); else renderList(page - 1);
-  ui::footer(L("A/B: next page  hold PWR: menu", "A/B : page suiv.  PWR long : menu"));
+  ui::footer(L("A/B: next  hold B: back  A+B: menu", "A/B : suiv.  B long : prec.  A+B : menu"));
 }
 
 void loop() {
-  if (M5.BtnA.wasPressed() || M5.BtnB.wasPressed()) { page = (page + 1) % PGS; sfx(1200, 15); }
-  else if (BTN_PWR.wasPressed()) { page = (page + PGS - 1) % PGS; sfx(1000, 15); }
+  int nav = navStep();                                                      // A / B court = suivant, B maintenu / PWR = precedent (issue #12)
+  if (M5.BtnA.wasPressed() || nav > 0) { page = (page + 1) % PGS; sfx(1200, 15); }
+  else if (nav < 0) { page = (page + PGS - 1) % PGS; sfx(1000, 15); }
   render();
   present(0, 0);
   delay(10);
