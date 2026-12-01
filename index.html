@@ -316,6 +316,8 @@ tr:last-child td { border-bottom: 0; }
 .step i { font-style: normal; font-family: var(--digits); font-size: 2.4rem; color: var(--ember); line-height: 1; }
 .step h3 { font-size: 1.4rem; }
 .step p { color: var(--mute); font-size: .96rem; }
+.step p a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.step p.note { margin-top: .6rem; font-size: .85rem; opacity: .85; }
 .code { display: flex; align-items: center; gap: 10px; margin-top: 6px; background: #07061a; border: 1px solid var(--line); padding: 10px 12px; min-width: 0; }
 .code code { font-family: var(--mono); font-size: .78rem; color: var(--mint); overflow-x: auto; white-space: nowrap; flex: 1; min-width: 0; }
 .code button { font-family: var(--mono); font-size: .72rem; background: var(--violet); color: var(--ink); border: 0; padding: 6px 10px; cursor: pointer; }
@@ -382,7 +384,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
         <p class="lede">18 original games in hand-made 16-bit pixel art, for the M5StickC Plus2 and its cousins. Tilt it, press a button, play.</p>
         <div class="cta">
           <a class="btn magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>▼ Download v1.9.4</span></a>
-          <a class="btn ghost magnet" href="https://burner.m5stack.com/Q5BB26" target="_blank" rel="noopener"><span>Flash with M5Burner</span></a>
+          <a class="btn ghost magnet" href="https://burner.m5stack.com/developers/504625" target="_blank" rel="noopener"><span>Flash with M5Burner</span></a>
         </div>
         <div class="meta"><span><b>●</b> Free to flash</span><span>ESP32 · 240×135 screen</span><span>No Wi-Fi needed</span></div>
       </div>
@@ -609,7 +611,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       </div>
       <div class="steps">
         <div class="step rise"><i>1</i><h3>Download</h3><p>Get the <code>.bin</code> for your device from the latest GitHub release.</p></div>
-        <div class="step rise"><i>2</i><h3>Flash</h3><p>Use M5Burner, or flash it at address <code>0x0</code> from a terminal:</p>
+        <div class="step rise"><i>2</i><h3>Flash</h3><p>Use <a href="https://burner.m5stack.com/developers/504625" target="_blank" rel="noopener">M5Burner</a> (search "AD Arcade"), or flash it at address <code>0x0</code> from a terminal:</p><p class="note">v1.9.4 is in review on M5Burner. Until it is approved, M5Burner still offers v1.9.3: take v1.9.4 from GitHub.</p>
           <div class="code"><code id="cmd">esptool.py --chip esp32 write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.9.4.bin</code><button type="button" id="copy">Copy</button></div></div>
         <div class="step rise"><i>3</i><h3>Play</h3><p>Pick your language, hold the stick still for calibration, set the date. The menu opens and you're in.</p></div>
       </div>
@@ -639,6 +641,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       <div class="cta">
         <a class="btn magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>▼ Download v1.9.4</span></a>
         <a class="btn ghost magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2" target="_blank" rel="noopener"><span>View on GitHub</span></a>
+        <a class="btn ghost magnet" href="https://burner.m5stack.com/developers/504625" target="_blank" rel="noopener"><span>M5Burner page</span></a>
       </div>
     </div>
   </section>
