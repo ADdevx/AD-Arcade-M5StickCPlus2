@@ -15,7 +15,7 @@ static bool on = false;
 static int nA = 0, nB = 0, nP = 0;
 
 bool active() { return on; }
-void begin() { on = true; nA = nB = nP = 0; Serial.printf("[AD Arcade] input test v%s board=%d\n", AD_VERSION, (int)M5.getBoard()); }
+void begin() { on = true; nA = nB = nP = 0; Serial.printf("[AD Arcade] input test v%s board=%d (%s)\n", AD_VERSION, (int)M5.getBoard(), boardName()); }
 void end() { on = false; }
 
 static void key(int x, int y, const char* name, bool down, int count) {
@@ -34,7 +34,7 @@ void loop() {
   canvas.fillScreen(P_D);
   ui::header("INPUT TEST", P_G);
   char b[64];
-  snprintf(b, sizeof b, "v%s  board %d  imu %s", AD_VERSION, (int)M5.getBoard(), M5.Imu.isEnabled() ? "on" : "off");
+  snprintf(b, sizeof b, "v%s  %s  imu %s", AD_VERSION, boardName(), M5.Imu.isEnabled() ? "on" : "off");   // nom de la carte (issue #11)
   txt(b, SCR_W / 2, 20, &fonts::Font0, P_B, textdatum_t::top_center);
 
   key(8, 30, "A", M5.BtnA.isPressed(), nA);

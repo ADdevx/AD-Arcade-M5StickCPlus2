@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.9.4
+- **Ember Pinball**: each flipper follows the button on its side of the screen, labels match the device (#16). M5Stack: A = left, B = right + launch, C = pause. StickC Plus2: A = left, B = right + launch.
+- **M5Stack menu**: B (middle) = previous, C (right) = next (#16).
+- **Menu title** no longer overlaps the "25/25" counter (#16).
+- **Devices without a clock chip** (StickS3, Cardputer): the date set in the setup or in Settings > Date keeps running until power off; the daily challenge asks for the date when unknown (#14).
+- **Device name** shown in the intro, the Input test screen and the serial boot line (#11).
+- M5GFX and M5Unified updated to 0.3.1 for all builds (#17).
+
 ## v1.9.3
 - **Input test screen** (Settings > Input test): shows live the raw state of A, B and PWR, the Go button and the keyboard keys (Cardputer) and the motion sensor. On the first-boot language screen, hold B (Tab on the Cardputer) for 2 seconds to open it, even if A does not work. Exit: hold A+B or PWR. The firmware also prints its version and detected board on the serial port (115200) at boot. This helps to report button problems like #8.
 - **Go back in lists without PWR** (#12, idea by @Senshu-hiro2): short press B = next, hold B = previous (repeats while held). PWR still goes back. Works in the main menu, Settings, Skins, Trophies, Stats and the 2 Players game choice. Useful on the StickS3, where PWR cannot be read.
