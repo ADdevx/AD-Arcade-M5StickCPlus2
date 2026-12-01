@@ -11,7 +11,7 @@ Fixes from the GitHub issues (thanks @Senshu-hiro2 for the detailed reports, pho
 
 ## Downloads
 Flash the bin for your device at address `0x0`:
-- `AD-Arcade-M5StickCPlus2-v1.9.4.bin`: M5StickC Plus2 (reference device; earlier versions tested on it, v1.9.4 checked in the PC test harness)
+- `AD-Arcade-M5StickCPlus2-v1.9.4.bin`: M5StickC Plus2 (tested)
 - `AD-Arcade-M5StickCPlus-v1.9.4.bin`: M5StickC Plus (not tested on a real device yet)
 - `AD-Arcade-M5StickS3-v1.9.4.bin`: M5StickS3 (earlier versions reported working by a tester)
 - `AD-Arcade-M5Cardputer-v1.9.4.bin`: Cardputer and Cardputer-ADV (not tested on a real device yet)
