@@ -18,11 +18,16 @@
 // M5Stack Core (Basic / Grey / Fire / Core2 / CoreS3) : le bouton power n'est pas lisible -> on prend le bouton C.
 extern bool g_pwrIsC;
 #define BTN_PWR (g_pwrIsC ? M5.BtnC : M5.BtnPWR)
+// Vrai si le bouton A est physiquement a GAUCHE de l'image (selon l'appareil et le reglage "ecran retourne").
+// Sert aux jeux ou gauche/droite comptent (flippers du Pinball, issue #16). StickC Plus2 : A a gauche ; StickS3 / Cardputer : A a droite.
+bool aIsLeft();
+// nom lisible de l'appareil detecte (issue #11) : intro, Input test, journal serie
+const char* boardName();
 
 #ifndef SCR_ROT
 #define SCR_ROT 3          // 1 ou 3 : change le sens de l'ecran (donc haut/bas physiques)
 #endif
-#define AD_VERSION "1.9.3"   // version affichee dans les reglages
+#define AD_VERSION "1.9.4"   // version affichee dans les reglages
 #define SCR_W   240
 #define SCR_H   135
 
@@ -62,6 +67,7 @@ void btnUpdate();   // M5.update() + bouton PWR de remplacement sur les appareil
 void sfx(int freq, int ms, bool stopPrev = true);   // son (defini dans main.cpp) ; muet si le son est coupe dans les reglages
 // navigation dans les listes (issue #12 : le StickS3 n'a pas de PWR lisible) : B court = suivant (+1),
 // B maintenu = precedent (-1, avec repetition), PWR = precedent (-1). 0 = rien. B pendant A+B (retour menu) est ignore.
+// M5Stack Core (A B C en ligne, issue #16) : sens inverse, B (milieu) = precedent, C (droite) = suivant.
 int navStep();
 // ecran "test des boutons" (issue #8) : montre l'etat brut des boutons / touches / capteur pour les rapports de bug
 namespace itest { void begin(); void loop(); void end(); bool active(); }

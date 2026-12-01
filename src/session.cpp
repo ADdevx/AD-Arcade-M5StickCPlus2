@@ -23,11 +23,28 @@ static int weekdayOf(long day) { return (int)(((day + 4) % 7 + 7) % 7); }       
 static const char* WD_EN[7] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"}, *WD_FR[7] = {"dim", "lun", "mar", "mer", "jeu", "ven", "sam"};
 static const char* MO_EN[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}, *MO_FR[12] = {"jan", "fev", "mar", "avr", "mai", "juin", "juil", "aout", "sep", "oct", "nov", "dec"};
 
-static bool clockOk() { return M5.Rtc.isEnabled(); }
+// Horloge logicielle (issue #14) : les appareils sans puce RTC (StickS3, Cardputer...) n'avaient jamais de date,
+// donc pas de defi du jour. La date reglee (assistant ou Reglages > Date) est gardee ici et avance avec millis()
+// jusqu'a l'extinction ; au prochain demarrage le defi du jour redemande la date.
+static bool softOk = false; static long softDay = 0; static long softSec = 0; static uint32_t softMs = 0;
+static void softNow(long& day, long& sec) {
+  long s = softSec + (long)((millis() - softMs) / 1000); day = softDay + s / 86400; sec = s % 86400;
+}
+static void civilFromDays(long z, int& y, int& m, int& d) {                          // inverse de daysFromCivil
+  z += 719468; long era = (z >= 0 ? z : z - 146096) / 146097; unsigned doe = (unsigned)(z - era * 146097);
+  unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  unsigned mp = (5 * doy + 2) / 153; d = (int)(doy - (153 * mp + 2) / 5 + 1); m = (int)(mp < 10 ? mp + 3 : mp - 9); y = (int)(yoe + era * 400 + (m <= 2));
+}
 static bool readDate(int& y, int& m, int& d) {
-  if (!clockOk()) return false;
-  auto dt = M5.Rtc.getDate(); y = dt.year; m = dt.month; d = dt.date;
+  if (M5.Rtc.isEnabled()) { auto dt = M5.Rtc.getDate(); y = dt.year; m = dt.month; d = dt.date; }
+  else if (softOk) { long day, sec; softNow(day, sec); civilFromDays(day, y, m, d); }
+  else return false;
   return y >= 2025 && y <= 2099 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+}
+static void readTime(int& h, int& mi) {
+  if (M5.Rtc.isEnabled()) { auto t = M5.Rtc.getTime(); h = t.hours; mi = t.minutes; }
+  else if (softOk) { long day, sec; softNow(day, sec); h = (int)(sec / 3600); mi = (int)(sec / 60 % 60); }
+  else { h = 12; mi = 0; }
 }
 static void buildDefault(int& y, int& m, int& d) {                                    // date de compilation du firmware : bon point de depart
   static const char* MN[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
@@ -67,7 +84,7 @@ int activeGame() { return activeIdx; }
 // ----------------------------------------------------------------------------- reglage de la date et de l'heure
 static bool dEd = false; static int dY = 2026, dM = 1, dD = 1, dH = 12, dMi = 0, dField = 0; static uint32_t dRep = 0;
 bool dateEditing() { return dEd; }
-void dateBegin() { dEd = true; dField = 0; if (!readDate(dY, dM, dD)) buildDefault(dY, dM, dD); auto t = M5.Rtc.getTime(); dH = t.hours; dMi = t.minutes; if (dH < 0 || dH > 23) dH = 12; if (dMi < 0 || dMi > 59) dMi = 0; }
+void dateBegin() { dEd = true; dField = 0; if (!readDate(dY, dM, dD)) buildDefault(dY, dM, dD); readTime(dH, dMi); if (dH < 0 || dH > 23) dH = 12; if (dMi < 0 || dMi > 59) dMi = 0; }
 static void dateChange(int s) {
   if (dField == 0) { dD += s; int n = daysInMonth(dY, dM); if (dD > n) dD = 1; if (dD < 1) dD = n; }
   else if (dField == 1) { dM += s; if (dM > 12) dM = 1; if (dM < 1) dM = 12; if (dD > daysInMonth(dY, dM)) dD = daysInMonth(dY, dM); }
@@ -87,8 +104,8 @@ void dateLoop() {
     if (dField < 4) { dField++; sfx(1200, 15); }
     else {
       m5::rtc_date_t dt; dt.year = dY; dt.month = dM; dt.date = dD; dt.weekDay = weekdayOf(daysFromCivil(dY, dM, dD));
-      M5.Rtc.setDate(dt);
-      m5::rtc_time_t tm; tm.hours = dH; tm.minutes = dMi; tm.seconds = 0; M5.Rtc.setTime(tm);
+      if (M5.Rtc.isEnabled()) { M5.Rtc.setDate(dt); m5::rtc_time_t tm; tm.hours = dH; tm.minutes = dMi; tm.seconds = 0; M5.Rtc.setTime(tm); }
+      softDay = daysFromCivil(dY, dM, dD); softSec = dH * 3600L + dMi * 60L; softMs = millis(); softOk = true;   // sans RTC (issue #14)
       dEd = false; sfx(988, 60); sfx(1318, 90, false); return;
     }
   }
@@ -172,7 +189,7 @@ namespace session {
 namespace daily {
 using namespace session;
 static const int MAXTRIES = 3;
-enum { HOME, PLAY, NOCLOCK };
+enum { HOME, PLAY };
 static int phase = HOME; static long today = 0; static int gameOfDay = 0, tries = 0, tbest = 0, streak = 0, bestSt = 0; static uint32_t seed = 0;
 static int hist[7]; static long histDay[7];
 static bool over = false, armed = true; static uint32_t finishAt = 0; static int anim = 0;
@@ -211,8 +228,7 @@ void adminReset(int st) {                      // mode admin : remet les essais 
 }
 void begin() {
   phase = HOME; anim = 0; exitRun();
-  if (!clockOk()) { phase = NOCLOCK; return; }
-  int y, m, d; if (!readDate(y, m, d)) { dateBegin(); return; }
+  int y, m, d; if (!readDate(y, m, d)) { dateBegin(); return; }       // pas de date connue (sans RTC : apres chaque demarrage) : on la demande (issue #14)
   loadDay();
 }
 void onOver(int id, int score) {
@@ -276,13 +292,6 @@ static void renderHome() {
 void loop() {
   if (dateEditing()) { dateLoop(); if (!dateEditing()) { begin(); } return; }
   anim++;
-  if (phase == NOCLOCK) {
-    header(L("DAILY CHALLENGE", "DEFI DU JOUR"), rgb(255, 160, 80));
-    txt(L("No clock on this device", "Pas d'horloge sur cet appareil"), SCR_W / 2, 50, &fonts::Font2, TFT_WHITE, textdatum_t::top_center);
-    txt(L("The daily challenge needs the", "Le defi du jour a besoin de"), SCR_W / 2, 74, &fonts::Font0, rgb(140, 150, 205), textdatum_t::top_center);
-    txt(L("built-in clock to know the date.", "l'horloge interne pour la date."), SCR_W / 2, 86, &fonts::Font0, rgb(140, 150, 205), textdatum_t::top_center);
-    footer(L("hold PWR: menu", "PWR long : menu")); present(0, 0); delay(10); return;
-  }
   if (phase == HOME) {
     if (M5.BtnB.wasPressed()) { dateBegin(); sfx(1200, 15); return; }
     if (M5.BtnA.wasPressed() && tries < MAXTRIES) { startRun(); return; }

@@ -151,7 +151,7 @@ void btnUpdate() {
 // Listes (menu, reglages, skins...) : B court = suivant, B maintenu = precedent qui se repete, PWR = precedent.
 // Issue #12 : sur StickS3 le PWR n'est pas lisible, B ne faisait qu'avancer (25 entrees : un appui de trop = 24 de plus).
 // "Suivant" part au relachement de B (avant 0,5 s), sinon on ne pourrait pas distinguer un appui d'un maintien.
-int navStep() {
+static int navRaw() {
   static uint32_t rep = 0;
   uint32_t now = millis();
   auto &b = M5.BtnB;
@@ -161,6 +161,46 @@ int navStep() {
   if (b.wasHold()) { rep = now + 380; return -1; }
   if (b.isHolding() && now >= rep) { rep = now + 170; return -1; }
   return 0;
+}
+// M5Stack Core : A, B, C sont en ligne sous l'ecran. B (milieu) est a gauche de C : B doit reculer et C avancer (issue #16)
+int navStep() { int s = navRaw(); return g_pwrIsC ? -s : s; }
+
+// Ou est le bouton A par rapport a l'image ? (issue #16 : sur M5Stack, A a gauche pilotait le flipper droit)
+//  - StickC / Plus / Plus2 (rotation 3) : bouton M5 (A) a gauche, B en bas, PWR en haut
+//  - StickS3 (rotation 3) : A a droite, B en haut (photos de Senshu-hiro2)
+//  - M5Stack Core : A B C en ligne sous l'ecran, A a gauche
+//  - Cardputer : A = Entree (a droite du clavier), B = Tab / Ctrl (a gauche)
+// L'ecran retourne (Reglages > Screen) inverse gauche et droite.
+bool aIsLeft() {
+#if defined(AD_CARDPUTER)
+  bool left = false;
+#elif defined(CONFIG_IDF_TARGET_ESP32S3)
+  bool left = g_pwrIsC;                              // CoreS3 : A a gauche ; StickS3 : A a droite
+#else
+  bool left = true;
+#endif
+  return g_flip ? !left : left;
+}
+
+// Nom de l'appareil (issue #11, idee de Senshu-hiro2). Carte inconnue : numero renvoye par M5.getBoard().
+const char* boardName() {
+  using m5::board_t;
+  switch (M5.getBoard()) {
+    case board_t::board_M5Stack:          return "M5Stack";
+    case board_t::board_M5StackCore2:     return "M5Stack Core2";
+    case board_t::board_M5Tough:          return "M5Tough";
+    case board_t::board_M5StackCoreS3:    return "M5Stack CoreS3";
+    case board_t::board_M5StackCoreS3SE:  return "M5Stack CoreS3 SE";
+    case board_t::board_M5StickC:         return "M5StickC";
+    case board_t::board_M5StickCPlus:     return "M5StickC Plus";
+    case board_t::board_M5StickCPlus2:    return "M5StickC Plus2";
+    case board_t::board_M5StickS3:        return "M5StickS3";
+    case board_t::board_M5Cardputer:      return "M5Cardputer";
+    case board_t::board_M5CardputerADV:   return "M5Cardputer ADV";
+    case board_t::board_ArduinoNessoN1:   return "Nesso N1";
+    default: break;
+  }
+  static char b[16]; snprintf(b, sizeof b, "board %d", (int)M5.getBoard()); return b;
 }
 
 void sfx(int freq, int ms, bool stopPrev) { if (g_sound) { bgm::onSfx(ms); M5.Speaker.tone(freq, ms, -1, stopPrev); } }
@@ -321,8 +361,11 @@ static void drawMenu() {
   // --- barre du haut
   canvas.fillRect(0, 0, SCR_W, 21, P_K); canvas.fillRect(0, 0, SCR_W, 19, P_D); canvas.fillRect(0, 0, SCR_W, 1, P_M); canvas.fillRect(0, 19, SCR_W, 1, P_G);
   drawBattery(4, 4, batLevel, batChg);
-  if (!(toastT && t - toastT < 2200)) { const char* T = "AD ARCADE"; txt(T, SCR_W / 2 + 22, 3, &fonts::Font4, P_R, textdatum_t::top_center); txtO(T, SCR_W / 2 + 21, 2, &fonts::Font4, P_G, P_K, textdatum_t::top_center); }
   char b[24]; snprintf(b, sizeof b, "%d/%d", sel + 1, NGAMES); txt(b, SCR_W - 4, 6, &fonts::Font0, P_B, textdatum_t::top_right);
+  // titre centre ENTRE la pile (finit vers x = 56) et le compteur : avant il etait centre en x = 141 et sa largeur reelle
+  // (~133 px en Font4) chevauchait "10/25".."25/25" (issue #16, photos M5Stack Grey / Core2 de Senshu-hiro2)
+  const int titleCx = (58 + (SCR_W - 4 - (int)strlen(b) * 6 - 4)) / 2;
+  if (!(toastT && t - toastT < 2200)) { const char* T = "AD ARCADE"; txt(T, titleCx + 1, 3, &fonts::Font4, P_R, textdatum_t::top_center); txtO(T, titleCx, 2, &fonts::Font4, P_G, P_K, textdatum_t::top_center); }
   // --- carrousel
   float pulse = (sinf(t * 0.008f) + 1) * 0.5f;
   for (int d = -1; d <= 1; d++) {
@@ -356,8 +399,8 @@ static void drawMenu() {
   }
   if (toastT && t - toastT < 2200) {                                                     // posture detectee par le gyroscope
     bool flat = tilt::posture() == 0; int w = 104;                                         // a la place du titre (ne cache plus l'icone)
-    canvas.fillRect(SCR_W / 2 + 21 - w / 2, 2, w, 15, P_K); canvas.fillRect(SCR_W / 2 + 22 - w / 2, 3, w - 2, 13, P_S);
-    txt(flat ? L("FLAT MODE", "MODE A PLAT") : L("UPRIGHT MODE", "MODE DEBOUT"), SCR_W / 2 + 21, 6, &fonts::Font0, P_K, textdatum_t::top_center);
+    canvas.fillRect(titleCx - w / 2, 2, w, 15, P_K); canvas.fillRect(titleCx + 1 - w / 2, 3, w - 2, 13, P_S);
+    txt(flat ? L("FLAT MODE", "MODE A PLAT") : L("UPRIGHT MODE", "MODE DEBOUT"), titleCx, 6, &fonts::Font0, P_K, textdatum_t::top_center);
   }
 }
 
@@ -385,7 +428,9 @@ static void intro() {
                        "TETRIS  SNAKE  LUNAR LANDER  FLAP BIRD  RACING  FLIGHT  AND MORE ***  "
                        "25 FAMOUS TUNES TO PLAY ***  CODED ON AN ESP32 WITH LOVE ***  GREETINGS TO ALL M5 FANS ***  ENJOY !!!     ";
   const int SL = strlen(SCROLL);
-  const char* SUB = "WELCOME  -  M5STICKC PLUS2 EDITION";
+  // nom de l'appareil reel (issue #11) : avant, "M5STICKC PLUS2" s'affichait sur tous les modeles
+  char SUB[40]; snprintf(SUB, sizeof SUB, "WELCOME  -  %s EDITION", boardName());
+  for (char* p = SUB; *p; p++) if (*p >= 'a' && *p <= 'z') *p -= 32;
   static const int ARP[16] = {220, 262, 330, 440, 330, 262, 220, 262, 196, 247, 294, 392, 294, 247, 196, 247};
   if (!starsInit) initStars();
   float sx = SCR_W; int t = 0;
@@ -449,7 +494,7 @@ void setup() {
             || bd == m5::board_t::board_M5StackCoreS3 || bd == m5::board_t::board_M5StackCoreS3SE;
     if (g_pwrIsC) g_baseRot = 0; }                                                               // M5Stack Core : paysage normal (boutons en bas) = rotation 0 (teste sur Grey, issue #9)
   // journal de demarrage sur le port serie (115200) : aide les rapports de bug (issue #8)
-  Serial.printf("[AD Arcade] v%s board=%d imu=%d pwrIsC=%d\n", AD_VERSION, (int)M5.getBoard(), (int)M5.Imu.isEnabled(), (int)g_pwrIsC);
+  Serial.printf("[AD Arcade] v%s board=%d (%s) imu=%d pwrIsC=%d\n", AD_VERSION, (int)M5.getBoard(), boardName(), (int)M5.Imu.isEnabled(), (int)g_pwrIsC);
   M5.Display.setRotation(g_baseRot);
   if (M5.Display.width() < M5.Display.height()) g_baseRot = (g_baseRot + 1) & 3;   // securite : toujours en paysage (selon la version de M5GFX)
   applyRotation();

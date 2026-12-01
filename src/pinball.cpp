@@ -138,7 +138,7 @@ static void physicsStep(bool fl, bool fr) {
 }
 
 // ------------------------------------------------------------------ boucle de jeu
-static void step(bool a, bool b, bool aP, bool bP) {
+static void step(bool r, bool l, bool rP, bool lP) {   // r / l = boutons des flippers droit / gauche (voir loop)
   tick++;
 #ifdef ZTEST
   if (getenv("ZLOG") && tick % 50 == 0) fprintf(stderr, "t=%u ball=%.1f,%.1f v=%.2f,%.2f lane=%d plunge=%d saucer=%d score=%lu balls=%d%c", (unsigned)tick, bx, by, vx, vy, (int)inLane, plunge, saucerT, (unsigned long)score, balls, 10);
@@ -148,12 +148,12 @@ static void step(bool a, bool b, bool aP, bool bP) {
   if (tgtT > 0 && --tgtT == 0) for (auto& t : targetUp) t = true;
   if (nudgeT > 0) nudgeT--; else nudges = 0;
   // couloirs : les flippers decalent les lumieres (on vise le couloir eteint)
-  if (bP) { bool t = lane[0]; lane[0] = lane[1]; lane[1] = lane[2]; lane[2] = t; }
-  if (aP && !inLane) { bool t = lane[2]; lane[2] = lane[1]; lane[1] = lane[0]; lane[0] = t; }
+  if (lP) { bool t = lane[0]; lane[0] = lane[1]; lane[1] = lane[2]; lane[2] = t; }
+  if (rP && !inLane) { bool t = lane[2]; lane[2] = lane[1]; lane[1] = lane[0]; lane[0] = t; }
   // lanceur
   if (inLane && bx > 112 && by > 270) {
     vx = vy = 0; bx = SHOOT[0]; by = SHOOT[1];
-    if (a) { if (plunge < 60) plunge++; }
+    if (r) { if (plunge < 60) plunge++; }
     else if (plunge > 0) {                                  // meme un appui bref atteint le haut du plateau
       vy = -(2.45f + plunge / 60.0f * 0.45f); plunge = 0; inLane = false; ballSave = 420; launchedT = 0; sfx(160, 60); sfx(240, 80, false);
     }
@@ -169,7 +169,7 @@ static void step(bool a, bool b, bool aP, bool bP) {
   if (saucerCd > 0) saucerCd--;
   if (saucerT > 0 && --saucerT == 0) { vx = -1.5f; vy = -2.2f; bx -= 3; by -= 4; saucerCd = 45; sfx(600, 40); }
   if (ballSave > 0) ballSave--;
-  for (int i = 0; i < NSUB; i++) physicsStep(b, a && !(inLane && bx > 112));
+  for (int i = 0; i < NSUB; i++) physicsStep(l, r && !(inLane && bx > 112));
   // vidange
   if (by > TH + 6) {
     if (ballSave > 0) { say(L("BALL SAVED!", "BILLE SAUVEE !")); newBall(); sfx(880, 60); return; }
@@ -222,8 +222,10 @@ static void render() {
     int w = strlen(msg) * 6 + 10; canvas.fillRect(TABX + 64 - w / 2, 4, w, 13, rgb(40, 16, 10)); canvas.drawRect(TABX + 64 - w / 2, 4, w, 13, rgb(242, 184, 58));
     txt(msg, TABX + 64, 7, &fonts::Font0, rgb(255, 214, 90), textdatum_t::top_center);
   }
-  if (inLane && state == PLAY) { canvas.fillRect(188, 96, 48, 30, rgb(20, 24, 50)); txt(L("HOLD A", "TIENS A"), 212, 100, &fonts::Font0, rgb(255, 214, 120), textdatum_t::top_center); txt(L("LAUNCH", "LANCER"), 212, 112, &fonts::Font0, rgb(255, 248, 232), textdatum_t::top_center); }
-  else { txt("B", 196, 112, &fonts::Font2, rgb(255, 214, 120), textdatum_t::top_center); txt("A", 228, 112, &fonts::Font2, rgb(255, 214, 120), textdatum_t::top_center); txt(L("flippers", "flippers"), 212, 100, &fonts::Font0, rgb(200, 200, 220), textdatum_t::top_center); }
+  // noms des boutons a l'endroit ou ils sont sur l'appareil (issue #16)
+  const char* nL = aIsLeft() ? "A" : "B"; const char* nR = aIsLeft() ? "B" : "A";
+  if (inLane && state == PLAY) { char h[16]; snprintf(h, sizeof h, L("HOLD %s", "TIENS %s"), nR); canvas.fillRect(188, 96, 48, 30, rgb(20, 24, 50)); txt(h, 212, 100, &fonts::Font0, rgb(255, 214, 120), textdatum_t::top_center); txt(L("LAUNCH", "LANCER"), 212, 112, &fonts::Font0, rgb(255, 248, 232), textdatum_t::top_center); }
+  else { txt(nL, 196, 112, &fonts::Font2, rgb(255, 214, 120), textdatum_t::top_center); txt(nR, 228, 112, &fonts::Font2, rgb(255, 214, 120), textdatum_t::top_center); txt(L("flippers", "flippers"), 212, 100, &fonts::Font0, rgb(200, 200, 220), textdatum_t::top_center); }
 }
 static void titleScreen() {
   camY += ((float)(TH - 135) * (0.5f + 0.5f * sinf(tick * 0.01f)) - camY) * 0.05f;
@@ -252,8 +254,14 @@ void loop() {
     bool aP = aPend, bP = bPend, pP = pPend; aPend = bPend = pPend = false;
     switch (state) {
       case TITLE: tick++; if (aP) { newGame(); sfx(660, 60); sfx(990, 100, false); } break;
-      case PLAY: if (pP) { state = PAUSED; sfx(440, 50); break; } step(M5.BtnA.isPressed(), M5.BtnB.isPressed(), aP, bP); break;
-      case PAUSED: tick++; if (pP || aP) state = PLAY; break;
+      case PLAY: {
+        if (pP) { state = PAUSED; sfx(440, 50); break; }
+        // issue #16 : le flipper gauche suit le bouton situe a gauche de l'ecran. Avant : B = gauche partout,
+        // donc croise sur M5Stack (A a gauche) et sur StickC Plus2 (A a gauche, B en bas a droite)
+        bool aL = aIsLeft(), aH = M5.BtnA.isPressed(), bH = M5.BtnB.isPressed();
+        step(aL ? bH : aH, aL ? aH : bH, aL ? bP : aP, aL ? aP : bP); break;
+      }
+      case PAUSED: tick++; if (pP || aP || bP) state = PLAY; break;
       case OVER: tick++; if (aP && tick > 40) newGame(); break;
     }
     acc -= STEP_US;
