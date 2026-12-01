@@ -121,7 +121,7 @@ Requires [PlatformIO](https://platformio.org/).
 pio run -e m5stickc-plus2      # or m5stickc-plus, m5sticks3, m5cardputer
 ```
 
-
+[Official Website & Live Previews]([https://burner.m5stack.com/SKKL8X](https://addevx.github.io/AD-Arcade-M5StickCPlus2/))
 
 *(I use Claude to make updates faster)*
 
