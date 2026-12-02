@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zmwf7qNMtpZVfGKgcaXfaYuzn40YLiVd5L3dxTVHw+w=' 'sha256-pq+lEPhxHi3Umk8U21RFtMer66EVrY1Qxekds2LgSfQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zmwf7qNMtpZVfGKgcaXfaYuzn40YLiVd5L3dxTVHw+w=' 'sha256-RPSqzET5/rDOe9OKwHB2NhSkkaxi3EluMN6dx9GZXZ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="AD Arcade: 18 original pixel-art games for the M5StickC Plus2, StickS3, Cardputer and M5Stack. Free to flash.">
 <meta property="og:title" content="AD Arcade">
@@ -500,9 +500,21 @@ tr:last-child td { border-bottom: 0; }
 .play-stage { position: relative; height: min(72vh, 640px); border: 2px solid #2a1606; box-shadow: 0 0 0 2px var(--line); background: #0d0b24; overflow: hidden; }
 .play-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .play-idle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: var(--mute); }
+.play-warn { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 18px; padding: 12px 16px; border: 1px solid rgba(210,74,58,.6); background: rgba(210,74,58,.12); color: var(--ink); font-size: .95rem; max-width: 760px; }
+.play-warn b { color: var(--ember); font-family: var(--display); font-weight: 500; }
+.play-main { display: grid; grid-template-columns: 1fr 280px; gap: 18px; align-items: start; }
+.play-keys { border: 1px solid var(--line); background: rgba(27,21,70,.5); padding: 18px; }
+.play-keys h3 { font-size: 1.3rem; color: var(--gold); margin-bottom: 10px; }
+.play-keys dl { margin: 0; display: grid; gap: 10px; }
+.play-keys dl[hidden] { display: none; }
+.play-keys dl div { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.play-keys dt { font-family: var(--mono); font-size: .8rem; color: var(--mint); }
+.play-keys dd { margin: 0; font-size: .92rem; color: var(--ink); }
+.play-keys p { margin-top: 12px; font-size: .82rem; color: var(--mute); }
 .play-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 14px; }
 .play-note { color: var(--mute); font-size: .88rem; }
 .play-note a { color: inherit; text-underline-offset: 3px; }
+@media (max-width: 1100px) { .play-main { grid-template-columns: 1fr; } }
 @media (max-width: 900px), (pointer: coarse) { #play, .nav a[href="#play"] { display: none !important; } }
 
 /* ---------- FAQ */
@@ -551,7 +563,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       <a href="#games">Games</a>
       <a href="#features">Features</a>
       <a href="#specs">Specs</a>
-      <a href="#play">Try it</a>
+      <a href="#play">Test it</a>
       <a href="#faq">FAQ</a>
       <a class="btn small magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>Download</span></a>
     </nav>
@@ -820,13 +832,14 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
     </div>
   </section>
 
-  <section id="play" aria-label="Try AD Arcade in your browser">
+  <section id="play" aria-label="Test AD Arcade in your browser">
     <div class="wrap">
       <div class="head">
         <p class="eyebrow">Try before you flash</p>
-        <h2 class="sweep">Play it in your browser</h2>
+        <h2 class="sweep">Test it in your browser</h2>
         <p class="lede">Pick a device and press Launch. The real firmware boots in an emulator, right on this page. Click the buttons on the device to play.</p>
       </div>
+      <p class="play-warn" role="note"><b>Heads-up</b><span>The emulator runs a whole ESP32 inside your browser. It can be slow and lag a lot, especially on older computers. On a real device the games are smooth.</span></p>
       <div class="play-pick" role="radiogroup" aria-label="Device">
         <button type="button" class="on" role="radio" aria-checked="true" data-dev="stickc-plus2" data-bin="M5StickCPlus2">StickC Plus2</button>
         <button type="button" role="radio" aria-checked="false" data-dev="stickc-plus" data-bin="M5StickCPlus">StickC Plus</button>
@@ -834,11 +847,22 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
         <button type="button" role="radio" aria-checked="false" data-dev="cardputer-adv" data-bin="M5Cardputer">Cardputer-ADV</button>
         <button type="button" role="radio" aria-checked="false" data-dev="basic-v27" data-bin="M5StackCore">M5Stack</button>
       </div>
+      <div class="play-main">
       <div class="play-stage" id="playStage">
         <div class="play-idle" id="playIdle">
           <button type="button" class="btn magnet" id="playGo"><span>▶ Launch</span></button>
           <small>First launch downloads about 10 MB. Works best in Chrome or Edge on a computer.</small>
         </div>
+      </div>
+      <div class="play-keys" id="playKeys" aria-live="polite">
+        <h3>Controls</h3>
+        <dl data-dev="stickc-plus2"><div><dt>M5 button (front)</dt><dd>A: select, jump, fire</dd></div><div><dt>Side button</dt><dd>B: next item, second action</dd></div><div><dt>Top button (PWR)</dt><dd>Pause, previous item</dd></div><div><dt>Hold A + B</dt><dd>Back to the menu</dd></div></dl>
+        <dl data-dev="stickc-plus" hidden><div><dt>M5 button (front)</dt><dd>A: select, jump, fire</dd></div><div><dt>Side button</dt><dd>B: next item, second action</dd></div><div><dt>Top button (PWR)</dt><dd>Pause, previous item</dd></div><div><dt>Hold A + B</dt><dd>Back to the menu</dd></div></dl>
+        <dl data-dev="sticks3" hidden><div><dt>Front button</dt><dd>A: select, jump, fire</dd></div><div><dt>Side button</dt><dd>B: next item (hold B: previous)</dd></div><div><dt>Hold A + B</dt><dd>Back to the menu</dd></div></dl>
+        <dl data-dev="cardputer-adv" hidden><div><dt>Enter or Space</dt><dd>A: select, jump, fire</dd></div><div><dt>Tab or Ctrl</dt><dd>B: next item, second action</dd></div><div><dt>Del</dt><dd>Pause, previous item</dd></div><div><dt>, / ; .</dt><dd>Left, right, up, down (tilt)</dd></div><div><dt>= and -</dt><dd>Volume</dd></div><div><dt>Hold Enter + Tab</dt><dd>Back to the menu</dd></div></dl>
+        <dl data-dev="basic-v27" hidden><div><dt>Button A (left)</dt><dd>Select, jump, fire</dd></div><div><dt>Button B (middle)</dt><dd>Second action, previous item</dd></div><div><dt>Button C (right)</dt><dd>Pause, next item</dd></div><div><dt>Hold A + B</dt><dd>Back to the menu</dd></div></dl>
+        <p>Click the buttons on the device and hold the mouse a little: a very short click can be missed.</p>
+      </div>
       </div>
       <div class="play-bar">
         <button type="button" class="btn ghost small" id="playStop" hidden><span>■ Stop</span></button>
@@ -1093,6 +1117,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
   function halt() { if (frame) { frame.remove(); frame = null; } idle.hidden = false; stop.hidden = true; }
   picks.forEach(b => b.addEventListener('click', () => {
     cur = b; picks.forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+    sec.querySelectorAll('.play-keys dl').forEach(d => { d.hidden = d.dataset.dev !== b.dataset.dev; });   // touches de l'appareil choisi
     if (frame) launch();
   }));
   go.addEventListener('click', launch); stop.addEventListener('click', halt);
