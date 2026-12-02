@@ -27,7 +27,7 @@ const char* boardName();
 #ifndef SCR_ROT
 #define SCR_ROT 3          // 1 ou 3 : change le sens de l'ecran (donc haut/bas physiques)
 #endif
-#define AD_VERSION "1.9.5"   // version affichee dans les reglages
+#define AD_VERSION "1.9.6"   // version affichee dans les reglages
 #define SCR_W   240
 #define SCR_H   135
 
@@ -71,6 +71,12 @@ void sfx(int freq, int ms, bool stopPrev = true);   // son (defini dans main.cpp
 int navStep();
 // ecran "test des boutons" (issue #8) : montre l'etat brut des boutons / touches / capteur pour les rapports de bug
 // sauvegarde de secours SD (Cardputer) + diagnostic NVS (issue #21) : sdbak.cpp
+// touches du Cardputer + volume au clavier (issue #22) : keymap.cpp. Ailleurs : fonctions vides.
+namespace keymap {
+enum { K_A, K_B, K_P, K_L, K_R, K_U, K_D, NACT };
+void load(); uint8_t key(int a); bool down(int a); bool used(uint8_t c); void reset(); void set(int a, uint8_t c);
+const char* keyName(uint8_t c); uint8_t pressed(); bool active(); void stop(); void begin(); void loop();
+}
 namespace sdbak { void boot(); void save(); void diag(char* b, size_t n); }
 namespace itest { void begin(); void loop(); void end(); bool active(); }
 
@@ -185,7 +191,7 @@ namespace settings { void begin(); void loop(); void icon(int x, int y); }
 // ----------------------------- musiques de fond des jeux (boucles originales)
 // run(id, on) : a appeler a chaque tour de boucle ; on = la partie est en cours
 namespace trophy {
-enum Id { T_DINO, T_FLAP, T_METEORS, T_MAZE, T_BREAKOUT, T_INVADERS, T_SLALOM, T_STACK, T_RACING, T_FLIGHT, T_RIVER, T_FISH, T_TETRIS, T_SNAKE, T_LANDER, T_EMBER, T_COUNT };   // T_EMBER = Emberwood (index 15 du menu)
+enum Id { T_DINO, T_FLAP, T_METEORS, T_MAZE, T_BREAKOUT, T_INVADERS, T_SLALOM, T_STACK, T_RACING, T_FLIGHT, T_RIVER, T_FISH, T_TETRIS, T_SNAKE, T_LANDER, T_EMBER, T_SIEGE, T_PINBALL, T_COUNT };   // T_EMBER = Emberwood (index 15 du menu)
 int  total();                          // medailles gagnees (normal + difficile)
 int  medalAt(int id, int diff);        // 0..3 : meilleure medaille du jeu a cette difficulte
 void record(int id, uint32_t value);   // fin de partie : medaille bronze / argent / or selon la valeur

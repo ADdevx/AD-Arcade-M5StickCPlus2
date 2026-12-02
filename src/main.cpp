@@ -64,8 +64,16 @@ struct Conf { float x, y, vx, vy; uint16_t c; int t; };
 static Conf cf[48];
 void confetti() { static const uint16_t C[5] = {P_R, P_G, P_S, P_B, P_L}; for (auto &p : cf) p = {(float)rnd(10, SCR_W - 10), (float)rnd(-40, 0), rnd(-10, 10) / 10.f, rnd(8, 20) / 10.f, C[rnd(0, 4)], (int)rnd(60, 160)}; }
 
+static uint32_t g_volToast = 0;   // heure du dernier changement de volume au clavier (Cardputer, issue #22) : jauge affichee 1,2 s
+
 void present(int ox, int oy) {
   trophy::banner(); session::overlay();
+  if (g_volToast && millis() - g_volToast < 1200) {                    // jauge de volume (= / - au clavier)
+    int x = SCR_W / 2 - 46, y = SCR_H - 26;
+    canvas.fillRect(x, y, 92, 20, P_K); canvas.fillRect(x + 1, y + 1, 90, 18, P_B);
+    txt(g_vol ? "VOL" : L("MUTE", "MUET"), x + 6, y + 6, &fonts::Font0, g_vol ? P_K : P_R);
+    for (int k = 0; k < 5; k++) { int h = 4 + k * 2; canvas.fillRect(x + 34 + k * 11, y + 16 - h, 9, h, P_K); canvas.fillRect(x + 35 + k * 11, y + 17 - h, 7, h - 2, k < g_vol ? P_S : P_L); }
+  }
   for (auto &p : cf) if (p.t > 0) { p.t--; p.x += p.vx + sinf(p.y * 0.2f) * 0.4f; p.y += p.vy; if (p.y > SCR_H) p.t = 0; canvas.fillRect((int)p.x, (int)p.y, 3, 3, P_K); canvas.fillRect((int)p.x, (int)p.y, 2, 2, p.c); }
   if (g_crt) for (int y = 1; y < SCR_H; y += 3) canvas.drawFastHLine(0, y, SCR_W, P_K);
   if (g_fps) { static uint32_t t0 = 0; static int n = 0, fps = 0; n++; if (millis() - t0 >= 1000) { fps = n; n = 0; t0 = millis(); } char b[8]; snprintf(b, sizeof b, "%d", fps); canvas.fillRect(SCR_W - 20, 0, 20, 9, P_K); txt(b, SCR_W - 2, 1, &fonts::Font0, P_S, textdatum_t::top_right); }
@@ -110,11 +118,23 @@ void btnUpdate() {
   {                                                                                        // Cardputer : le clavier joue le role des boutons et du tilt
     auto &kb = M5Cardputer.Keyboard;
     auto &ks = kb.keysState();
-    bool kA = kb.isKeyPressed((char)KEY_ENTER) || kb.isKeyPressed(' ') || ks.enter || ks.space;
-    bool kB = kb.isKeyPressed((char)KEY_TAB) || ks.tab || ks.ctrl;                  // Ctrl = B aussi (Cardputer-ADV)
-    bool kP = kb.isKeyPressed((char)KEY_BACKSPACE) || kb.isKeyPressed('`') || ks.del;
-    g_kbdX = (kb.isKeyPressed('/') ? 1 : 0) - (kb.isKeyPressed(',') ? 1 : 0);
-    g_kbdY = (kb.isKeyPressed('.') ? 1 : 0) - (kb.isKeyPressed(';') ? 1 : 0);
+    // touches choisies dans Reglages > Keys (issue #22) ; Entree/Espace, Tab/Ctrl, Suppr/` restent toujours actives
+    using namespace keymap;
+    bool kA = down(K_A) || kb.isKeyPressed((char)KEY_ENTER) || kb.isKeyPressed(' ') || ks.enter || ks.space;
+    bool kB = down(K_B) || kb.isKeyPressed((char)KEY_TAB) || ks.tab || ks.ctrl;     // Ctrl = B aussi (Cardputer-ADV)
+    bool kP = down(K_P) || kb.isKeyPressed((char)KEY_BACKSPACE) || kb.isKeyPressed('`') || ks.del;
+    g_kbdX = (down(K_R) ? 1 : 0) - (down(K_L) ? 1 : 0);
+    g_kbdY = (down(K_D) ? 1 : 0) - (down(K_U) ? 1 : 0);
+    // volume au clavier (issue #22) : = (+) et - partout, sauf si la touche sert deja a une action
+    {
+      static bool volPrev = false;
+      bool up = !used('=') && kb.isKeyPressed('='), dn = !used('-') && kb.isKeyPressed('-');
+      if ((up || dn) && !volPrev) {
+        int v = g_vol + (up ? 1 : -1); if (v >= 0 && v <= 5) { g_vol = v; applyVolume(); saveSettings(); }
+        g_volToast = now; sfx(700 + g_vol * 150, 40);
+      }
+      volPrev = up || dn;
+    }
     // le clavier de l'ADV (TCA8418) peut ne signaler un appui bref que pendant 1 image : on le prolonge 80 ms
     // pour qu'il passe l'anti-rebond des boutons (sinon "Entree" ne valide pas toujours)
     static uint32_t uA = 0, uB = 0, uP = 0;
@@ -527,7 +547,9 @@ void setup() {
   if (g_skin && !skin::unlocked(g_skin)) g_skin = 0;                    // securite : apparence non debloquee
   if (!g_noIntro) intro();
   if (tilt::valid()) { tilt::zero(); if (M5.Imu.isEnabled()) toastT = millis(); }             // stabilisation unique : la position tenue au demarrage = "a plat" pour tous les jeux
+#ifndef AD_SKIPWIZ                              // AD_SKIPWIZ : .bin de test pour l'emulateur (le calibrage demande d'incliner l'appareil)
   else wizard::begin();                         // premier demarrage : assistant (langue, calibrage, date + heure)
+#endif
   lastAct = millis();
 }
 

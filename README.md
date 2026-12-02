@@ -97,10 +97,10 @@ If tilting feels wrong, recalibrate in **Settings > Calibrate**.
 
 | Device | File | Status |
 |---|---|---|
-| M5StickC Plus2 | `AD-Arcade-M5StickCPlus2-v1.9.5.bin` | main device, tested |
-| M5StickC Plus | `AD-Arcade-M5StickCPlus-v1.9.5.bin` | community testing needed |
-| M5StickS3 | `AD-Arcade-M5StickS3-v1.9.5.bin` | earlier versions confirmed working by a tester |
-| M5Cardputer / Cardputer-ADV | `AD-Arcade-M5Cardputer-v1.9.5.bin` | community testing needed |
+| M5StickC Plus2 | `AD-Arcade-M5StickCPlus2-v1.9.6.bin` | main device, tested |
+| M5StickC Plus | `AD-Arcade-M5StickCPlus-v1.9.6.bin` | community testing needed |
+| M5StickS3 | `AD-Arcade-M5StickS3-v1.9.6.bin` | earlier versions confirmed working by a tester |
+| M5Cardputer / Cardputer-ADV | `AD-Arcade-M5Cardputer-v1.9.6.bin` | community testing needed |
 
 ## Install
 
@@ -109,7 +109,7 @@ If tilting feels wrong, recalibrate in **Settings > Calibrate**.
 **Manual:** download the `.bin` for your device from the [Releases](../../releases) page and flash it at address `0x0`:
 
 ```
-esptool.py --chip esp32 --port <your port> write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.9.5.bin
+esptool.py --chip esp32 --port <your port> write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.9.6.bin
 ```
 for example, port `COM3`. Use `--chip esp32s3` for the StickS3 and the Cardputer.
 

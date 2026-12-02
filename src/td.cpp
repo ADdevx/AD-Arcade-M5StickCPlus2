@@ -307,6 +307,9 @@ static void playStep() {
         winStars = r >= 0.9f ? 3 : (r >= 0.5f ? 2 : 1);
         reward = 30 + 25 * winStars + 5 * lvl + (stars[lvl] == 0 ? 40 : 0);
         if (winStars > stars[lvl]) stars[lvl] = winStars;
+        { int tot = 0; for (auto s : stars) tot += s;                            // v1.9.6 : medailles = total d'etoiles (trophy.cpp)
+          trophy::record(trophy::T_SIEGE, tot);
+          if (g_diff) { Preferences q; q.begin(dns("siege"), false); if (tot > q.getInt("tst", 0)) q.putInt("tst", tot); q.end(); } }
         coins += reward; save(); sfx(523, 100); sfx(659, 100, false); sfx(784, 100, false); sfx(1047, 300, false);
       } else waveT = 420;
     }

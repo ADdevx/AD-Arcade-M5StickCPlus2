@@ -6,10 +6,21 @@
 
 namespace settings {
 
-static const int NROWS = 16, VIS = 6;
-enum { R_BRI, R_VOL, R_MUS, R_CTRL, R_SCREEN, R_DIFF, R_SKIN, R_THEME, R_SLEEP, R_STAB, R_CAL, R_LANG, R_DATE, R_ITEST, R_ABOUT, R_BACK };
-static const char* ROWS_EN[NROWS] = {"Brightness", "Volume", "Game music", "Controls", "Screen", "Difficulty", "Skin", "Theme", "Sleep", "Stabilize", "Calibrate", "Language", "Date", "Input test", "About", "Back"};
-static const char* ROWS_FR[NROWS] = {"Luminosite", "Volume", "Musique jeux", "Commandes", "Ecran", "Difficulte", "Apparence", "Theme", "Veille", "Stabiliser", "Calibrage", "Langue", "Date", "Test boutons", "A propos", "Retour"};
+static const int NROWS = 17, VIS = 6;
+enum { R_BRI, R_VOL, R_MUS, R_CTRL, R_SCREEN, R_DIFF, R_SKIN, R_THEME, R_SLEEP, R_STAB, R_CAL, R_LANG, R_DATE, R_KEYS, R_ITEST, R_ABOUT, R_BACK };
+static const char* ROWS_EN[NROWS] = {"Brightness", "Volume", "Game music", "Controls", "Screen", "Difficulty", "Skin", "Theme", "Sleep", "Stabilize", "Calibrate", "Language", "Date", "Keys", "Input test", "About", "Back"};
+static const char* ROWS_FR[NROWS] = {"Luminosite", "Volume", "Musique jeux", "Commandes", "Ecran", "Difficulte", "Apparence", "Theme", "Veille", "Stabiliser", "Calibrage", "Langue", "Date", "Touches", "Test boutons", "A propos", "Retour"};
+// lignes affichees : "Keys" (choix des touches, issue #22) seulement sur le Cardputer
+static int rows[NROWS], nrows = 0;
+static void buildRows() {
+  nrows = 0;
+  for (int r = 0; r < NROWS; r++) {
+#ifndef AD_CARDPUTER
+    if (r == R_KEYS) continue;
+#endif
+    rows[nrows++] = r;
+  }
+}
 static const char* DIFF_EN[3] = {"EASY", "NORMAL", "HARD"}, *DIFF_FR[3] = {"FACILE", "NORMAL", "DIFFICILE"};
 static int skView = 0;
 static const char* SLEEPS_EN[5] = {"30 s", "1 min", "2 min", "5 min", "never"};
@@ -19,7 +30,7 @@ static bool about = false, admin = false, confirmClear = false;
 static int aTaps = 0, aSel = 0; static uint32_t aLast = 0, aMsgUntil = 0; static const char* aMsg = "";
 static uint32_t stabStart = 0;       // > 0 : compte a rebours de stabilisation en cours
 
-void begin() { sel = 0; top = 0; stabStart = 0; about = false; admin = false; aTaps = 0; skView = g_skin; }
+void begin() { buildRows(); keymap::stop(); sel = 0; top = 0; stabStart = 0; about = false; admin = false; aTaps = 0; skView = g_skin; }
 
 static void toggle(int x, int y, bool on) {                    // interrupteur pixel
   canvas.fillRect(x, y, 30, 12, P_K); canvas.fillRect(x + 1, y + 1, 28, 10, on ? P_S : P_L);
@@ -38,20 +49,21 @@ static void render() {
   if (sel > top + VIS - 1) top = sel - (VIS - 1);
   const int RH = 16, LY = 20;
   canvas.fillRect(3, LY - 1, SCR_W - 6, VIS * RH + 2, P_K); canvas.fillRect(4, LY, SCR_W - 8, VIS * RH, P_B);
-  for (int i = top; i < top + VIS && i < NROWS; i++) {
-    int y = LY + (i - top) * RH; bool s = i == sel;
+  if (!nrows) buildRows();
+  for (int i = top; i < top + VIS && i < nrows; i++) {
+    int y = LY + (i - top) * RH; bool s = i == sel; const int r = rows[i];
     if (s) { canvas.fillRect(4, y, SCR_W - 8, RH, P_K); canvas.fillRect(5, y + 1, SCR_W - 10, RH - 2, P_S); canvas.fillRect(5, y + 1, SCR_W - 10, 1, P_B); }
     else canvas.fillRect(4, y + RH - 1, SCR_W - 8, 1, P_L);
     if (s) { canvas.fillTriangle(8, y + 3, 8, y + 12, 14, y + 7, P_K); canvas.fillTriangle(8, y + 5, 8, y + 10, 12, y + 7, P_R); }
-    txt((g_lang ? ROWS_FR : ROWS_EN)[i], 18, y, &fonts::Font2, P_K);
+    txt((g_lang ? ROWS_FR : ROWS_EN)[r], 18, y, &fonts::Font2, P_K);
     int vx = SCR_W - 15;
-    if (i == R_BRI) bars(vx - 45, y + 2, 5, g_bright + 1, P_G);
-    else if (i == R_VOL) { bars(vx - 45, y + 2, 5, g_vol, P_S); if (g_vol == 0) txt(L("OFF", "MUET"), vx - 50, y, &fonts::Font2, P_R, textdatum_t::top_right); }
-    else if (i == R_MUS) toggle(vx - 30, y + 2, g_music);
-    else if (i == R_CTRL) { static const char* CE[3] = {"ASK", "TILT", "BUTTONS"}; static const char* CF[3] = {"DEMANDER", "INCLINAISON", "BOUTONS"}; txt((g_lang ? CF : CE)[g_ctrl], vx, y, &fonts::Font2, P_K, textdatum_t::top_right); }
-    else if (i == R_SCREEN) txt(g_flip ? L("FLIPPED", "RETOURNE") : L("NORMAL", "NORMAL"), vx, y, &fonts::Font2, g_flip ? P_R : P_K, textdatum_t::top_right);
-    else if (i == R_DIFF) { uint16_t dc = g_diff == 0 ? P_D : (g_diff == 1 ? P_K : P_R); txt((g_lang ? DIFF_FR : DIFF_EN)[g_diff], vx, y, &fonts::Font2, dc, textdatum_t::top_right); }
-    else if (i == R_SKIN) {
+    if (r == R_BRI) bars(vx - 45, y + 2, 5, g_bright + 1, P_G);
+    else if (r == R_VOL) { bars(vx - 45, y + 2, 5, g_vol, P_S); if (g_vol == 0) txt(L("OFF", "MUET"), vx - 50, y, &fonts::Font2, P_R, textdatum_t::top_right); }
+    else if (r == R_MUS) toggle(vx - 30, y + 2, g_music);
+    else if (r == R_CTRL) { static const char* CE[3] = {"ASK", "TILT", "BUTTONS"}; static const char* CF[3] = {"DEMANDER", "INCLINAISON", "BOUTONS"}; txt((g_lang ? CF : CE)[g_ctrl], vx, y, &fonts::Font2, P_K, textdatum_t::top_right); }
+    else if (r == R_SCREEN) txt(g_flip ? L("FLIPPED", "RETOURNE") : L("NORMAL", "NORMAL"), vx, y, &fonts::Font2, g_flip ? P_R : P_K, textdatum_t::top_right);
+    else if (r == R_DIFF) { uint16_t dc = g_diff == 0 ? P_D : (g_diff == 1 ? P_K : P_R); txt((g_lang ? DIFF_FR : DIFF_EN)[g_diff], vx, y, &fonts::Font2, dc, textdatum_t::top_right); }
+    else if (r == R_SKIN) {
       bool ok = skin::unlocked(skView);
       if (ok) { int sv = g_skin; g_skin = skView; for (int k = 0; k < 3; k++) canvas.fillRect(vx - 108 + k * 4 + 1, y + 4, 4, 8, skView ? skin::c(k, 0) : (k == 0 ? P_L : k == 1 ? P_M : P_B)); canvas.drawRect(vx - 108, y + 3, 14, 10, P_K); g_skin = sv; txt(skin::name(skView), vx, y, &fonts::Font2, P_K, textdatum_t::top_right); }
       else {
@@ -60,14 +72,14 @@ static void render() {
         txt(b, vx, y, &fonts::Font2, P_R, textdatum_t::top_right);
       }
     }
-    else if (i == R_THEME) txt(themeName(g_theme), vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
-    else if (i == R_SLEEP) txt((g_lang ? SLEEPS_FR : SLEEPS_EN)[g_sleepIdx], vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
-    else if (i == R_LANG) txt(g_lang ? "FRANCAIS" : "ENGLISH", vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
-    else if (i == R_STAB || i == R_CAL) { canvas.fillRect(vx - 22, y + 3, 22, 11, P_K); canvas.fillRect(vx - 21, y + 4, 20, 9, P_G); txt("GO", vx - 11, y + 5, &fonts::Font0, P_K, textdatum_t::top_center); }
-    else if (i == R_DATE || i == R_ITEST || i == R_ABOUT) { canvas.fillTriangle(vx - 8, y + 3, vx - 8, y + 13, vx, y + 8, P_K); canvas.fillTriangle(vx - 6, y + 6, vx - 6, y + 10, vx - 3, y + 8, P_G); }
+    else if (r == R_THEME) txt(themeName(g_theme), vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
+    else if (r == R_SLEEP) txt((g_lang ? SLEEPS_FR : SLEEPS_EN)[g_sleepIdx], vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
+    else if (r == R_LANG) txt(g_lang ? "FRANCAIS" : "ENGLISH", vx, y, &fonts::Font2, P_K, textdatum_t::top_right);
+    else if (r == R_STAB || r == R_CAL) { canvas.fillRect(vx - 22, y + 3, 22, 11, P_K); canvas.fillRect(vx - 21, y + 4, 20, 9, P_G); txt("GO", vx - 11, y + 5, &fonts::Font0, P_K, textdatum_t::top_center); }
+    else if (r == R_DATE || r == R_KEYS || r == R_ITEST || r == R_ABOUT) { canvas.fillTriangle(vx - 8, y + 3, vx - 8, y + 13, vx, y + 8, P_K); canvas.fillTriangle(vx - 6, y + 6, vx - 6, y + 10, vx - 3, y + 8, P_G); }
   }
   if (top > 0) { canvas.fillTriangle(SCR_W - 9, LY + 1, SCR_W - 14, LY + 7, SCR_W - 4, LY + 7, P_R); }
-  if (top + VIS < NROWS) { canvas.fillTriangle(SCR_W - 9, LY + VIS * RH - 1, SCR_W - 14, LY + VIS * RH - 7, SCR_W - 4, LY + VIS * RH - 7, P_R); }
+  if (top + VIS < nrows) { canvas.fillTriangle(SCR_W - 9, LY + VIS * RH - 1, SCR_W - 14, LY + VIS * RH - 7, SCR_W - 4, LY + VIS * RH - 7, P_R); }
   ui::footer(L("B:down  hold B:up  A:change", "B:bas  B long:haut  A:changer"));
   if (stabStart) {
     int left = 3 - (int)((millis() - stabStart) / 1000);
@@ -172,6 +184,7 @@ static void adminLoop() {
 void loop() {
   if (session::dateEditing()) { session::dateLoop(); return; }
   if (admin) { adminLoop(); return; }
+  if (keymap::active()) { keymap::loop(); return; }
   if (about) {
     if (M5.BtnA.wasPressed()) {                       // M5 : ne fait rien... sauf 6 appuis rapides = mode admin
       uint32_t now = millis(); aTaps = (now - aLast > 1500) ? 1 : aTaps + 1; aLast = now;
@@ -185,10 +198,11 @@ void loop() {
   } else {
     int nav = navStep();                                                    // B court = suivant, B maintenu / PWR = precedent (issue #12)
     bool a = M5.BtnA.wasPressed(), b = nav > 0, p = nav < 0;
-    if (b) { sel = (sel + 1) % NROWS; sfx(1200, 15); }
-    else if (p) { sel = (sel + NROWS - 1) % NROWS; sfx(1000, 15); }
+    if (!nrows) buildRows();
+    if (b) { sel = (sel + 1) % nrows; sfx(1200, 15); }
+    else if (p) { sel = (sel + nrows - 1) % nrows; sfx(1000, 15); }
     else if (a) {
-      switch (sel) {
+      switch (rows[sel]) {
         case R_BRI: g_bright = (g_bright + 1) % 5; applyBrightness(); saveSettings(); sfx(1100, 20); break;
         case R_VOL: g_vol = (g_vol + 1) % 6; applyVolume(); saveSettings(); sfx(1100, 40); sfx(1500, 60, false); break;
         case R_MUS: g_music = !g_music; saveSettings(); sfx(1100, 40); sfx(1500, 60, false); break;
@@ -202,6 +216,7 @@ void loop() {
         case R_CAL: tilt::startCalibration(); break;
         case R_LANG: g_lang ^= 1; saveSettings(); sfx(1100, 40); sfx(1500, 60, false); break;
         case R_DATE: session::dateBegin(); sfx(1100, 30); break;
+        case R_KEYS: keymap::begin(); sfx(1100, 30); break;                    // choix des touches (Cardputer, issue #22)
         case R_ITEST: itest::begin(); sfx(1100, 30); break;                    // test des boutons (issue #8)
         case R_ABOUT: about = true; sfx(1100, 30); break;
         case R_BACK: g_quit = true; break;

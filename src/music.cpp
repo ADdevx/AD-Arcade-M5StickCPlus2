@@ -192,7 +192,8 @@ static void parse(int k) {
 // ----------------------------------------------------------------------------- Wi-Fi : ajout de musiques depuis un telephone / PC
 static WebServer* web = nullptr; static DNSServer* dns = nullptr;
 static char lastMsg[40] = ""; static uint32_t lastMsgT = 0;
-static const char* AP_SSID = "AD-Arcade"; static const char* AP_PASS = "adarcade";
+static const char* AP_SSID = "AD-Arcade";
+static char AP_PASS[9] = "";   // audit securite : mot de passe tire au hasard a chaque ouverture (avant : "adarcade" fixe, le meme pour tous)
 static songfmt::Result R;
 
 static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
@@ -242,6 +243,7 @@ static void setMsg(const char* s) { snprintf(lastMsg, sizeof lastMsg, "%s", s); 
 static void netStart() {
   if (web) return;
   fsInit();
+  snprintf(AP_PASS, sizeof AP_PASS, "%08lu", (unsigned long)(esp_random() % 100000000UL));   // 8 chiffres, affiches a l'ecran
   WiFi.mode(WIFI_AP); WiFi.softAP(AP_SSID, AP_PASS);
   dns = new DNSServer(); dns->start(53, "*", WiFi.softAPIP());
   web = new WebServer(80);

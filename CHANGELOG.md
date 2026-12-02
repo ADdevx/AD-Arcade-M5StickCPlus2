@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.6
+- **Pocket Siege / Ember Pinball**: bronze, silver and gold medals, and stats.
+- **Cardputer / Cardputer-ADV**: Settings > Keys to choose a key for each action (#22); `=` and `-` change the volume from any screen (#22).
+- **Input test**: no PWR box on the StickS3, "C" on the M5Stack, PSRAM line (#11).
+- Website: "Play it in your browser" section (emulator).
+
 ## v1.9.5
 - **Tetris / Snake** (button mode): the button on the left of the screen moves / turns left (StickC Plus2, StickC Plus, M5Stack).
 - **Cardputer / Cardputer-ADV**: settings, calibration and scores backed up to `/ad_arcade.cfg` on the SD card and restored if the settings storage is empty at boot (#21).
