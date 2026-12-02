@@ -66,6 +66,9 @@ static void newGame() {
 static void gameOver() {
   state = OVER; sfx(220, 200); sfx(165, 400, false);
   if (score > best) { best = score; pr.begin("pinball", false); pr.putUInt("best", best); pr.end(); }
+  // v1.9.6 : medailles (trophy.cpp) = meilleur score par difficulte, cle "tb" (entier) ; facile = pas de medaille
+  trophy::record(trophy::T_PINBALL, score);
+  if (g_diff) { int sc = score > 2000000000u ? 2000000000 : (int)score; Preferences q; q.begin(dns("pinball"), false); if (sc > q.getInt("tb", 0)) q.putInt("tb", sc); q.end(); }
 }
 
 // ------------------------------------------------------------------ physique

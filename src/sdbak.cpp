@@ -29,7 +29,7 @@ static const char* FILE_NAME = "/ad_arcade.cfg";
 static bool ours(const char* ns) {
   static const char* const BASE[] = { "arcade", "ctrl", "tilt", "music", "pinball", "race", "daily", "stats", "siege",
     "zelda", "ember", "lander", "snake", "maze", "sky", "fish", "river", "ski", "invaders", "stack", "breakout",
-    "flap", "chromedino", "space", "tetris", "dino", "slalom", "meteors", "flight" };
+    "flap", "chromedino", "space", "tetris", "dino", "slalom", "meteors", "flight", "keys" };
   size_t n = strlen(ns);
   for (const char* b : BASE) {
     size_t m = strlen(b);

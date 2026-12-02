@@ -26,10 +26,14 @@ static void key(int x, int y, const char* name, bool down, int count) {
   txt(b, x + 35, y + 17, &fonts::Font0, P_K, textdatum_t::top_center);
 }
 
+// Issue #11 (patch Senshu-hiro2, v1.9.5) : le bouton power du StickS3 n'est pas lisible -> pas de case PWR ;
+// sur M5Stack, PWR = bouton C -> case et aide nommees "C" ; memoire PSRAM affichee si presente.
+static bool pwrShown() { return M5.getBoard() != m5::board_t::board_M5StickS3; }
+
 void loop() {
   if (M5.BtnA.wasPressed()) { nA++; Serial.println("[AD Arcade] A pressed"); sfx(1200, 15); }
   if (M5.BtnB.wasPressed()) { nB++; Serial.println("[AD Arcade] B pressed"); sfx(1000, 15); }
-  if (BTN_PWR.wasPressed()) { nP++; Serial.println("[AD Arcade] PWR pressed"); sfx(800, 15); }
+  if (pwrShown() && BTN_PWR.wasPressed()) { nP++; Serial.println("[AD Arcade] PWR pressed"); sfx(800, 15); }
 
   canvas.fillScreen(P_D);
   ui::header("INPUT TEST", P_G);
@@ -39,7 +43,7 @@ void loop() {
 
   key(8, 30, "A", M5.BtnA.isPressed(), nA);
   key(85, 30, "B", M5.BtnB.isPressed(), nB);
-  key(162, 30, "PWR", BTN_PWR.isPressed(), nP);
+  if (pwrShown()) key(162, 30, g_pwrIsC ? "C" : "PWR", BTN_PWR.isPressed(), nP);
 
   int y = 61;
 #ifdef AD_CARDPUTER
@@ -73,8 +77,16 @@ void loop() {
   txt(b, 8, y, &fonts::Font0, P_L);
   sdbak::diag(b, sizeof b);                          // issue #21 / #11 : memoire libre, place NVS, nombre de demarrages
   txt(b, 62, y, &fonts::Font0, P_G);
+#ifndef ZTEST
+  if (ESP.getPsramSize() > 512) {
+    y += 11; snprintf(b, sizeof b, "PSRAM %u/%u kB free", (unsigned)(ESP.getFreePsram() / 1024), (unsigned)(ESP.getPsramSize() / 1024));
+    txt(b, 8, y, &fonts::Font0, P_G);
+  }
+#endif
 
-  ui::footer(L("hold A+B or PWR: exit", "A+B ou PWR longs : sortir"));
+  if (!pwrShown()) ui::footer(L("hold A+B: exit", "A+B longs : sortir"));
+  else if (g_pwrIsC) ui::footer(L("hold A+B or C: exit", "A+B ou C longs : sortir"));
+  else ui::footer(L("hold A+B or PWR: exit", "A+B ou PWR longs : sortir"));
   present(0, 0); delay(10);
 }
 }  // namespace itest
