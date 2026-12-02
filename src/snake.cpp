@@ -331,7 +331,7 @@ void loop() {
   bool a = M5.BtnA.wasPressed(), b = M5.BtnB.wasPressed(), p = BTN_PWR.wasPressed();
   switch (state) {
     case TITLE: if (a || b) { reset(); state = PLAY; sfx(660, 40); } break;
-    case PLAY: if (p) { state = PAUSED; sfx(440, 50); } else { if (a) turn(1); if (b) turn(3); } break;
+    case PLAY: if (p) { state = PAUSED; sfx(440, 50); } else { bool aL = aIsLeft(); if (a) turn(aL ? 3 : 1); if (b) turn(aL ? 1 : 3); } break;   // bouton de gauche = tourner a gauche (#16)
     case PAUSED: if (p || a || b) { state = PLAY; sfx(660, 50); } break;
     case OVER: if ((a || b) && deadT > 40) { reset(); state = PLAY; sfx(660, 40); } break;
     default: break;

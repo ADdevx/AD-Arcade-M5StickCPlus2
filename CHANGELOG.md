@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9.5
+- **Tetris / Snake** (button mode): the button on the left of the screen moves / turns left (StickC Plus2, StickC Plus, M5Stack).
+- **Cardputer / Cardputer-ADV**: settings, calibration and scores backed up to `/ad_arcade.cfg` on the SD card and restored if the settings storage is empty at boot (#21).
+- **Diagnostics**: storage use and boot counter on the serial boot line and on the Input test screen, free memory on the Input test screen (#21, #11).
+- Left/right controls follow a custom base screen rotation (`SCR_ROT`) (#11).
+
 ## v1.9.4
 - **Ember Pinball**: each flipper follows the button on its side of the screen, labels match the device (#16). M5Stack: A = left, B = right + launch, C = pause. StickC Plus2: A = left, B = right + launch.
 - **M5Stack menu**: B (middle) = previous, C (right) = next (#16).

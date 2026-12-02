@@ -171,15 +171,21 @@ int navStep() { int s = navRaw(); return g_pwrIsC ? -s : s; }
 //  - M5Stack Core : A B C en ligne sous l'ecran, A a gauche
 //  - Cardputer : A = Entree (a droite du clavier), B = Tab / Ctrl (a gauche)
 // L'ecran retourne (Reglages > Screen) inverse gauche et droite.
+// Issue #11 (patch Senshu-hiro2) : une compilation avec une autre rotation de base (ex. -DSCR_ROT=1 sur Stick)
+// tourne l'image de 180 degres, donc A change de cote. On compare la rotation reelle a la rotation de reference
+// (celle des cas ci-dessus) : ecart de 2 ou 3 quarts de tour = image retournee. Ecart de 1 = correction "toujours
+// en paysage" de setup(), comptee comme non retournee.
 bool aIsLeft() {
 #if defined(AD_CARDPUTER)
-  bool left = false;
+  bool left = false; int ref = 0;
 #elif defined(CONFIG_IDF_TARGET_ESP32S3)
-  bool left = g_pwrIsC;                              // CoreS3 : A a gauche ; StickS3 : A a droite
+  bool left = g_pwrIsC; int ref = g_pwrIsC ? 0 : 3;   // CoreS3 : A a gauche ; StickS3 : A a droite
 #else
-  bool left = true;
+  bool left = true; int ref = g_pwrIsC ? 0 : 3;       // Stick (rotation 3) / M5Stack Core (rotation 0) : A a gauche
 #endif
-  return g_flip ? !left : left;
+  int rot = (g_baseRot + (g_flip ? 2 : 0)) & 3;
+  bool turned = ((rot - ref) & 3) >= 2;
+  return turned ? !left : left;
 }
 
 // Nom de l'appareil (issue #11, idee de Senshu-hiro2). Carte inconnue : numero renvoye par M5.getBoard().
@@ -267,8 +273,10 @@ const char* hint(int g) {
   switch (g) {
     case 8:  return L("A: right  B: left  A+B: nitro", "A : droite  B : gauche  A+B : nitro");
     case 5:  return L("A: right  B: left  (auto fire)", "A : droite  B : gauche  (tir auto)");
-    case 12: return L("B/A: move  PWR: rotate  hold A+B: drop", "B/A : bouger  PWR : tourner  A+B : chute");
-    case 13: return L("A: turn right  B: turn left", "A : tourne a droite  B : a gauche");
+    case 12: return aIsLeft() ? L("A/B: move  PWR: rotate  hold A+B: drop", "A/B : bouger  PWR : tourner  A+B : chute")
+                              : L("B/A: move  PWR: rotate  hold A+B: drop", "B/A : bouger  PWR : tourner  A+B : chute");
+    case 13: return aIsLeft() ? L("A: turn left  B: turn right", "A : tourne a gauche  B : a droite")
+                              : L("A: turn right  B: turn left", "A : tourne a droite  B : a gauche");
     case 14: return L("A/B: rotate  A+B: thrust", "A/B : pivoter  A+B : poussee");
     default: return L("A: right  B: left", "A : droite  B : gauche");
   }
@@ -420,6 +428,7 @@ static void drawSaver() {
 static void toMenu() {
   music::end(); session::end(); stats::flush(); bgm::stop(); running = -1; slide = 0; g_quit = false; lastAct = millis(); saver = 0; if (adapted) { toastT = millis(); adapted = false; }
   M5.Speaker.stop(); applyBrightness(); g_btnCtrl = false; choosing = -1;
+  sdbak::save();                                // issue #21 : copie des reglages / scores sur la carte SD (Cardputer seulement)
 }
 
 // ----------------------------------------------------------------------------- intro facon demo scene des annees 90
@@ -498,6 +507,7 @@ void setup() {
   M5.Display.setRotation(g_baseRot);
   if (M5.Display.width() < M5.Display.height()) g_baseRot = (g_baseRot + 1) & 3;   // securite : toujours en paysage (selon la version de M5GFX)
   applyRotation();
+  sdbak::boot();                                // issue #21 : diagnostic NVS + restauration depuis la carte SD si la NVS a ete effacee
   mp.begin("arcade", false);
   sel = mp.getInt("sel", 0); if (sel < 0 || sel >= NGAMES) sel = 0;
   g_bright = mp.getInt("bri", 2); if (g_bright < 0 || g_bright > 4) g_bright = 2;

@@ -211,13 +211,13 @@ static void step() {
 
   tilt::update();
   float tx = tilt::x(), ty = tilt::y();
-  if (g_btnCtrl) {                                   // boutons : B gauche, A droite, PWR tourner, A+B tenus = chute
+  if (g_btnCtrl) {                                   // boutons : bouton de gauche = gauche (aIsLeft, comme le Pinball #16), PWR tourner, A+B tenus = chute
     static int bothT = 0;
     bool ba = M5.BtnA.isPressed(), bb = M5.BtnB.isPressed();
     if (ba && bb) { if (++bothT == 18) { hardDrop(); return; } tx = 0; }          // A+B maintenus = chute (la rotation est sur PWR)
     else {
       if (bothT > 0 && bothT < 18 && rotate()) sfx(1100, 12);                      // A+B tapes brievement = tourner (StickS3 : PWR pas lisible)
-      bothT = 0; tx = ba ? 1.0f : (bb ? -1.0f : 0.f);
+      bothT = 0; float aDir = aIsLeft() ? -1.0f : 1.0f; tx = ba ? aDir : (bb ? -aDir : 0.f);
     }
     ty = 0;
   }

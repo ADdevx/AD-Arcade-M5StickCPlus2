@@ -170,7 +170,7 @@ void loop() {
     return;
   }
   if (st == DONE) {
-    if (M5.BtnA.wasPressed() || M5.BtnB.wasPressed() || BTN_PWR.wasPressed()) { st = NONE; sfx(1320, 60); return; }
+    if (M5.BtnA.wasPressed() || M5.BtnB.wasPressed() || BTN_PWR.wasPressed()) { st = NONE; sdbak::save(); sfx(1320, 60); return; }   // issue #21 : calibrage + date copies sur la SD
     ui::bg(t);
     logo(8);
     ui::window(36, 44, 168, 66, P_S, L("ALL SET!", "C'EST PRET !"));
