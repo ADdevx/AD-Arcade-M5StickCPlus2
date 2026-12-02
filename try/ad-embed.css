@@ -1,0 +1,6 @@
+/* AD Arcade : mode "appareil seul" (?embed=1) pour la section "Try it" du site. Ajout local, pas dans le projet d'origine. */
+html.ad-embed, html.ad-embed body { background: #0d0b24 !important; overflow: hidden !important; }
+html.ad-embed body * { visibility: hidden !important; }
+html.ad-embed #deviceMount, html.ad-embed #deviceMount * { visibility: visible !important; }
+html.ad-embed #deviceMount { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; max-width: none !important; z-index: 2147483000 !important; margin: 0 !important; border: 0 !important; background: transparent !important; }
+html.ad-embed .three-device-hint, html.ad-embed .unit-readout-heading, html.ad-embed .unit-readout-help { display: none !important; }

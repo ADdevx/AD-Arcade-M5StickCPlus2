@@ -1,0 +1,2 @@
+esp32sim: MIT, https://github.com/mikroverk/esp32sim and https://github.com/m5agent/esp32sim.git at 22e198350d26498d38f29fc63ecbf55ee8040dfd.
+Mask ROM ELFs (esp32s3_rev0_rom.elf, esp32_rev300_rom.elf, esp32c6_rev0_rom.elf, esp32c61_rev100_rom.elf, esp32p4_rev0_rom.elf, esp32p4_rev300_rom.elf): Espressif esp-rom-elfs, Apache-2.0, release 20260528. Firmware is not bundled.

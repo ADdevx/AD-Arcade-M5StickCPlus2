@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zmwf7qNMtpZVfGKgcaXfaYuzn40YLiVd5L3dxTVHw+w='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zmwf7qNMtpZVfGKgcaXfaYuzn40YLiVd5L3dxTVHw+w=' 'sha256-pq+lEPhxHi3Umk8U21RFtMer66EVrY1Qxekds2LgSfQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="AD Arcade: 18 original pixel-art games for the M5StickC Plus2, StickS3, Cardputer and M5Stack. Free to flash.">
 <meta property="og:title" content="AD Arcade">
@@ -492,6 +492,19 @@ tr:last-child td { border-bottom: 0; }
 .code button { font-family: var(--mono); font-size: .72rem; background: var(--violet); color: var(--ink); border: 0; padding: 6px 10px; cursor: pointer; }
 .rise { transition: translate .9s cubic-bezier(.2,.8,.2,1); }
 
+/* ---------- essai dans le navigateur (emulateur m5stack-esp-emulator heberge dans try/, cache sur mobile) */
+.play-pick { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.play-pick button { font-family: var(--display); font-size: 1rem; padding: 9px 16px; color: var(--mute); background: rgba(27,21,70,.6); border: 2px solid var(--line); cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.play-pick button:hover { color: var(--ink); border-color: var(--gold); }
+.play-pick button.on { color: #2a1606; background: var(--gold); border-color: var(--gold); }
+.play-stage { position: relative; height: min(72vh, 640px); border: 2px solid #2a1606; box-shadow: 0 0 0 2px var(--line); background: #0d0b24; overflow: hidden; }
+.play-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.play-idle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: var(--mute); }
+.play-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 14px; }
+.play-note { color: var(--mute); font-size: .88rem; }
+.play-note a { color: inherit; text-underline-offset: 3px; }
+@media (max-width: 900px), (pointer: coarse) { #play, .nav a[href="#play"] { display: none !important; } }
+
 /* ---------- FAQ */
 .faq { display: grid; gap: 10px; max-width: 860px; }
 .faq details { border: 1px solid var(--line); background: rgba(27,21,70,.5); }
@@ -538,6 +551,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       <a href="#games">Games</a>
       <a href="#features">Features</a>
       <a href="#specs">Specs</a>
+      <a href="#play">Try it</a>
       <a href="#faq">FAQ</a>
       <a class="btn small magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>Download</span></a>
     </nav>
@@ -548,12 +562,12 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
   <section class="hero" id="hero">
     <div class="wrap">
       <div>
-        <p class="eyebrow">Firmware for M5Stack · v1.9.5</p>
+        <p class="eyebrow">Firmware for M5Stack · v1.9.6</p>
         <h1 class="logo" id="logo" aria-label="AD Arcade" translate="no">AD ARCADE</h1>
         <p class="tag">A whole arcade in a stick the size of your thumb.</p>
         <p class="lede">18 original games in hand-made 16-bit pixel art, for the M5StickC Plus2 and its cousins. Tilt it, press a button, play.</p>
         <div class="cta">
-          <a class="btn magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>▼ Download v1.9.5</span></a>
+          <a class="btn magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>▼ Download v1.9.6</span></a>
           <a class="btn ghost magnet" href="https://burner.m5stack.com/developers/504625" target="_blank" rel="noopener"><span>Flash with M5Burner</span></a>
         </div>
         <div class="meta"><span><b>●</b> Free to flash</span><span>ESP32 · 240×135 screen</span><span>No Wi-Fi needed</span></div>
@@ -579,7 +593,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       <div class="fact"><b data-count="18">18</b><span>original games</span></div>
       <div class="fact"><b data-count="25">25</b><span>tunes in the music player</span></div>
       <div class="fact"><b data-count="5">5</b><span>devices supported</span></div>
-      <div class="fact"><b data-count="12">12</b><span>releases in 16 days</span></div>
+      <div class="fact"><b data-count="13">13</b><span>releases in 16 days</span></div>
     </div>
   </div>
 
@@ -720,7 +734,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
         <div class="ver"><time>26 NOV 2026</time><h3>v1.9</h3><p>Pocket Siege and Ember Pinball, plus a redrawn menu.</p></div>
         <div class="ver"><time>28 NOV 2026</time><h3>v1.9.3</h3><p>Input test screen. Hold B to go back in lists.</p></div>
         <div class="ver"><time>1 DEC 2026</time><h3>v1.9.4</h3><p>Pinball flippers follow each device's buttons. The date keeps running without a clock chip.</p></div>
-        <div class="ver now"><time>2 DEC 2026</time><h3>v1.9.5</h3><p>Tetris and Snake buttons follow their side. Cardputer settings backed up to the SD card.</p></div>
+        <div class="ver"><time>2 DEC 2026</time><h3>v1.9.5</h3><p>Tetris and Snake buttons follow their side. Cardputer settings backed up to the SD card.</p></div>
+        <div class="ver now"><time>2 DEC 2026</time><h3>v1.9.6</h3><p>Medals for Pocket Siege and Pinball. Cardputer key choice. Play it in your browser.</p></div>
       </div>
     </div>
   </section>
@@ -783,7 +798,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       <div class="steps">
         <div class="step rise"><i>1</i><h3>Download</h3><p>Get the <code>.bin</code> for your device from the latest GitHub release.</p></div>
         <div class="step rise"><i>2</i><h3>Flash</h3><p>Use <a href="https://burner.m5stack.com/developers/504625" target="_blank" rel="noopener">M5Burner</a> (search "<span translate="no">AD Arcade</span>"), or flash it at address <code>0x0</code> from a terminal:</p><p class="note">Direct M5Burner links: <a href="https://burner.m5stack.com/VNDLC2" target="_blank" rel="noopener">StickC Plus2</a> · <a href="https://burner.m5stack.com/W53746" target="_blank" rel="noopener">StickS3</a> · <a href="https://burner.m5stack.com/2QAPT7" target="_blank" rel="noopener">Cardputer</a> · <a href="https://burner.m5stack.com/928VGY" target="_blank" rel="noopener">StickC Plus</a></p>
-          <div class="code"><code id="cmd">esptool.py --chip esp32 write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.9.5.bin</code><button type="button" id="copy">Copy</button></div></div>
+          <div class="code"><code id="cmd">esptool.py --chip esp32 write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.9.6.bin</code><button type="button" id="copy">Copy</button></div></div>
         <div class="step rise"><i>3</i><h3>Play</h3><p>Pick your language, hold the stick still for calibration, set the date. The menu opens and you're in.</p></div>
       </div>
     </div>
@@ -805,12 +820,39 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
     </div>
   </section>
 
+  <section id="play" aria-label="Try AD Arcade in your browser">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Try before you flash</p>
+        <h2 class="sweep">Play it in your browser</h2>
+        <p class="lede">Pick a device and press Launch. The real firmware boots in an emulator, right on this page. Click the buttons on the device to play.</p>
+      </div>
+      <div class="play-pick" role="radiogroup" aria-label="Device">
+        <button type="button" class="on" role="radio" aria-checked="true" data-dev="stickc-plus2" data-bin="M5StickCPlus2">StickC Plus2</button>
+        <button type="button" role="radio" aria-checked="false" data-dev="stickc-plus" data-bin="M5StickCPlus">StickC Plus</button>
+        <button type="button" role="radio" aria-checked="false" data-dev="sticks3" data-bin="M5StickS3">StickS3</button>
+        <button type="button" role="radio" aria-checked="false" data-dev="cardputer-adv" data-bin="M5Cardputer">Cardputer-ADV</button>
+        <button type="button" role="radio" aria-checked="false" data-dev="basic-v27" data-bin="M5StackCore">M5Stack</button>
+      </div>
+      <div class="play-stage" id="playStage">
+        <div class="play-idle" id="playIdle">
+          <button type="button" class="btn magnet" id="playGo"><span>▶ Launch</span></button>
+          <small>First launch downloads about 10 MB. Works best in Chrome or Edge on a computer.</small>
+        </div>
+      </div>
+      <div class="play-bar">
+        <button type="button" class="btn ghost small" id="playStop" hidden><span>■ Stop</span></button>
+        <p class="play-note">Demo build: the first-boot setup is skipped and tilt games stay level. Emulator: <a href="https://github.com/m5agent/m5stack-esp-emulator" target="_blank" rel="noopener">m5stack-esp-emulator</a> (MIT), <a href="try/AD-ARCADE-NOTICE.txt" target="_blank" rel="noopener">licenses</a>.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="final">
     <div class="wrap">
       <h2>Press <span class="blink">A</span> to start</h2>
       <p class="lede">Free to flash and share. Made by ADdev, with help from the M5 community.</p>
       <div class="cta">
-        <a class="btn magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>▼ Download v1.9.5</span></a>
+        <a class="btn magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>▼ Download v1.9.6</span></a>
         <a class="btn ghost magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2" target="_blank" rel="noopener"><span>View on GitHub</span></a>
         <a class="btn ghost magnet" href="https://burner.m5stack.com/developers/504625" target="_blank" rel="noopener"><span>M5Burner page</span></a>
       </div>
@@ -818,11 +860,11 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
   </section>
 </main>
 
-<div class="dock" id="dock"><b><span translate="no">AD Arcade</span></b><span>v1.9.5 · 18 games · free</span><a class="btn small" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>Download</span></a></div>
+<div class="dock" id="dock"><b><span translate="no">AD Arcade</span></b><span>v1.9.6 · 18 games · free</span><a class="btn small" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>Download</span></a></div>
 
 <footer>
   <div class="wrap">
-    <span><span translate="no">AD Arcade</span> · v1.9.5 · personal license: free to flash and share, not for sale.</span>
+    <span><span translate="no">AD Arcade</span> · v1.9.6 · personal license: free to flash and share, not for sale.</span>
     <span>Original games and art. M5Stack and M5StickC are trademarks of their owner.</span>
   </div>
 </footer>
@@ -1028,6 +1070,32 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
     navigator.clipboard.writeText(txt).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); })
       .catch(() => { const s = getSelection(), r = document.createRange(); r.selectNodeContents(document.getElementById('cmd')); s.removeAllRanges(); s.addRange(r); });
   });
+})();
+</script>
+<script>
+(() => {
+  // Section "Play it in your browser" : l'emulateur (copie dans try/) est charge seulement au clic sur Launch.
+  const sec = document.getElementById('play'); if (!sec || matchMedia('(max-width: 900px), (pointer: coarse)').matches) return;
+  const stage = document.getElementById('playStage'), idle = document.getElementById('playIdle'), go = document.getElementById('playGo'), stop = document.getElementById('playStop');
+  const picks = [...sec.querySelectorAll('.play-pick button')];
+  let cur = picks[0], frame = null;
+  function launch() {
+    if (frame) frame.remove();
+    const fw = new URL('demo/AD-Arcade-' + cur.dataset.bin + '-demo.bin', location.href).href;
+    const src = new URL('try/', location.href);
+    src.search = new URLSearchParams({ device: cur.dataset.dev, firmware: fw, mode: 'browser', autostart: '1', embed: '1' }).toString();
+    frame = document.createElement('iframe');
+    frame.title = 'AD Arcade running in an emulated ' + cur.textContent;
+    frame.allow = 'cross-origin-isolated; autoplay';
+    frame.src = src.href;
+    idle.hidden = true; stop.hidden = false; stage.appendChild(frame);
+  }
+  function halt() { if (frame) { frame.remove(); frame = null; } idle.hidden = false; stop.hidden = true; }
+  picks.forEach(b => b.addEventListener('click', () => {
+    cur = b; picks.forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+    if (frame) launch();
+  }));
+  go.addEventListener('click', launch); stop.addEventListener('click', halt);
 })();
 </script>
 

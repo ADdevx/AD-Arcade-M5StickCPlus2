@@ -1,0 +1,23 @@
+This folder is an unmodified-runtime copy of the public site of m5stack-esp-emulator
+(https://github.com/m5agent/m5stack-esp-emulator, release pages-20261202-e4ad5e2b),
+used by the AD Arcade website to run the AD Arcade firmware in the browser.
+
+Changes made by AD Arcade:
+- the site base path /m5stack-esp-emulator/ was replaced by /AD-Arcade-M5StickCPlus2/try/
+- ad-embed.css and a one-line script in index.html add a "device only" view (?embed=1)
+- unused files were removed (unit 3D models, other devices, the ESP32-C61 and TLS runtimes)
+
+Licenses:
+- m5stack-esp-emulator original code and documentation: MIT License (see the upstream repository)
+- esp32sim browser backend: MIT (platform/web/vendor/esp32sim/)
+- m5stack-models 3D models: MIT (platform/web/vendor/m5stack-models/LICENSE)
+- three.js: MIT (platform/web/vendor/three/)
+- coi-serviceworker: MIT (platform/web/vendor/coi-serviceworker/)
+- Espressif ROM files: Apache-2.0
+- QEMU WebAssembly runtime: GPL-2.0-or-later. The complete corresponding source is included:
+  platform/runtime/qemu/corresponding-source.tar.xz
+See also the upstream THIRD_PARTY_NOTICES.md:
+https://github.com/m5agent/m5stack-esp-emulator/blob/main/THIRD_PARTY_NOTICES.md
+
+AD Arcade itself (the firmware in ../demo/) is NOT covered by these licenses: personal license,
+free to flash and share, not for sale, no modified copies.

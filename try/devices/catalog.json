@@ -1,0 +1,2026 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-02",
+  "groups": [
+    {
+      "id": "esp32-s3",
+      "label": "ESP32-S3",
+      "path": "esp32-s3"
+    },
+    {
+      "id": "esp32-c6",
+      "label": "ESP32-C6",
+      "path": "esp32-c6"
+    },
+    {
+      "id": "esp32-c61",
+      "label": "ESP32-C61",
+      "path": "esp32-c61"
+    },
+    {
+      "id": "esp32-p4",
+      "label": "ESP32-P4",
+      "path": "esp32-p4"
+    },
+    {
+      "id": "esp32-lx6",
+      "label": "ESP32 LX6",
+      "path": "esp32-lx6"
+    },
+    {
+      "id": "linux-arm64",
+      "label": "Linux ARM64",
+      "path": "linux-arm64"
+    }
+  ],
+  "devices": [
+    {
+      "id": "nesso-n1",
+      "name": "Arduino Nesso N1",
+      "sku": "DK001",
+      "group": "esp32-c6",
+      "group_label": "ESP32-C6",
+      "category": "core",
+      "path": "esp32-c6/nesso-n1",
+      "shell": "core",
+      "display": {
+        "type": "ips",
+        "width": 135,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ST7789",
+        "touch": true,
+        "touch_driver": "FT6336",
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "qemu-esp32c6",
+        "chip": "esp32c6",
+        "status": "reference-ready",
+        "display_protocol": "spi-st7789",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-24",
+          "status": "display-touch-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU C6 guest 内通过 135x240 显示、触摸/按键、PI4IOE、BQ27220/AW32001、BMI270、SX1262 LoRa、RMT 红外、I2S 蜂鸣器、QEMU ESP32-C6 WiFi DHCP/HTTP、example.com IPv4 DNS/HTTP 和 UART1 HCI BLE NUS；独立 runner 与 Device Service 单个 qemu-unified lease 均通过，stock hardware.RGB() 仍为 NOT RUN。RUNTIME-01 已定位为 16 MiB Flash legacy 写擦地址宽度和复位 PMP 状态问题并修复：Meshtastic 经 Device Service 重跑不再报 Invalid chip id，但仍存在独立的 Instruction access fault，因此完整功能仍为 PARTIAL。"
+        },
+        "esp32sim": {
+          "board": "arduino-nesso-n1",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 0,
+          "frame_size": [
+            135,
+            240
+          ],
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002638",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002638/2098281060085485570/bin/2098281060085485571.bin"
+        }
+      }
+    },
+    {
+      "id": "nanoc6",
+      "name": "NanoC6",
+      "sku": "C125",
+      "group": "esp32-c6",
+      "group_label": "ESP32-C6",
+      "category": "nano",
+      "path": "esp32-c6/nanoc6",
+      "shell": "console-only",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32c6",
+        "chip": "esp32c6",
+        "status": "headless-ready",
+        "display_protocol": "none",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-24",
+          "status": "board-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU C6 guest 内通过 hardware.RGB/WS2812、GPIO9 按键、GPIO7 蓝色 LED、RMT NEC 红外、QEMU ESP32-C6 WiFi 扫描/关联/DHCP/HTTP 和 UART1 HCI BLE NUS；独立 runner、公网探针和 Device Service 单个 qemu-unified lease 均通过。跨厂商公开固件审查另记录 Zigbee/802.15.4 controller 未建模（RUNTIME-02）；这不否定已通过的基线外设/WiFi/BLE 路径。"
+        },
+        "esp32sim": {
+          "board": "m5stack-nanoc6",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "variants": {
+            "enviii": {
+              "board": "m5stack-nanoc6-enviii"
+            }
+          }
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000001159",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001159/2098280414426910722/bin/2098280414426910723.bin"
+        }
+      }
+    },
+    {
+      "id": "corematrix",
+      "name": "CoreMatrix",
+      "sku": "C158",
+      "group": "esp32-c61",
+      "group_label": "ESP32-C61",
+      "category": "core",
+      "path": "esp32-c61/corematrix",
+      "shell": "core",
+      "display": {
+        "type": "white-led-matrix",
+        "width": 16,
+        "height": 16,
+        "shape": "square",
+        "driver": "TM1680",
+        "touch": false
+      },
+      "runtime": {
+        "backend": "esp32sim-esp32c61",
+        "chip": "esp32c61",
+        "status": "reference-ready",
+        "display_protocol": "i2c-tm1680",
+        "execution": "native-esp32sim",
+        "peripheral_status": "partial",
+        "blockers": [
+          "Wi-Fi/BLE 数据面与硬件 RF 未验证。",
+          "原生来宾已验证 microSD、BMI270 中断与唤醒、数字蜂鸣器和 PM1。浏览器的存储、音频及断电重启尚未验收。"
+        ],
+        "esp32sim": {
+          "board": "m5stack-corematrix",
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            16,
+            16
+          ],
+          "default": true
+        },
+        "validation": {
+          "date": "2026-12-01",
+          "status": "stock-display-and-buttons-pass",
+          "detail": "官方 UIFlow2 v2.5.4 经 esp32sim 启动，Device Service 校验 16×16 矩阵、USB REPL、A/B/C 单按与组合按键，并导出同会话证据。"
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "2104482080746106881",
+          "version_id": "2116030913772818433",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2104482080746106881/2116030913772818433/bin/2116030913772818434.bin",
+          "sha256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018"
+        }
+      }
+    },
+    {
+      "id": "atom-echo",
+      "name": "Atom Echo",
+      "sku": "C008-C",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "atom",
+      "path": "esp32-lx6/atom-echo",
+      "shell": "atom",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": null,
+        "execution": "native-qemu",
+        "blockers": [
+          "Device-local console evidence covers ROM boot, board id 142, RMT SK6812 output, QMP key-driven button, Grove I2C scan, NS4168 I2S speaker PCM and SPM1423 PDM RX with a host PCM fixture only. Analog amplifier/speaker acoustics, IR G12, Grove Unit protocols and physical behavior remain unvalidated."
+        ],
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-boot-board-rgb-button-grove-speaker-pdm-pass",
+          "detail": "官方 UIFlow2 v2.5.4 Atom Echo 4MB 镜像在同一 m5atomecho guest 内完成 ROM/二级 bootloader、M5.begin()、M5.getBoard()=142、GPIO27 SK6812 的 RMT 输出（QOM 解码 0x204060，5 帧）、QMP key:a 驱动 GPIO39 的按下/释放回读、G26/G32 guest I2C 扫描（0x48 为 QEMU 机器自带 tmp105，0x18 ES8311 不存在）、NS4168 I2S 扬声器在 I2S1 DMA 边界的非静音 PCM 捕获，以及 SPM1423 PDM 麦克风在 I2S0 上消费宿主注入 PCM 的非零缓冲。无屏/无 PSRAM；模拟功放/声学、IR、Grove Unit 与物理行为未验证。三次矩阵运行 PASS。",
+          "evidence": "docs/evidence/2026-11-02-atom-echo-host/summary.json",
+          "category": "virtual-device"
+        },
+        "esp32sim": {
+          "board": "m5stack-atom-echo",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            1,
+            1
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "source": "official-github-release",
+          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.4/uiflow-e437118-esp32-4mb-atomecho-v2.5.4-20261030.bin",
+          "sha256": "8bae873945e85eff496670b9fbddcf7b5fecf31c99eba786fc15cce8c8e89472"
+        }
+      }
+    },
+    {
+      "id": "atom-lite",
+      "name": "Atom Lite",
+      "sku": "C008",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "atom",
+      "path": "esp32-lx6/atom-lite",
+      "shell": "atom",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": null,
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-selected-behaviors-pass",
+          "detail": "固定官方 v2.5.3 在 dc98b0fd 原生运行时已通过独立 guest 启动、两次 USER 按键、GPIO27 RMT RGB 输出和无 LCD 契约共 13 项；IR、浏览器准入及物理行为独立验证。 新 WASM 3d91c7b1 的独立浏览器上传示例已通过相同固件、真实模型输入、控制器输出或帧像素及完整 Worker 清理；默认参考入口另行取证。",
+          "evidence": "docs/evidence/2026-10-29-motion-command-followup/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "IR and other unselected peripheral paths remain unvalidated; browser admission is limited to its hash-pinned RGB/USER fixture."
+        ],
+        "esp32sim": {
+          "board": "m5stack-atom-lite",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            1,
+            1
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002571",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002571/2098279874229915649/bin/2098279874229915650.bin"
+        }
+      }
+    },
+    {
+      "id": "atom-matrix",
+      "name": "Atom Matrix",
+      "sku": "C008-B",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "atom",
+      "path": "esp32-lx6/atom-matrix",
+      "shell": "atom",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": null,
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-rgb-button-pass-imu-axis-partial",
+          "detail": "固定官方 v2.5.3 在 dc98b0fd 已独立通过启动、25 灯同色 RMT 输出、两次 USER 按键和无 LCD 契约；六轴控制器注入可读回，但原 Imu API 的 X/Z 方向未满足板级轴向检查，不升级为完整 IMU 通过。 新 WASM 3d91c7b1 的独立浏览器上传示例已通过相同固件、真实模型输入、控制器输出或帧像素及完整 Worker 清理；默认参考入口另行取证。",
+          "evidence": "docs/evidence/2026-10-29-motion-command-followup/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Original guest IMU board-axis X/Z conversion does not match the board-axis test oracle. Nonuniform LED spatial order, IR, arbitrary browser firmware and physical hardware remain independent unfinished validation."
+        ],
+        "esp32sim": {
+          "board": "m5stack-atom-matrix",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            5,
+            5
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "2099000000000000002",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2098279897621549057/bin/2098279897621549058.bin"
+        }
+      }
+    },
+    {
+      "id": "atom-matrix-v11",
+      "name": "Atom Matrix v1.1",
+      "sku": "C008-B-V11",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "atom",
+      "path": "esp32-lx6/atom-matrix-v11",
+      "shell": "atom",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": null,
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-rgb-button-pass-imu-axis-partial",
+          "detail": "固定官方 v2.5.3 在 dc98b0fd 已独立通过启动、25 灯同色 RMT 输出、两次 USER 按键和无 LCD 契约；六轴控制器注入可读回，但原 Imu API 的 X/Z 方向未满足板级轴向检查，不升级为完整 IMU 通过。 新 WASM 3d91c7b1 的独立浏览器上传示例已通过相同固件、真实模型输入、控制器输出或帧像素及完整 Worker 清理；默认参考入口另行取证。",
+          "evidence": "docs/evidence/2026-10-29-motion-command-followup/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Original guest IMU board-axis X/Z conversion does not match the board-axis test oracle. Nonuniform LED spatial order, IR, arbitrary browser firmware and physical hardware remain independent unfinished validation."
+        ],
+        "esp32sim": {
+          "board": "m5stack-atom-matrix-v11",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            5,
+            5
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "2099000000000000002",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000002/2098279897621549057/bin/2098279897621549058.bin"
+        }
+      }
+    },
+    {
+      "id": "atomu",
+      "name": "AtomU",
+      "sku": "K117",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "atom",
+      "path": "esp32-lx6/atomu",
+      "shell": "atom",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": null,
+        "execution": "native-qemu",
+        "blockers": [
+          "Device-local evidence covers boot, board id 130, RMT SK6812 output, GPIO39 button, Grove I2C scan and virtual PDM capture using silent and two tone inputs. IR G12, Grove Unit protocols and physical behavior remain unvalidated."
+        ],
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-boot-board-rgb-button-grove-pass",
+          "detail": "官方 UIFlow2 v2.5.4 AtomU 4MB 镜像在同一 m5atomu guest 内完成 ROM/二级 bootloader、M5.begin()、M5.getBoard()=130、GPIO27 SK6812 的 RMT 输出（QOM 解码 0x204060，5 帧）、QMP key:a 驱动 GPIO39 的按下/释放回读，以及 G26/G32 上 guest I2C 控制器扫描。无屏/无 PSRAM；SPM1423 PDM 麦克风、IR、Grove Unit 与物理行为未验证。三次矩阵运行 PASS。",
+          "evidence": "docs/evidence/2026-11-02-atomu-host/summary.json",
+          "category": "virtual-device"
+        },
+        "esp32sim": {
+          "board": "m5stack-atomu",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            1,
+            1
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "source": "official-github-release",
+          "download_url": "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.4/uiflow-e437118-esp32-4mb-atomu-v2.5.4-20261030.bin",
+          "sha256": "affa252d21f223bbe21cf1767604d345df97b2cb8dd62bc76993588d9bd9eda7"
+        }
+      }
+    },
+    {
+      "id": "basic-v27",
+      "name": "Basic v2.7",
+      "sku": "K001-V27",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "core",
+      "path": "esp32-lx6/basic-v27",
+      "shell": "core",
+      "display": {
+        "type": "ips",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ILI9342C",
+        "touch": false,
+        "diagonal_in": 2.0
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-ili9342",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-boot-display-input-pmic-audio-pass",
+          "detail": "官方 UIFlow2 v2.5.4 Core 4MB 镜像在同一 m5basic guest 内完成 ROM/二级 bootloader、M5.begin()、M5.getBoard()=1、ILI9342C 320x240 面板初始化、A/B/C 按键 GPIO39/38/37 的 QMP 注入与 guest 状态回读、IP5306 0x75 寄存器读写（SYS 0xb9、充电电压请求 0x02/0x09、READ0 0x08、READ4 0xff 无电量数据），以及 Speaker/I2S0 DAC 非静音 PCM。IP5306 电量与电气、microSD、电源键、面板亮度/背光与物理行为未验证。",
+          "evidence": "docs/evidence/2026-11-02-basic-v27-host/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "IP5306 只建模 I2C 寄存器/状态/充电电压电流请求/BOOST 控制；没有电池电芯、电压电流测量或升压电源路径，READ4 默认 0xff 且不伪造电量。microSD、IP5306 KEY 电源键、面板背光 PWM、Grove Unit 运行时协议与物理电气/声学行为未验证。"
+        ],
+        "esp32sim": {
+          "board": "m5stack-basic-v27",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 0,
+          "frame_size": [
+            320,
+            240
+          ],
+          "variants": {
+            "flash-4mb": {
+              "flash_bytes": 4194304
+            }
+          }
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "1897200000000000786",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000786/2116030764468178946/bin/2116030764468178947.bin"
+        }
+      }
+    },
+    {
+      "id": "core2",
+      "name": "Core2",
+      "sku": "K010-V11",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "core",
+      "path": "esp32-lx6/core2",
+      "shell": "core",
+      "display": {
+        "type": "ips",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ILI9342C / ILI9342E",
+        "touch": true,
+        "touch_driver": "FT6336U",
+        "diagonal_in": 2.0
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "reference-ready",
+        "display_protocol": "spi-ili9342",
+        "execution": "native-qemu",
+        "validation": {
+          "ack_observability": "Patch 0010 preserves opt-in ACK-state observability. In the historical zero-stagger five-instance diagnostic, the first Reset Complete response-to-HLI timestamp delta was 4.506306s of host trace time, not guest virtual time; at the first ACK check ack=NULL and semaphore count 0.",
+          "concurrency_validation": "Two independent two-instance no-stagger 4x120s gates pass 8/8, two independent three-instance 3x120s gates pass 6/6, and two independent four-instance 4x120s gates pass 8/8. Patch 0008 preallocates real guest HCI-event buffers and ACL mbufs while CPU0 is idle; patch 0009 expands the real reserve to 8 event/4 ACL objects. Every passing historical lease records 36 events/9 ACLs on the fast path, HLI 45/45 and hli-errors=0. Two independent five-instance 5x120s batches pass 10/10 and two zero-stagger six-instance gates pass 12/12. The earlier shift=auto zero-stagger five-instance cold start produced one batch passed 5/5 and an independent confirmation failed 3/5. After calibrating the sustained floor to hold/12, two independent eight-instance 8x120s gates pass 16/16 total at the service per-device cap of 8. Under the current QEMU/runtime, two independent zero-stagger 2x60s controls pass 4/4 using a three-sweep hold/40 floor and bounded HTTP/public recheck retries; PSRAM and recoverable network errors have separate evidence fields. Three independent zero-stagger 9x120s attempts produced 9/9, 9/9 and 8/9. The failure was observed at real concurrency 9 and panicked in ble_hs_hci_process_ack at PC 0x402630cc; the following 0x40092e43 panic occurred during reboot. Nine-instance capacity is rejected, DEFAULT_MAX_PER_DEVICE and runner concurrency remain 8, and concurrency 9 is fail-closed. A current-load zero-stagger eight-instance cold-start rebind remains open because host contention prevented all leases from completing guest BLE initialization. The reconnect contract remains 1-121 with 122 rejected. Sustained throughput and teardown modes beyond active-stop also remain OPEN.",
+          "memory_validation": "The m5core2 machine now exposes a QOM-effective 8 MiB PSRAM device. Normal ESP32 DRAM1 remains a 4 MiB directly mapped heap window; a dedicated ESP-IDF esp_himem probe passed in three independent Device Service leases, mapping two different 32 KiB physical blocks through the same virtual MMU window and verifying both after remap (4,456,448 bytes himem capacity, 262,144-byte reserve). Guest sustained stress remains PASS in three independent 120-second leases (35/35/35 checks, 105 MiB total) and one 600-second lease (179 checks). Physical PSRAM/cache timing remains NOT RUN.",
+          "date": "2026-10-30",
+          "status": "display-input-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 m5core2 guest 内通过 320x240 显示/触摸、AXP2101、INA3221、MPU6886、PCF8563、NS4168 扬声器、SPM1423 麦克风、OpenMAC WiFi DHCP/HTTP、example.com IPv4 DNS/HTTP 和 stock firmware 外部 BLE GATT。规范 Device Service profile `core2-native-hci` 已通过 HCI-4、121 轮重连、active-BLE 长稳、active-stop、bounded TCG 和八实例并发。最终 `tb-size=128` 两小时复测绑定 firmware/ELF/QEMU/工具哈希，RSS 323536→252992 KiB、phys footprint 250880→188416 KiB；两批六实例为 12/12，历史八实例合计 16/16。m5core2 machine 现以 8 MiB PSRAM device 和 DRAM1 32 KiB MMU 页映射运行；三个独立 esp_himem lease、三个 120 秒 guest PSRAM 压力和一次 600 秒联网压力均 PASS。当前工具哈希下两批独立 `2x60s` 为 `4/4 PASS`，每 lease 完成三次 PSRAM sweep、两次 controlled/公网重检、WiFi、GATT、frame/QOM、pcap 和 cleanup。三次九实例尝试为 9/9、9/9、8/9；失败在真实并发 9 时触发 `ble_hs_hci_process_ack` `0x402630cc` panic，因此九实例被拒绝，默认容量保持 8。legacy UIFlow 的 shared I2C、equal-deadline timer、TIMG WDT level、QIO/stateful SSI、统一 handoff timeline、exact-time pause/state sweep、setter trace、WDT liveness 和 WDT-off late-state 对照均已形成可重放证据。0064 修复 pending SPI source 在 interrupt-matrix remap 后不投递的通用缺陷；0095 修复 legacy task-WDT level delivery，同一 public firmware 三次 normal-WDT Device Service 运行均越过原 15.55 秒 stage-1 reset，保持 API Key startup UI 到 guest virtual 300 秒以上。setup/REPL 独立交互、完整 factory application、当前宿主负载下的八实例 cold-start 重绑、物理 cache/PSRAM、持续吞吐、其他 teardown 模式与 Espressif BT baseband/controller bit-exact 执行仍未完成。"
+        },
+        "esp32sim": {
+          "board": "m5stack-core2",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            320,
+            240
+          ],
+          "touch": true,
+          "variants": {
+            "axp192": {
+              "board": "m5stack-core2-axp192"
+            },
+            "axp2101": {}
+          }
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": true,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000003470",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003470/2098280227356758018/bin/2098280227356758019.bin"
+        }
+      }
+    },
+    {
+      "id": "m5stick",
+      "name": "M5Stick",
+      "sku": "K016",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "stick",
+      "path": "esp32-lx6/m5stick",
+      "shell": "stick",
+      "display": {
+        "type": "oled",
+        "width": 64,
+        "height": 128,
+        "shape": "rect",
+        "driver": "SH1107",
+        "touch": false,
+        "diagonal_in": 1.3
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-sh1107",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-factory-boot-oled-probe-blocked",
+          "detail": "官方 EasyLoader FactoryTest 镜像（安装包 SHA-256 99c640b0…；规范化 4 MB 镜像 SHA-256 84228dfb…）在独立 m5stick machine 内完成 ROM/二级 bootloader 加载并在 icount 确定性模式下输出原生串口 `mpu9250 addr: FF`；SH1107 收到完整 64x128 初始化命令流与 4,096 字节 GDDRAM 写周期（含 1,024 字节非零内容），但工厂固件随后停滞，未到达 UI 绘制/按键阶段。MPU9250 0x68 与 IP5306 0x75 模型在同一 machine 上由 generic classic-ESP32 MicroPython fixture 通过真实 guest I2C 控制器读取（WHO_AM_I 0x71、QOM accel fixture 8192、GPIO35 按键注入与 IP5306 0xbe/0xff），该 fixture 不是本板官方固件。",
+          "evidence": "docs/evidence/2026-11-02-m5stick-host/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "工厂固件的 I2C 传输未在 classic I2C 控制器模型上完成（legacy ESP-IDF FIFO 数据写入路径未到达模型），因此原厂 MPU9250 探测输出 0xFF，工厂固件的按键/九轴数据面未通过；MPU9250 模型数据面只由 generic MicroPython fixture 取证。AK8963 磁力计、DMP、SH1107 最终 UI 帧、黑/灰修订区分、蜂鸣器/IR/LED、Grove Unit 与物理声学/光学/电气行为未验证。"
+        ],
+        "esp32sim": {
+          "board": "m5stack-m5stick",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            64,
+            128
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": false,
+        "m5ui": false,
+        "factory_test": {
+          "installer_url": "https://m5stack.oss-cn-shenzhen.aliyuncs.com/EasyLoader/Windows/CORE/EasyLoader_M5Stick_FactoryTest.exe",
+          "installer_bytes": 9463808,
+          "installer_sha256": "99c640b0ed51bd9670f544164f5542cb9c0303f1b6f84a4ee91e33e6c82e69f4",
+          "bootloader_installer_offset": "0x527b41",
+          "flash_extract_offset": "0x1000",
+          "flash_extract_bytes": "0x571e0",
+          "image_flash_bytes": "0x400000",
+          "image_sha256": "84228dfb6f0dd9b84b63c33f93a53545d8d43658893f432e3eaf4313923bffca"
+        }
+      }
+    },
+    {
+      "id": "stickt2",
+      "name": "M5StickT2",
+      "sku": "K016-T2",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "stick",
+      "path": "esp32-lx6/stickt2",
+      "shell": "stick",
+      "display": {
+        "type": "ips",
+        "width": 135,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ST7789",
+        "touch": false,
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-st7789",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-boot-thermal-vospi-panel-probe-pass",
+          "detail": "自建 bare-metal 探针（tests/uiflow2/stickt2_probe，xtensa-esp-elf 14.2.0 编译，ELF SHA-256 记录在证据中）由 QEMU -kernel 加载到新 machine `m5stickt2`，经真实内存映射控制器完成：UART0 标记输出；GPIO bit-bang I2C 上的 FLIR Lepton CCI （PING/序列号/FPA+AUX 温度/OEM sync 设置，16-bit CCI 寄存器）；HSPI 上的 VoSPI 流（164 字节包、4 段×60 包/frame，CRC 字段本固件不校验）解出 160×120 热帧，连续 3 帧的 guest FNV-1a digest 与宿主按模型 fixture seed 0/1/2 独立重建完全一致、0 包错误；ST7789 135×240 面板经 VSPI 初始化并渲染热帧，QMP 截图 135×240、32,400 非黑像素、89 种颜色；QOM 注入 encoder increment=5 被 guest 读回。另：官方 M5Burner `StickT2 User Demo` v1.0 4 MB 镜像在确定性 icount 下经 classic UART TX_DONE latch 修复后可启动到 `M5StickC initializing...OK`，但其热成像/UI 路径未在运行窗口内到达且不可注入探针，因此不作为数据面证据。物理 LWIR 光学/热测量、Grove、PDM 麦克风、编码器实际接线（文档 PA2/PA3/PA4 与官方示例 I2C 0x30 的矛盾按官方示例取 I2C 0x30）与完整工厂 UI 未验证。",
+          "evidence": "docs/evidence/2026-11-02-stickt2-host/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Thermal virtual-device data plane passed with the committed bare-metal probe: Lepton CCI commands/PID-free register path, deterministic VoSPI frames matching the host fixture oracle, ST7789 panel screenshot and encoder QOM injection. The official M5Burner StickT2 User Demo (SHA-256 bb33ffd4…) reaches its app boot marker under deterministic icount but its thermal/UI path is not reached and cannot be probe-injected; physical LWIR optics/thermal measurement, Grove Units, PDM microphone, encoder hardware and full factory UI remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-stickt2",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            135,
+            240
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": false,
+        "m5ui": false,
+        "factory_test": {
+          "firmware_id": "1897200000000001879",
+          "version": "v1.0",
+          "name": "StickT2 User Demo",
+          "source_type": "OFFICIAL",
+          "bytes": 4194304,
+          "sha256": "bb33ffd41f9c6f9235b2fb44eac893b7ce6f70879f48eed9cb1ff75ef9419cd7",
+          "metadata_url": "https://burner.m5stack.com/api/v1/firmwares/1897200000000001879",
+          "segmented_repo": "https://github.com/m5stack/M5-StickT",
+          "segmented_app_sha256": "361f0d25e5ad7d5dbb8fb52a4e412dcf9fc118c7b0a3aef73fc3159bad539b40",
+          "segmented_partitions_sha256": "efba4421982bd177695a2e2091828fe3b6aa42076be3844a84f0fb08085cead4"
+        }
+      }
+    },
+    {
+      "id": "stickc",
+      "name": "StickC",
+      "sku": "K016-C",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "stick",
+      "path": "esp32-lx6/stickc",
+      "shell": "stick",
+      "display": {
+        "type": "ips",
+        "width": 80,
+        "height": 160,
+        "shape": "rect",
+        "driver": "ST7735S",
+        "touch": false,
+        "diagonal_in": 0.96
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-st7735s",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-display-input-imu-pass",
+          "detail": "独立 K016 官方 UIFlow2 同 guest 通过 80x160 ST7735S、GPIO37 原始电平和 BtnA down/up/count、MPU6886 一组六轴值及 64 像素帧变化。B/电源、RTC、音频和其它外设仍需独立验证。",
+          "evidence": "docs/evidence/2026-10-29-expanded-hosts/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Device-local official-firmware display, GPIO37 BtnA/frame and one MPU6886 vector passed. B/power, RTC, audio, IR/LED and broader peripheral behavior remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-stickc",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            80,
+            160
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002182",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002182/2098280813573656577/bin/2098280813573656578.bin"
+        }
+      }
+    },
+    {
+      "id": "stickc-plus",
+      "name": "StickC Plus",
+      "sku": "K016-P",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "stick",
+      "path": "esp32-lx6/stickc-plus",
+      "shell": "stick",
+      "display": {
+        "type": "ips",
+        "width": 135,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ST7789v2",
+        "touch": false,
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-st7789v2",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-selected-behaviors-pass",
+          "detail": "原 StickC Plus K016-P 官方 v2.5.2、ESP32/4MB 在 dc98b0fd 独立 guest 通过 135x240 显示、两次 GPIO37 按键和两组六轴 MPU6886 原 API/QOM 读回，连同 ZIP/历史/清理共 26 项。其它外设及浏览器准入独立验证。 新 WASM 3d91c7b1 的独立浏览器上传示例已通过相同固件、真实模型输入、控制器输出或帧像素及完整 Worker 清理；默认参考入口另行取证。",
+          "evidence": "docs/evidence/2026-10-29-motion-command-followup/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Selected original v2.5.2 display, GPIO37 and MPU6886 behavior passed independently. RTC, other buttons, audio, IR, power and arbitrary browser firmware still require their own selected-path evidence; no SE/Plus2 result is inherited."
+        ],
+        "service_admission": {
+          "blocked": false,
+          "reason": "Exact official original StickC Plus v2.5.2 ESP32/4MB and independent native display, GPIO37 and MPU6886 paths verified; remaining peripherals are partial."
+        },
+        "esp32sim": {
+          "board": "m5stack-stickc-plus",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            135,
+            240
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.2",
+          "firmware_id": "1897200000000003037",
+          "version_id": "2094351510644318209",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2094351510644318209/bin/2094351510644318210.bin",
+          "sha256": "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2",
+          "bytes": 4186112,
+          "source_type": "OFFICIAL",
+          "supported_device_code": "STICKC_PLUS",
+          "metadata_url": "https://burner.m5stack.com/api/v1/firmwares/1897200000000003037/versions",
+          "official_product_url": "https://docs.m5stack.com/en/core/StickC-Plus",
+          "official_uiflow2_url": "https://docs.m5stack.com/en/uiflow2/m5stickcplus/program"
+        }
+      }
+    },
+    {
+      "id": "stickc-plus-se",
+      "name": "StickC Plus SE",
+      "sku": "K016-P-SE",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "stick",
+      "path": "esp32-lx6/stickc-plus-se",
+      "shell": "stick",
+      "display": {
+        "type": "ips",
+        "width": 135,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ST7789v2",
+        "touch": false,
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-st7789v2",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-display-input-pass",
+          "detail": "独立 K016-P-SE 官方 UIFlow2 同 guest 通过 135x240 ST7789V2、GPIO37 电平与 BtnA down/up/count、64 像素帧变化。SE 未装 IMU；B/电源、RTC、音频和其它外设仍需独立验证。",
+          "evidence": "docs/evidence/2026-10-29-expanded-hosts/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Device-local official-firmware display and GPIO37 BtnA/frame passed; this board has no IMU. B/power, RTC, audio, IR/LED and broader peripheral behavior remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-stickc-plus-se",
+          "default": true,
+          "flash_bytes": 4194304,
+          "psram_bytes": 0,
+          "frame_size": [
+            135,
+            240
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000003037",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003037/2098280835014938626/bin/2098280835014938627.bin"
+        }
+      }
+    },
+    {
+      "id": "stickc-plus2",
+      "name": "StickC Plus2",
+      "sku": "K016-P2",
+      "group": "esp32-lx6",
+      "group_label": "ESP32 LX6",
+      "category": "stick",
+      "path": "esp32-lx6/stickc-plus2",
+      "shell": "stick",
+      "display": {
+        "type": "ips",
+        "width": 135,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ST7789v2",
+        "touch": false,
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "qemu-esp32lx6",
+        "chip": "esp32",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-st7789",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-display-buttons-imu-rtc-pass",
+          "detail": "独立 K016-P2 官方 UIFlow2 v2.5.3 同 guest 通过 135x240、GPIO37/39/35 的 A/B/PWR down/up、MPU6886 两组六轴输入、PCF8563 真实 I2C1 日期写读和时钟推进。无 AXP192；该官方构建关闭 LVGL，音频/IR/电源等未覆盖。",
+          "evidence": "docs/evidence/2026-10-29-expanded-hosts/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Device-local display, A/B/PWR, MPU6886 vectors and RTC real-I2C write/read/tick passed. Audio, IR/LED, battery ADC, power hold/wake and broader peripheral behavior remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-stickc-plus2",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 2097152,
+          "frame_size": [
+            135,
+            240
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000000742",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000742/2098280860075905026/bin/2098280860075905027.bin"
+        }
+      }
+    },
+    {
+      "id": "tab5",
+      "name": "Tab5",
+      "sku": "C145 / K145",
+      "group": "esp32-p4",
+      "group_label": "ESP32-P4",
+      "category": "tablet",
+      "path": "esp32-p4/tab5",
+      "shell": "tab",
+      "display": {
+        "type": "ips",
+        "width": 1280,
+        "height": 720,
+        "shape": "rect",
+        "driver": "ST7121 / ST7123",
+        "touch": true,
+        "diagonal_in": 5.0
+      },
+      "runtime": {
+        "backend": "esp-emulator-native",
+        "chip": "esp32p4",
+        "status": "reference-ready",
+        "peripheral_status": "partial",
+        "display_protocol": "m5gfx-psram-framebuffer",
+        "execution": "esp-emu-native",
+        "blockers": [
+          "SC2356 MIPI CSI-2 controller/frame path is absent from esp-emu 0.50.0",
+          "ES8388/ES7210 I2S register and PCM endpoints are absent from esp-emu 0.50.0",
+          "ESP32-P4 USB Host controller and endpoint attachment are absent",
+          "ST7123 touch is currently a firmware GDB mailbox, not an I2C chip model",
+          "Tab5 PI4IOE CHG_STAT/CHG_EN and Power.isCharging() decode pass for charging and discharging, but IP2326 analog current/termination behavior and hot state injection remain partial; BMI270 identity, dynamic sensor values, GPIO side effects and interrupts also remain partial"
+        ],
+        "validation": {
+          "date": "2026-10-22",
+          "status": "display-touch-rs485-pass-peripherals-partial",
+          "detail": "UIFlow2 P4 firmware boots with the C6 ESP-Hosted bridge, renders a physical 1280x720 landscape frame through the real M5GFX drawing path, and redraws after touch. Tab5 I2C reaches G31/G32 through the P4 controller: INA226 preload reaches Power as 8000mV/1248mA/87%, machine.RTC writes and reads RX8130, both PI4IOE IDs/output writeback pass, and CHG_STAT=0x00/0x40 reaches Power.isCharging() as charging/discharging. SIT3088 RS-485 passes through UART1 G20/G21 and direction G34. BMI270 identity, dynamic I2C/time injection, IP2326 analog current/termination behavior and the remaining native P4 data planes remain partial."
+        },
+        "esp32sim": {
+          "board": "m5stack-tab5",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 33554432,
+          "frame_size": [
+            720,
+            1280
+          ],
+          "touch": true,
+          "variants": {
+            "st7123": {
+              "board": "m5stack-tab5-st7123"
+            }
+          }
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": true,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002379",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002379/2098280943676772353/bin/2098280943676772354.bin"
+        }
+      }
+    },
+    {
+      "id": "atom-echos3r",
+      "name": "Atom VoiceS3R",
+      "sku": "C126-ECHO",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "atom",
+      "path": "esp32-s3/atom-echos3r",
+      "shell": "atom",
+      "display": {
+        "type": "ips",
+        "width": 128,
+        "height": 128,
+        "shape": "rect",
+        "driver": "GC9107",
+        "touch": false,
+        "diagonal_in": 0.85
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-gc9107",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-boot-display-speaker-pass",
+          "detail": "官方 UIFlow2 v2.5.4 Atom VoiceS3R 在同一 QEMU guest 内完成 ROM/二级 bootloader、M5.begin()、M5.getBoard()=145、128x128 GC9107 面板初始化和原 Speaker.begin()/tone()；I2S1 TX DMA 捕获到非静音 PCM。NS4150B 使能 GPIO18、Voice Base IR GPIO47、麦克风与物理声学未验证。",
+          "evidence": "docs/evidence/2026-11-02-atom-echos3r-host/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "NS4150B 放大器使能 GPIO18 与 Voice Base IR GPIO47 没有板级模型；麦克风采集、Grove Unit 数据面、USB CDC 控制台、任意第三方固件和物理声学/光学/电气行为未验证。"
+        ],
+        "esp32sim": {
+          "board": "m5stack-atom-echos3r",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 8388608
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "1897200000000000775",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000775/2116030550617395201/bin/2116030550617395202.bin"
+        }
+      }
+    },
+    {
+      "id": "atoms3",
+      "name": "AtomS3",
+      "sku": "C123",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "atom",
+      "path": "esp32-s3/atoms3",
+      "shell": "atom",
+      "display": {
+        "type": "ips",
+        "width": 128,
+        "height": 128,
+        "shape": "rect",
+        "driver": "ST7735S / GC9107",
+        "touch": false,
+        "diagonal_in": 0.85
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-st7735",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-05",
+          "status": "native-st7735-display-input-pass",
+          "detail": "官方 UIFlow2 v2.5.4 和 v2.5.3 通过显式 AtomS3 ST7735S 原生板级的显示/按键测试；实际 SPI 初始化为 ST7735S 的 132x132 RAM/offset(2,1)、MADCTL 0xDC 与 INVON。原 GC9107 machine 保留，变体结果不转授；无物理光学结论。",
+          "evidence": "docs/evidence/2026-11-05-latest-firmware-issues/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Device-local display, GPIO41 BtnA/frame, MPU6886 vectors and explicit GPIO35 RMT output passed. Default RGB binding, IR, broader peripheral behavior and physical equivalence remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-atoms3",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 0,
+          "frame_size": [
+            128,
+            128
+          ],
+          "variants": {
+            "gc9107": {
+              "board": "m5stack-atoms3-gc9107"
+            },
+            "st7735s": {}
+          }
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002444",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002444/2098279922749624321/bin/2098279922749624322.bin"
+        }
+      }
+    },
+    {
+      "id": "atoms3-lite",
+      "name": "AtomS3 Lite",
+      "sku": "C124",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "atom",
+      "path": "esp32-s3/atoms3-lite",
+      "shell": "atom",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": null,
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-button-rmt-rgb-pass",
+          "detail": "C124 官方 UIFlow2 v2.5.3 原 RGB()/BtnA 经 GPIO41 和 GPIO35 RMT 完成双色/释放闭环，无 LCD。固件关闭 UART REPL，测试 boot 通过真实 UART0 dupterm 输出日志；USB CDC、IR、网络和物理光度未验证。",
+          "evidence": "docs/evidence/2026-10-29-expanded-hosts/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Device-local official-firmware boot, GPIO41 BtnA and original RGB()/GPIO35 RMT loop passed. USB CDC, IR, broader peripheral behavior and physical optics remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-atoms3-lite",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 0
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "2099000000000000004",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000004/2098279947072393217/bin/2098279947072393218.bin"
+        }
+      }
+    },
+    {
+      "id": "atoms3r",
+      "name": "AtomS3R",
+      "sku": "C126",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "atom",
+      "path": "esp32-s3/atoms3r",
+      "shell": "atom",
+      "display": {
+        "type": "ips",
+        "width": 128,
+        "height": 128,
+        "shape": "rect",
+        "driver": "ST7735 / GC9107",
+        "touch": false,
+        "diagonal_in": 0.85
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "spi-gc9107",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-25",
+          "status": "display-input-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 128x128 显示、GPIO41 按键、BMI270、BMM150、LP5562 RGB、RMT IR、WiFi DHCP/HTTP 和 UART1 HCI BLE，并通过 WPA2-PSK 正确密码与 M2 MIC 错误密码拒绝路径。"
+        },
+        "esp32sim": {
+          "board": "m5stack-atoms3r",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            128,
+            128
+          ],
+          "variants": {
+            "gc9107": {
+              "board": "m5stack-atoms3r-gc9107"
+            },
+            "st7735s": {}
+          }
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000001772",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001772/2098279973173547010/bin/2098279973173547011.bin"
+        }
+      }
+    },
+    {
+      "id": "atoms3r-cam",
+      "name": "AtomS3R-CAM",
+      "sku": "C126-CAM",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "atom",
+      "path": "esp32-s3/atoms3r-cam",
+      "shell": "atom",
+      "display": {
+        "type": "ips",
+        "width": 128,
+        "height": 128,
+        "shape": "rect",
+        "driver": "GC9107",
+        "touch": false,
+        "diagonal_in": 0.85
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-gc9107",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-boot-display-camera-geometry-stream-pass",
+          "detail": "官方 UIFlow2 v2.5.4 AtomS3R-CAM 在同一 QEMU guest 内完成 ROM/二级 bootloader、M5.begin()、M5.getBoard()=144、128×128 GC9107 面板初始化；原厂 camera.init()/capture() 在 QQVGA 160×120、240×240、QVGA 320×240、CIF 400×296、VGA 640×480 五个 framesize 上返回 38,400/115,200/153,600/236,800/614,400 字节 RGB565 整帧，逐帧 SHA-256 与宿主按 LCD_CAM 确定性 DVP 波形重建一致（LCD_CAM 几何跟随 GC0308 window/subsample 寄存器，0118）；QOM auto-increment 下连续 5 帧 digest 互异且各自等于重建的 scene seed 0–4 帧（无撕裂/半帧）。修复链：软件 SCCB dedicated-pin 桥 + N8R8 8 MiB PSRAM 建模（0115）+ 传感器几何跟随（0118）。运行中动态改 framesize、IR/Grove/USB CDC、物理光学/电气行为未验证。",
+          "evidence": "docs/evidence/2026-11-02-atoms3r-cam-geometry/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Camera virtual-device path passed for QQVGA, 240x240, QVGA, CIF and VGA geometry and five-frame streaming. Dynamic framesize changes while frames are streaming, IR GPIO47, Grove Units, USB CDC and physical optics/electrics remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-atoms3r-cam",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 8388608
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "1897200000000003117",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003117/2116030691759919106/bin/2116030691759919107.bin"
+        }
+      }
+    },
+    {
+      "id": "atoms3r-m12",
+      "name": "AtomS3R-M12",
+      "sku": "C126-M12",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "atom",
+      "path": "esp32-s3/atoms3r-m12",
+      "shell": "atom",
+      "display": {
+        "type": "ips",
+        "width": 128,
+        "height": 128,
+        "shape": "rect",
+        "driver": "GC9107",
+        "touch": false,
+        "diagonal_in": 0.85
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-gc9107",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-boot-display-camera-geometry-stream-pass",
+          "detail": "M12（C126-M12）复用 AtomS3R 控制器 + GC9107 128×128 + N8R8 8 MiB PSRAM，新增 machine `m5atoms3rm12` 与 OV3660 16-bit SCCB 从设备模型（PID 0x3660、0x3808-0x380b 输出几何跟随，0122）。官方 M5Burner「UIFlow2.0 AtomS3R-CAM」条目描述明确覆盖 AtomS3R-CAM 与 AtomS3R-M12；该共享官方镜像在同一 guest 内以software SCCB 自动探测到 0x3c OV3660（PID 3660），camera.init() 返回 True，QQVGA 160×120 / QVGA 320×240 / VGA 640×480 / HD 1280×720 帧的 guest SHA-256 与宿主按LCD_CAM 确定性 DVP 波形重建一致，QOM auto-increment 下连续 5 帧 digest 互异且各自匹配重建 scene 帧；矩阵 case PASS。M5Burner「AtomS3R-CAM M12 User Demo」（usb_webcam, IDF v5.1.4）黑盒启动并在其自带 esp32-camera 中探测/初始化 OV3660（0x3c, PID 3660，I2C 扫描恰为 0x10/0x3c/0x68），但其 MJPEG/UVC 帧路径未建模（NO-SOI）且应用周期性软复位，完整 demo 行为未验证。无 M12 专属 UIFlow2 条目；物理光学/电气、IR/Grove/USB 与第三方固件未验证。",
+          "evidence": "docs/evidence/2026-11-02-atoms3r-m12-host/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Camera virtual-device path passed on the shared official UIFlow2 image (M5Burner entry declares AtomS3R-CAM and AtomS3R-M12 support): OV3660 detected at 0x3c, QQVGA/QVGA/VGA/HD frames match the reconstructed DVP waveform and five QQVGA streamed frames are distinct. There is no M12-specific UIFlow2 entry; the community MJPEG/UVC demo frame path, physical optics/electrics, IR GPIO47, Grove Units and USB CDC remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-atoms3r-m12",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 8388608
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "1897200000000003117",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000003117/2116030691759919106/bin/2116030691759919107.bin"
+        },
+        "note": "共用 M5Burner「UIFlow2.0 AtomS3R-CAM」官方镜像；该条目描述为「UIFlow2 for AtomS3R-CAM and AtomS3R-M12」，运行时由 esp32-camera 自动识别 OV3660。没有 M12 专属 UIFlow2 条目。"
+      }
+    },
+    {
+      "id": "atoms3u",
+      "name": "AtomS3U",
+      "sku": "K125",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "atom",
+      "path": "esp32-s3/atoms3u",
+      "shell": "atom",
+      "display": null,
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": null,
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-02",
+          "status": "native-console-boot-rgb-pass",
+          "detail": "官方 UIFlow2 v2.5.4 AtomS3U 构建在同一 QEMU guest 内完成 ROM/二级 bootloader、M5.begin()、M5.getBoard()=138 和原 RGB() GPIO35 RMT 双色输出；GPIO41 按键经 QEMU 输入到达 guest 模型。IR、SPM1423 PDM 麦克风、Grove Unit 数据面、USB CDC 和物理行为未验证。",
+          "evidence": "docs/evidence/2026-11-02-atoms3u-host/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "IR GPIO12、SPM1423 PDM 麦克风和 Grove Unit 数据面没有同 guest 验证；USB CDC 控制台与物理光学/声学行为未覆盖。"
+        ],
+        "esp32sim": {
+          "board": "m5stack-atoms3u",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 0
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "2099000000000000005",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2099000000000000005/2116030715159941121/bin/2116030715159941122.bin"
+        }
+      }
+    },
+    {
+      "id": "cardputer",
+      "name": "Cardputer",
+      "sku": "K132",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "cardputer",
+      "path": "esp32-s3/cardputer",
+      "shell": "cardputer",
+      "display": {
+        "type": "ips",
+        "width": 240,
+        "height": 135,
+        "shape": "rect",
+        "driver": "ST7789V2",
+        "touch": false,
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "spi-st7789v2",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-09",
+          "status": "native-k132-stock-display-keyboard-pass",
+          "detail": "独立 K132 的官方 UserDemo V0.8/V0.9 通过 240×135 启动画面和 GPIO 矩阵按键到应用列表。V0.9 的 Fn 指示随按放更新。官方 UIFlow2 v2.5.4 原始镜像通过离线主页和 G0 到应用菜单，替换文件系统的候选镜像未越过 ROM bootloader entry。",
+          "evidence": "docs/evidence/2026-11-09-cardputer-k132/summary.json",
+          "category": "virtual-device"
+        },
+        "esp32sim": {
+          "board": "m5stack-cardputer",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 0,
+          "frame_size": [
+            240,
+            135
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "1897200000000000718",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000718/2116030814376202242/bin/2116030814376202243.bin"
+        }
+      }
+    },
+    {
+      "id": "cardputer-adv",
+      "name": "Cardputer-ADV",
+      "sku": "K132-Adv",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "cardputer",
+      "path": "esp32-s3/cardputer-adv",
+      "shell": "cardputer",
+      "display": {
+        "type": "ips",
+        "width": 240,
+        "height": 135,
+        "shape": "rect",
+        "driver": "ST7789V2",
+        "touch": false,
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "esp32sim-esp32s3",
+        "legacy_backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "spi-st7789v2",
+        "execution": "native-esp32sim",
+        "validation": {
+          "date": "2026-10-23",
+          "status": "display-keyboard-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 240x135 显示、TCA8418 键盘、BMI270、ES8311/NS4150B 音频、麦克风、SPI microSD、ST25R3916 NFC、CC1101、WiFi DHCP/HTTP 和 UART1 HCI BLE。"
+        },
+        "esp32sim": {
+          "board": "m5stack-cardputer-adv",
+          "flash_bytes": 8388608,
+          "psram_bytes": 0,
+          "frame_size": [
+            240,
+            135
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000000936",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000936/2098280200634847233/bin/2098280200634847234.bin"
+        }
+      }
+    },
+    {
+      "id": "cores3",
+      "name": "CoreS3",
+      "sku": "K128",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "core",
+      "path": "esp32-s3/cores3",
+      "shell": "core",
+      "display": {
+        "type": "ips",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ILI9342C / ILI9342E",
+        "touch": true,
+        "diagonal_in": 2.0
+      },
+      "runtime": {
+        "backend": "esp32sim-esp32s3",
+        "legacy_backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "spi-ili9342",
+        "execution": "native-esp32sim",
+        "validation": {
+          "date": "2026-10-25",
+          "status": "display-touch-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 320x240 显示/触摸、电源/RTC/IMU/ALS、AW9523、扬声器、麦克风、GC0308 camera.snapshot()、MAX3421E USB Host、WiFi DHCP/HTTP 和 UART1 HCI BLE，并通过 WPA2-PSK 正确密码与 M2 MIC 错误密码拒绝路径。启动菜单透明/调色板图像仍有独立视觉边界。"
+        },
+        "esp32sim": {
+          "board": "m5stack-cores3",
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            320,
+            240
+          ],
+          "touch": true,
+          "variants": {
+            "dual-kmeter": {
+              "board": "m5stack-cores3+dual-kmeter"
+            }
+          }
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": true,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000001950",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001950/2102696305989775362/bin/2102696305989775363.bin"
+        }
+      }
+    },
+    {
+      "id": "dial",
+      "name": "Dial",
+      "sku": "K130",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "dial",
+      "path": "esp32-s3/dial",
+      "shell": "watch-round",
+      "display": {
+        "type": "ips",
+        "width": 240,
+        "height": 240,
+        "shape": "round",
+        "driver": "GC9A01",
+        "touch": true,
+        "diagonal_in": 1.28
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "candidate",
+        "peripheral_status": "partial",
+        "display_protocol": "spi-gc9a01",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-29",
+          "status": "native-display-input-rtc-pass-rotary-partial",
+          "detail": "独立 Dial K130 官方 UIFlow2 同 guest 已验证显示、触摸、GPIO42 按键和 RTC；原 RotaryIRQ 延迟回调丢中间状态，50ms 慢输入点不作为修复。旋钮、WS1850S、蜂鸣器与更广行为仍开放。",
+          "evidence": "docs/evidence/2026-10-29-expanded-hosts/summary.json",
+          "category": "virtual-device"
+        },
+        "blockers": [
+          "Device-local display, touch, GPIO42 BtnA and RTC passed. Deferred original Python GPIO callbacks can read identical current pin states and lose rotary steps; the 50ms operating point is not a fix. WS1850S, buzzer and broader peripheral behavior remain open."
+        ],
+        "esp32sim": {
+          "board": "m5stack-dial",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 0,
+          "frame_size": [
+            240,
+            240
+          ],
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": true,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000000879",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000879/2098280307254054914/bin/2098280307254054915.bin"
+        }
+      }
+    },
+    {
+      "id": "papercolor",
+      "name": "PaperColor",
+      "sku": "C151",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "paper",
+      "path": "esp32-s3/papercolor",
+      "shell": "paper",
+      "display": {
+        "type": "e-paper-color",
+        "width": 400,
+        "height": 600,
+        "shape": "rect",
+        "driver": "E Ink Spectra 6",
+        "touch": false,
+        "diagonal_in": 4.0
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "epd-spectra6",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-23",
+          "status": "display-input-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 400x600 六色电子纸、按键、M5PM1、SHT4X、ES8311/ES7210 音频、SPI microSD、RMT RGB/IR、WiFi DHCP/HTTP 和 UART1 HCI BLE。"
+        },
+        "esp32sim": {
+          "board": "m5stack-papercolor",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            400,
+            600
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002033",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002033/2098280498975690753/bin/2098280498975690754.bin"
+        }
+      }
+    },
+    {
+      "id": "paperdiy",
+      "name": "PaperDIY",
+      "sku": "K159-B",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "paper",
+      "path": "esp32-s3/paperdiy",
+      "shell": "paper",
+      "display": {
+        "type": "e-paper",
+        "driver": "ET047TC1",
+        "width": 540,
+        "height": 960,
+        "shape": "rect",
+        "touch": false,
+        "diagonal_in": 4.7
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "boot-capable",
+        "peripheral_status": "partial",
+        "display_protocol": "epd-et047tc1-i80",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-09",
+          "status": "native-et047tc1-buttons-pass",
+          "category": "virtual-device",
+          "detail": "由官方源码构建的 V1.0 出厂固件通过 ESP32-S3 LCD_CAM/GDMA 驱动 ET047TC1；分别验证 G4/G3 的 A/B 按住和松开。官方 UIFlow2 v2.5.4 启动并绘制界面。",
+          "evidence": "docs/evidence/2026-11-09-paper-et047tc1/summary.json"
+        },
+        "blockers": [
+          "Factory display reaches PM1 power-enable and reads 4000 mV; independent charging, IRQ and wake-source injection were not exercised.",
+          "The factory PM1 shutdown command exits the guest; independent power-key, standby and restart behavior were not validated.",
+          "SPI SD supports an image supplied at session creation on a native runtime with CARD_DET; live insertion and removal are not modeled."
+        ],
+        "esp32sim": {
+          "board": "m5stack-paperdiy",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            540,
+            960
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "2110563172188712962",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2110563172188712962/2116031166261530625/bin/2116031166261530626.bin"
+        }
+      }
+    },
+    {
+      "id": "papermono",
+      "name": "PaperMono",
+      "sku": "C153",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "paper",
+      "path": "esp32-s3/papermono",
+      "shell": "paper",
+      "display": {
+        "type": "e-paper-mono",
+        "width": 480,
+        "height": 800,
+        "shape": "rect",
+        "driver": "SSD1677",
+        "touch": true,
+        "touch_driver": "FT6336G",
+        "grayscale": 4,
+        "diagonal_in": 3.97
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "epd-ssd1677",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-23",
+          "status": "display-touch-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 480x800 四阶灰度 UI、BMI270、M5PM1/IP2315、RX8130、触摸/按键、SDMMC、扬声器、NFC、LoRa、RGB、WiFi DHCP/HTTP 和 UART1 HCI BLE。"
+        },
+        "esp32sim": {
+          "board": "m5stack-papermono",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            480,
+            800
+          ],
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "2089633464953118721",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/2089633464953118721/2098280529426337794/bin/2098280529426337795.bin"
+        }
+      }
+    },
+    {
+      "id": "papers3",
+      "name": "PaperS3",
+      "sku": "C139",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "paper",
+      "path": "esp32-s3/papers3",
+      "shell": "paper",
+      "display": {
+        "type": "e-paper",
+        "driver": "ET047TC1",
+        "width": 540,
+        "height": 960,
+        "shape": "rect",
+        "touch": true,
+        "diagonal_in": 4.7,
+        "touch_controller": "GT911"
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "boot-capable",
+        "peripheral_status": "partial",
+        "display_protocol": "epd-et047tc1-i80",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-11-09",
+          "status": "native-et047tc1-touch-pass",
+          "category": "virtual-device",
+          "detail": "官方出厂固件 v0.5 通过 ESP32-S3 LCD_CAM/GDMA 驱动 ET047TC1；GT911 点按改变固件蜂鸣器图标。官方 UIFlow2 v2.5.4 启动并绘制界面。",
+          "evidence": "docs/evidence/2026-11-09-paper-et047tc1/summary.json"
+        },
+        "blockers": [
+          "BMI270 is attached on the internal I2C bus; board-local accel/gyro injection and readback were not exercised.",
+          "The factory clock reads the attached RTC; time injection and an independent device-local write/read/tick oracle were not exercised.",
+          "The GPIO3 battery-divider ADC data path and voltage injection are not modeled.",
+          "C139 PMS150G power-button, latch and wake behavior are not modeled.",
+          "The factory touch toggles its icon; GPIO21 electrical buzzer drive and audio capture are not modeled."
+        ],
+        "esp32sim": {
+          "board": "m5stack-papers3",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            540,
+            960
+          ],
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.4",
+          "firmware_id": "1897200000000000284",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000000284/2116031112826097666/bin/2116031112826097667.bin"
+        }
+      }
+    },
+    {
+      "id": "stackchan",
+      "name": "StackChan",
+      "sku": "K151 / K151-R",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "robot",
+      "path": "esp32-s3/stackchan",
+      "shell": "robot",
+      "display": {
+        "type": "ips",
+        "width": 320,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ILI9342C / ILI9342E",
+        "touch": true,
+        "touch_driver": "FT6336U",
+        "diagonal_in": 2.0
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "peripheral_status": "simulated",
+        "display_protocol": "spi-ili9342",
+        "execution": "native-qemu",
+        "blockers": [],
+        "validation": {
+          "date": "2026-10-23",
+          "status": "display-input-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过显示/触摸、相机、IMU/磁力计、电源与 IO 扩展、INA226、LTR553、RTC、双舵机、音频、NFC、IR、WiFi DHCP/HTTP 以及 UART2 HCI BLE；StackChan 8/8 外设矩阵通过。"
+        },
+        "esp32sim": {
+          "board": "m5stack-stackchan",
+          "default": true,
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            320,
+            240
+          ],
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": true,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002716",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002716/2098280583558025217/bin/2098280583558025218.bin"
+        }
+      }
+    },
+    {
+      "id": "stamplc",
+      "name": "StamPLC",
+      "sku": "K141",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "industrial",
+      "path": "esp32-s3/stamplc",
+      "shell": "industrial",
+      "display": {
+        "type": "ips",
+        "width": 135,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ST7789V2",
+        "touch": false,
+        "diagonal_in": 1.14
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "spi-st7789v2",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-23",
+          "status": "display-input-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 240x135 显示、按键/RGB、继电器/光耦输入、INA226、LM75、RX8130、TWAI CAN、PWR-485、蜂鸣器 PCM、WiFi DHCP/HTTP 以及 UART1 HCI BLE；StamPLC 6/6 外设矩阵通过。"
+        },
+        "esp32sim": {
+          "board": "m5stack-stamplc",
+          "default": true,
+          "flash_bytes": 8388608,
+          "psram_bytes": 0,
+          "frame_size": [
+            240,
+            135
+          ]
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000001222",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001222/2098280653347049473/bin/2098280653347049474.bin"
+        }
+      }
+    },
+    {
+      "id": "sticks3",
+      "name": "StickS3",
+      "sku": "K150",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "stick",
+      "path": "esp32-s3/sticks3",
+      "shell": "stick",
+      "display": {
+        "type": "ips",
+        "width": 135,
+        "height": 240,
+        "shape": "rect",
+        "driver": "ST7789P3",
+        "touch": false,
+        "diagonal_in": 1.14,
+        "effective_mm": [
+          14.864,
+          24.912
+        ]
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "spi-st7789p3",
+        "execution": "native-qemu",
+        "validation": {
+          "date": "2026-10-25",
+          "status": "display-input-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU S3 guest 内通过 135x240 显示、A/B/P 按键、M5PM1、BMI270、ES8311 音频、IR、QEMU WiFi DHCP/HTTP 和 UART1 HCI BLE；另在相同 guest 完成 example.com IPv4 DNS/HTTP，并通过 WPA2-PSK 正确密码与 M2 MIC 错误密码拒绝路径。"
+        },
+        "esp32sim": {
+          "board": "m5stack-sticks3",
+          "flash_bytes": 8388608,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            135,
+            240
+          ],
+          "default": true
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": false,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000001693",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001693/2098280886097367041/bin/2098280886097367042.bin"
+        }
+      }
+    },
+    {
+      "id": "stopwatch",
+      "name": "StopWatch",
+      "sku": "C152",
+      "group": "esp32-s3",
+      "group_label": "ESP32-S3",
+      "category": "wearable",
+      "path": "esp32-s3/stopwatch",
+      "shell": "watch-round",
+      "display": {
+        "type": "amoled",
+        "width": 466,
+        "height": 466,
+        "shape": "circle",
+        "driver": "CO5300",
+        "touch": true,
+        "diagonal_in": 1.75
+      },
+      "runtime": {
+        "backend": "qemu-esp32s3",
+        "chip": "esp32s3",
+        "status": "reference-ready",
+        "display_protocol": "qspi-co5300",
+        "execution": "native-qemu",
+        "page": "/AD-Arcade-M5StickCPlus2/try/devices/esp32-s3/stopwatch/web/index.html",
+        "validation": {
+          "date": "2026-10-23",
+          "status": "display-touch-peripherals-wifi-ble-pass",
+          "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 466x466 圆屏、CST820 触摸、BMI270、M5PM1、M5IOE1/AW8737A 音频、RX8130、振动马达、WiFi DHCP/HTTP 和 UART1 HCI BLE。"
+        },
+        "esp32sim": {
+          "board": "stopwatch",
+          "flash_bytes": 16777216,
+          "psram_bytes": 8388608,
+          "frame_size": [
+            466,
+            466
+          ],
+          "default": true,
+          "touch": true
+        }
+      },
+      "uiflow2": {
+        "supported": true,
+        "m5ui": true,
+        "firmware": {
+          "version": "v2.5.3",
+          "firmware_id": "1897200000000002172",
+          "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002172/2098280916376047618/bin/2098280916376047619.bin"
+        }
+      }
+    },
+    {
+      "id": "cardputer-zero",
+      "name": "CardputerZero",
+      "sku": "C154",
+      "group": "linux-arm64",
+      "group_label": "Linux ARM64",
+      "category": "cardputer",
+      "path": "linux-arm64/cardputer-zero",
+      "shell": "cardputer",
+      "display": {
+        "type": "lcd",
+        "width": 320,
+        "height": 170,
+        "shape": "rect",
+        "driver": "ST7789v3",
+        "touch": false,
+        "diagonal_in": 1.9
+      },
+      "runtime": {
+        "backend": "external-linux-arm64",
+        "chip": "bcm2837",
+        "status": "backend-required",
+        "peripheral_status": "simulated",
+        "display_protocol": "panel-mipi-dbi-spi",
+        "reason": "Raspberry Pi CM0/Linux, not an Espressif/UIFlow2 firmware target",
+        "blockers": [],
+        "validation": {
+          "date": "2026-10-22",
+          "status": "linux-display-input-i2c-audio-power-usb-camera-pass",
+          "detail": "官方 CardputerZero ARM64 镜像以 512 MiB RAM 启动；ST7789v3 的 DRM/fb1 路径输出 320x170 RGB565 帧，QMP TCA8418 事件经 BCM GPIO27 中断进入 Linux input。TCA8418、M5IOE1、BMI270、BMM150、RX8130、BQ27220 和 ES8389 均绑定到 Linux 驱动；ES8389 I2C ID/状态、ALSA 播放 PCM、麦克风 PCM 逐字节回放和 AW8737A GPIO24 使能通过；IP2315 QOM 电源路径注入使 BQ27220/Linux status 从 Charging 切换为 Discharging；GL852G MTT 兼容路径同时完成 SR9900A Full-Speed 以太网帧回环和 Low-Speed HID 枚举/输入，r8152 创建 eth0；QMP GPIO13 波形经 Linux LIRC 收到 mode2 数据，GPIO12 NEC 发送边沿可抓取；IMX219 寄存器驱动 Unicam CSI1 完成 640x480 RG10 V4L2 实帧与 V4L2 控制项验证；官方 factory_test 的 LVGL 320x170 首帧通过 fb1 验证，54400/54400 个像素非黑、127 种 RGB565 颜色，画面哈希在 UI 启动后发生变化。"
+        }
+      },
+      "uiflow2": {
+        "supported": false,
+        "m5ui": false,
+        "firmware": null
+      }
+    }
+  ]
+}

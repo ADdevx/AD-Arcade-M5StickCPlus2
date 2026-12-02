@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="选择 M5Stack 设备，在浏览器中加载固件、观察屏幕与串口，也可连接独立仿真服务。" />
+    <title>M5Stack Simulator · 设备编程工作台</title>
+    <link rel="stylesheet" href="/AD-Arcade-M5StickCPlus2/try/platform/web/m5-tokens.css" />
+    <link rel="stylesheet" href="/AD-Arcade-M5StickCPlus2/try/platform/web/device-shell.css" />
+    <link rel="stylesheet" href="/AD-Arcade-M5StickCPlus2/try/platform/web/three-device-viewer.css" />
+    <link rel="stylesheet" href="/AD-Arcade-M5StickCPlus2/try/platform/web/unit-panel.css" />
+    <link rel="stylesheet" href="/AD-Arcade-M5StickCPlus2/try/platform/web/public.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/AD-Arcade-M5StickCPlus2/try/platform/web/vendor/three/three.module.js",
+          "three/addons/": "/AD-Arcade-M5StickCPlus2/try/platform/web/vendor/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body class="public-page">
+    <a class="skip-link" href="#workbench">跳到模拟器</a>
+    <header class="public-header">
+      <a class="public-brand" href="#" aria-label="M5Stack Simulator 首页"
+        ><img
+          data-asset="platform/web/m5stack-logo.png"
+          src="/AD-Arcade-M5StickCPlus2/try/platform/web/m5stack-logo.png"
+          alt="M5Stack"
+          width="42"
+          height="42"
+        /><span
+          ><strong>M5STACK <span>SIMULATOR</span></strong
+          ><small>BUILD. RUN. EXPLORE.</small></span
+        ></a
+      >
+      <nav aria-label="主导航">
+        <a href="#pythonHeading">代码编程</a
+        ><a href="#unitAssemblyPanel">连接 Unit</a
+        ><a href="#serviceSessions">设备会话</a
+        ><a href="#firmwareHeading">加载固件</a
+        ><a id="localObservatoryLink" href="/observatory" hidden>设备中心展示</a
+        ><a href="https://github.com/m5agent/m5stack-esp-emulator" target="_blank" rel="noreferrer"
+          >GitHub <span aria-hidden="true">↗</span></a
+        >
+      </nav>
+    </header>
+    <main id="workbench" class="public-main" tabindex="-1">
+      <div class="intro-row">
+        <div>
+          <p class="eyebrow">YOUR FIRMWARE. YOUR DEVICE.</p>
+          <h1>连接、编程、运行，在一个工作台。</h1>
+          <p class="intro-copy">选择设备与 Unit，运行 UIFlow 代码，直接观察屏幕、串口和外设。</p>
+        </div>
+        <span class="catalog-count" id="catalogChip">正在读取设备…</span>
+      </div>
+      <div class="public-message" id="errorBanner" role="alert" hidden></div>
+      <div class="public-message" id="launchNotice" role="status" hidden></div>
+      <div class="workbench-grid">
+        <details class="device-library surface" id="deviceLibrary" open>
+          <summary><span>选择设备</span><span class="library-total" id="deviceCount"></span></summary>
+          <div class="library-content">
+            <label class="sr-only" for="search">搜索设备名称、芯片或 SKU</label
+            ><input
+              id="search"
+              class="public-field device-search"
+              type="search"
+              placeholder="搜索设备 / 芯片…"
+              autocomplete="off"
+            />
+            <div class="library-filter" role="group" aria-label="设备筛选">
+              <button type="button" data-device-filter="all" aria-pressed="true">全部</button
+              ><button type="button" data-device-filter="browser" aria-pressed="false">浏览器可运行</button>
+            </div>
+            <p class="sr-only" id="deviceResults" role="status"></p>
+            <div id="deviceNav" class="device-list" aria-label="设备列表"></div>
+          </div>
+        </details>
+        <section class="simulator-stage surface" aria-labelledby="stageTitle">
+          <div class="stage-heading">
+            <div>
+              <p class="eyebrow" id="stageSub">M5STACK DEVICE</p>
+              <h2 id="stageTitle">正在加载设备</h2>
+            </div>
+            <div class="stage-tools" role="group" aria-label="设备视图" id="viewToggle">
+              <button type="button" data-view="shell" aria-pressed="true">3D</button
+              ><button type="button" data-view="photo" aria-pressed="false">实物</button
+              ><button type="button" id="resetViewBtn" aria-label="复位模型视角" title="复位模型视角">↺</button>
+            </div>
+          </div>
+          <div class="stage-firmware-notice" id="stageFirmwareNotice" hidden>
+            <div class="stage-firmware-copy" role="status">
+              <strong id="stageFirmwareTitle"></strong>
+              <span id="stageFirmwareDetail"></span>
+            </div>
+            <a class="text-button" id="stageFirmwareEditor" href="#pythonSource" hidden>编辑代码</a>
+          </div>
+          <div class="device-stage" id="deviceMount" aria-label="设备交互预览">
+            <p class="stage-loading">正在准备 3D 模型…</p>
+          </div>
+          <section class="raw-frame-panel" id="rawFramePanel" aria-labelledby="rawFrameTitle" hidden>
+            <h3 id="rawFrameTitle">原始屏幕帧</h3>
+            <canvas id="rawFrameCanvas" tabindex="0" aria-label="原始固件屏幕，支持触摸"></canvas>
+            <p id="rawFrameDescription">来自模拟器的完整屏幕帧</p>
+          </section>
+          <section class="raw-frame-panel" id="browserCameraPanel" hidden>
+            <h3>虚拟相机预览</h3>
+            <div id="browserCameraInput" hidden>
+              <label class="public-label" for="browserCameraFile">相机输入（PNG 或 JPEG）</label>
+              <input id="browserCameraFile" type="file" accept="image/png,image/jpeg" />
+              <p id="browserCameraStatus" role="status"></p>
+            </div>
+            <canvas id="browserCameraCanvas" aria-label="虚拟相机画面" hidden></canvas>
+          </section>
+          <div class="stage-status-bar">
+            <span id="runtimeStatus" role="status" aria-live="polite"><i aria-hidden="true"></i>模型预览</span
+            ><span id="frameStatus">尚未运行固件</span
+            ><button type="button" class="text-button" id="nativeScreenBtn" hidden>平面触屏</button
+            ><button type="button" class="text-button" id="pauseBtn" hidden>暂停</button
+            ><button type="button" class="text-button" id="stopBtn" hidden>停止</button>
+          </div>
+          <div id="uiflowCloudStatus" class="uiflow-cloud-status" role="status" aria-live="polite" hidden></div>
+          <p id="browserBootStatus" class="field-help" role="status" data-testid="browser-boot-status" hidden></p>
+          <p id="actuatorStatus" class="console-content" role="status" aria-live="polite" hidden></p>
+          <div id="runtimeUnitPanel"></div>
+          <div id="browserPirPanel" class="console-content" hidden>
+            <label><input id="browserPir" type="checkbox" disabled /> Port A · PIR 检测到移动</label>
+            <span id="browserPirState">QOM: CLEAR</span>
+            <p>输入经原生 Unit / GPIO 控制器送入当前固件；屏幕与串口显示客体读回。</p>
+          </div>
+          <div id="browserExampleUnitPanel" class="console-content" hidden>
+            <div id="browserExampleDistanceControl" hidden>
+              <label for="browserExampleDistance">超声波距离（毫米）</label>
+              <input id="browserExampleDistance" type="range" min="20" max="4500" step="1"
+                value="1000" aria-describedby="browserExampleUnitState" />
+            </div>
+            <div id="browserExampleTemperatureControl" hidden>
+              <label for="browserExampleTemperature">Dual Kmeter 模拟温度（°C）</label>
+              <input id="browserExampleTemperature" type="number" min="-200" max="1350" step="0.01"
+                aria-describedby="browserExampleUnitState" disabled />
+            </div>
+            <output id="browserExampleUnitState" aria-live="polite"></output>
+          </div>
+          <div id="browserGnssPanel" class="console-content" hidden>
+            <span>模拟 GNSS 定位</span>
+            <button class="secondary-button" id="browserGnssPositionA" type="button" disabled>地点 A</button>
+            <button class="secondary-button" id="browserGnssPositionB" type="button" disabled>地点 B</button>
+            <output id="browserGnssState" aria-live="polite"></output>
+          </div>
+          <div id="browserFingerprintPanel" class="console-content" hidden>
+            <button id="browserFingerprintA" class="secondary-button" type="button" disabled>放置合成样本 A</button>
+            <button id="browserFingerprintB" class="secondary-button" type="button" disabled>放置合成样本 B</button>
+            <button id="browserFingerprintRelease" class="text-button" type="button" disabled>移开样本</button>
+            <output id="browserFingerprintStatus" aria-live="polite"></output>
+          </div>
+          <section id="browser8ServosPanel" hidden>
+            <h4>8Servos 输出</h4>
+            <p id="browser8ServosState"></p>
+          </section>
+          <section id="browserDriveModulePanel" hidden>
+            <div id="browserDriveEncoderControls" hidden>
+              <label for="browserDriveEncoderStep">编码器增量</label>
+              <input id="browserDriveEncoderStep" type="number" min="-32768" max="32767" step="1" value="0">
+            </div>
+            <div id="browserDriveFanControls" hidden>
+              <label for="browserDriveFanRpm">转速 (RPM)</label>
+              <input id="browserDriveFanRpm" type="number" min="0" max="65535" step="1" value="1530">
+              <label for="browserDriveFanFrequency">反馈频率 (Hz)</label>
+              <input id="browserDriveFanFrequency" type="number" min="0" max="65535" step="1" value="51">
+            </div>
+            <button id="browserDriveApply" class="secondary-button" type="button" disabled>设置反馈</button>
+            <output id="browserDriveModuleState"></output>
+            <div id="browserDriveModuleStatus" role="status"></div>
+          </section>
+          <section id="browserUsbModulePanel" hidden>
+            <div id="browserUsbModuleGpio" hidden>
+              <label for="browserUsbModuleBits">GPIO 输入 (0–255)</label>
+              <input id="browserUsbModuleBits" type="number" min="0" max="255" step="1" value="255">
+              <button id="browserUsbModuleApply" class="secondary-button" type="button" disabled>设置输入</button>
+            </div>
+            <button id="browserUsbModuleConnect" class="secondary-button" type="button" disabled>连接 USB 设备</button>
+            <button id="browserUsbModuleDisconnect" class="secondary-button" type="button" disabled>断开 USB 设备</button>
+            <button id="browserUsbModuleLeft" class="secondary-button" type="button" disabled>向左移动并左击</button>
+            <button id="browserUsbModuleRight" class="secondary-button" type="button" disabled>向右移动并右击</button>
+            <output id="browserUsbModuleState"></output>
+            <div id="browserUsbModuleStatus" role="status"></div>
+          </section>
+          <section id="browserSerialSensorPanel" hidden>
+            <div id="browserWeightInput" hidden>
+              <label for="browserWeightRaw">HX711 ADC</label>
+              <input id="browserWeightRaw" type="number" min="-8388608" max="8388607" step="1" value="0">
+              <button id="browserWeightApply" class="secondary-button" type="button" disabled>设置输入</button>
+              <output id="browserWeightStatus" role="status"></output>
+            </div>
+            <output id="browserSerialSensorState"></output>
+          </section>
+          <section id="browserPortBUnitPanel" hidden>
+            <div id="browserPortBKey" hidden>
+              <button id="browserPortBKeyPress" class="secondary-button" type="button" disabled>按下 Key</button>
+              <button id="browserPortBKeyRelease" class="secondary-button" type="button" disabled>松开 Key</button>
+            </div>
+            <div id="browserPortBFader" hidden>
+              <label for="browserPortBAdc">ADC (0–4095)</label>
+              <input id="browserPortBAdc" type="number" min="0" max="4095" step="1" value="2048">
+              <button id="browserPortBAdcApply" class="secondary-button" type="button" disabled>设置 ADC</button>
+            </div>
+            <output id="browserPortBUnitState"></output>
+            <div id="browserPortBUnitStatus" role="status"></div>
+          </section>
+          <section id="browserPwmUnitPanel" hidden>
+            <output id="browserPwmUnitState" aria-label="Unit PWM"></output>
+          </section>
+          <section id="browserOledPanel" hidden>
+            <h4 id="browserOledTitle"></h4>
+            <button id="browserDisplayModuleSnapshot" class="secondary-button" type="button" hidden disabled>读取显示画面</button>
+            <output id="browserDisplayModuleStatus" role="status" hidden></output>
+            <canvas id="browserOledCanvas" role="img" aria-labelledby="browserOledTitle" hidden></canvas>
+          </section>
+          <section id="browserThermalPanel" class="console-content" hidden>
+            <button id="browserThermalLeft" class="secondary-button" type="button" disabled>热源在左</button>
+            <button id="browserThermalRight" class="secondary-button" type="button" disabled>热源在右</button>
+            <output id="browserThermalStatus" aria-live="polite"></output>
+          </section>
+          <section id="browserUartUnitPanel" class="console-content" hidden>
+            <div id="browserAsrUnitControls" hidden>
+              <button id="browserAsrUnitHello" class="secondary-button" type="button" disabled>发送 Hello 命令</button>
+              <button id="browserAsrUnitUp" class="secondary-button" type="button" disabled>发送 Up 命令</button>
+              <output id="browserAsrUnitError" role="status"></output>
+            </div>
+            <div id="browserEcgModuleControls" hidden>
+              <button id="browserEcgModuleA" class="secondary-button" type="button" disabled>发送采样 A</button>
+              <button id="browserEcgModuleB" class="secondary-button" type="button" disabled>发送采样 B</button>
+              <output id="browserEcgModuleStatus" role="status"></output>
+            </div>
+            <output id="browserUartUnitState" aria-label="Unit UART"></output>
+          </section>
+          <div id="browserDofPanel" class="console-content" hidden>
+            <button id="browserDofA" class="secondary-button" type="button" disabled>传感器采样 A</button>
+            <button id="browserDofB" class="secondary-button" type="button" disabled>传感器采样 B</button>
+            <output id="browserDofStatus" aria-live="polite"></output>
+          </div>
+          <form id="browserPortAUnitPanel" class="console-content" hidden>
+            <label for="browserPortAUnitValue" id="browserPortAUnitLabel"></label>
+            <input id="browserPortAUnitValue" type="number" min="0" step="1" required disabled>
+            <button id="browserPortAUnitApply" class="secondary-button" type="submit" disabled>应用</button>
+            <output id="browserPortAUnitStatus" aria-live="polite"></output>
+          </form>
+          <section id="browserHallPanel" hidden>
+            <button id="browserHallPresent" type="button" class="secondary-button">放置模拟磁铁</button>
+            <button id="browserHallRemove" type="button" class="secondary-button">移开模拟磁铁</button>
+            <p id="browserHallStatus" role="status"></p>
+          </section>
+          <section id="browserInstrumentPanel" aria-label="虚拟采样" hidden>
+            <button id="browserInstrumentSampleA" type="button" disabled>采样 A</button>
+            <button id="browserInstrumentSampleB" type="button" disabled>采样 B</button>
+            <p id="browserInstrumentStatus" role="status"></p>
+          </section>
+          <form id="browserRs232Panel" hidden>
+            <label for="browserRs232Line">RS232 输入</label>
+            <input id="browserRs232Line" type="text" maxlength="64" required />
+            <button id="browserRs232Send" type="submit" disabled>发送</button>
+            <p id="browserRs232Status" role="status"></p>
+          </form>
+          <form id="browserNbiotPanel" hidden>
+            <label id="browserNbiotTopicLabel" for="browserNbiotMessage">发布消息</label>
+            <input id="browserNbiotMessage" type="text" maxlength="64" required />
+            <button id="browserNbiotSend" type="submit" disabled>发布</button>
+            <p id="browserNbiotStatus" role="status"></p>
+          </form>
+          <section id="browserEspNowPanel" hidden>
+            <button id="browserEspNowToggle" type="button" disabled>连接虚拟对端</button>
+            <p id="browserEspNowStatus" role="status"></p>
+          </section>
+          <section id="browserGatewayH2Panel" hidden>
+            <button id="browserGatewayH2Join" type="button" disabled>加入虚拟灯具</button>
+            <p id="browserGatewayH2Status" role="status"></p>
+          </section>
+          <section id="browserRui3Panel" hidden>
+            <label for="browserRui3Payload">发送给 RUI3 模块的消息</label>
+            <input id="browserRui3Payload" type="text" maxlength="64" />
+            <button id="browserRui3Send" type="button" class="secondary-button">发送</button>
+            <p id="browserRui3State" role="status"></p>
+          </section>
+          <div id="browserMiniScalesPanel" class="console-content" hidden>
+            <label for="browserMiniScalesAdc">Mini Scales 模拟 ADC 读数</label>
+            <input id="browserMiniScalesAdc" class="public-field" type="number" min="0" max="16777215" step="1" value="100000" />
+            <button id="browserMiniScalesApply" class="secondary-button" type="button" disabled>应用读数</button>
+            <output id="browserMiniScalesStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserModuleLlmPanel" class="console-content" hidden>
+            <button id="browserModuleLlmAttach" class="secondary-button" type="button" disabled>挂接 Module LLM</button>
+            <button id="browserModuleLlmDetach" class="text-button" type="button" disabled>移除模块</button>
+            <label for="browserModuleLlmAsr">模拟 ASR 文本</label>
+            <input id="browserModuleLlmAsr" class="public-field" type="text" maxlength="128" value="Hello CoreS3" />
+            <label for="browserModuleLlmReply">模拟 LLM 回复</label>
+            <input id="browserModuleLlmReply" class="public-field" type="text" maxlength="128" value="UART peer replied" />
+            <button id="browserModuleLlmSend" class="secondary-button" type="button" disabled>发送模拟结果</button>
+            <output id="browserModuleLlmStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserEnvPanel" class="console-content" hidden>
+            <label for="browserEnvTemperature">温度 (°C)</label>
+            <input id="browserEnvTemperature" class="public-field" type="number" min="0" max="60" step="0.01" value="25.5" />
+            <label for="browserEnvHumidity">相对湿度 (%)</label>
+            <input id="browserEnvHumidity" class="public-field" type="number" min="0" max="100" step="0.01" value="48.5" />
+            <button id="browserEnvApply" class="secondary-button" type="button" disabled>应用采样值</button>
+            <output id="browserEnvStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserFacesModulePanel" class="console-content" hidden>
+            <div id="browserFacesText">
+              <label for="browserFacesKey">FACES 按键</label>
+              <input id="browserFacesKey" class="public-field" type="text" maxlength="1" autocomplete="off" />
+              <button id="browserFacesSend" class="secondary-button" type="button" disabled>发送按键</button>
+            </div>
+            <div id="browserFacesGamepad" hidden>
+              <button id="browserFacesUp" class="secondary-button" type="button" aria-pressed="false">上</button>
+              <button id="browserFacesDown" class="secondary-button" type="button" aria-pressed="false">下</button>
+            </div>
+            <output id="browserFacesStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserQrCodeModulePanel" class="console-content" hidden>
+            <label for="browserQrCodePayload">QRCode Module 扫码文本</label>
+            <input id="browserQrCodePayload" class="public-field" type="text" maxlength="64" autocomplete="off" />
+            <button id="browserQrCodePresent" class="secondary-button" type="button" disabled>呈现扫码结果</button>
+            <output id="browserQrCodeStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserModbusRtuPanel" class="console-content" hidden>
+            <button id="browserModbusRtuRead" class="secondary-button" type="button" disabled>读取 1000–1004</button>
+            <button id="browserModbusRtuWrite" class="secondary-button" type="button" disabled>写入 1000 ← 4660</button>
+            <output id="browserModbusRtuStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserUsbHidPanel" class="console-content" hidden>
+            <button id="browserUsbHidAttach" class="secondary-button" type="button" disabled>连接虚拟 USB 主机</button>
+            <button id="browserUsbHidPoll" class="secondary-button" type="button" disabled>读取 HID 报文</button>
+            <button id="browserUsbHidDetach" class="text-button" type="button" disabled>断开</button>
+            <label id="browserCardKbControl" for="browserCardKbKey" hidden>CardKB 输入
+              <input id="browserCardKbKey" class="public-field" type="text" maxlength="1" autocomplete="off" />
+            </label>
+            <button id="browserCardKbSend" class="secondary-button" type="button" hidden disabled>发送按键</button>
+            <output id="browserUsbHidStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserTcpPeerPanel" class="console-content" hidden>
+            <label id="browserTcpPeerTextLabel" for="browserTcpPeerText">虚拟 TCP 客户端</label>
+            <input id="browserTcpPeerText" class="public-field" type="text" maxlength="64" autocomplete="off" />
+            <button id="browserTcpPeerSend" class="secondary-button" type="button" disabled>发送</button>
+            <button id="browserModbusTcpRead" class="secondary-button" type="button" hidden disabled>读取 1000–1004</button>
+            <button id="browserModbusTcpWrite" class="secondary-button" type="button" hidden disabled>写入 1000 ← 4660</button>
+            <output id="browserTcpPeerStatus" aria-live="polite"></output>
+          </div>
+          <div id="browserCc1101Panel" class="console-content" hidden>
+            <span><span id="browserRadioCapName">CC1101 Cap</span> · <strong id="browserCc1101Role"></strong></span>
+            <p class="field-help">在同一工作台的另一标签页启动另一角色，两边输入相同配对码再连接。</p>
+            <label for="browserCc1101Code">配对码</label>
+            <input class="public-field" id="browserCc1101Code" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button class="secondary-button" id="browserCc1101NewCode" type="button">生成配对码</button>
+            <button class="secondary-button" id="browserCc1101Connect" type="button">连接</button>
+            <button class="text-button" id="browserCc1101Disconnect" type="button" disabled>断开</button>
+            <output id="browserCc1101State" aria-live="polite"></output>
+          </div>
+          <button id="browserEvidenceBtn" class="text-button" type="button" hidden>下载本地运行记录</button>
+          <p id="browserEvidenceStatus" class="field-help" role="status" data-testid="browser-evidence-status" data-evidence-state="unavailable" hidden></p>
+          <section class="python-workbench" aria-labelledby="pythonHeading">
+            <div class="python-heading"><h2 id="pythonHeading">MicroPython</h2><span id="pythonStatus" role="status" aria-live="polite">启动 UIFlow 后即可运行</span></div>
+            <label class="public-label" for="pythonSource">在当前设备上运行代码</label>
+            <textarea class="public-field python-source" id="pythonSource" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="pythonHelp">import M5
+M5.begin()
+print("Hello, UIFlow!")
+</textarea>
+            <p class="field-help" id="pythonHelp">粘贴 MicroPython 源码或导入 .py 文件。输出来自当前虚拟设备；重新启动会还原默认固件。</p>
+            <div class="python-actions">
+              <button id="pythonRunBtn" class="primary-button" type="button" disabled>运行代码</button>
+              <button id="pythonInterruptBtn" class="secondary-button" type="button" disabled>中断</button>
+              <button id="loadWorkbenchExampleBtn" class="text-button" type="button" hidden>载入绘图例程</button>
+              <label class="text-button python-file">导入 .py<input id="pythonFile" type="file" accept=".py,text/x-python,text/plain" /></label>
+              <button id="pythonClearBtn" class="text-button" type="button">清空输出</button>
+            </div>
+            <pre id="pythonOutput" class="python-output" tabindex="0" aria-label="MicroPython 输出">代码输出会显示在这里。</pre>
+          </section>
+          <details id="browserHistory" class="console-drawer" hidden>
+            <summary>本机最近的运行记录</summary><pre id="browserHistoryText" class="console-content"></pre>
+          </details>
+          <details class="console-drawer" id="serialDrawer">
+            <summary><span>串口输出</span><span id="serialCount">0 B</span></summary>
+            <div class="console-content">
+              <label for="serialChannel">输出通道</label><select id="serialChannel" class="public-field" disabled><option value="console">默认控制台</option></select>
+              <pre id="serialOutput" tabindex="0" aria-label="串口日志">运行固件后，串口输出会显示在这里。</pre>
+              <form id="serialForm">
+                <label class="sr-only" for="serialInput">发送串口文本</label
+                ><input
+                  class="public-field"
+                  id="serialInput"
+                  placeholder="发送文本到设备…"
+                  autocomplete="off"
+                  disabled
+                /><button class="secondary-button" id="serialSendBtn" type="submit" disabled>发送</button>
+              </form>
+            </div>
+          </details>
+        </section>
+        <aside class="firmware-setup surface" id="firmwareSetup" aria-labelledby="firmwareHeading" data-firmware-source="reference" data-firmware-selected="false">
+          <p class="eyebrow">LOAD & RUN</p>
+          <h2 id="firmwareHeading">加载固件</h2>
+          <fieldset class="source-picker">
+            <legend class="sr-only">选择固件来源</legend>
+            <label><input type="radio" name="firmwareSource" value="reference" checked /><span>UIFlow / 示例</span></label
+            ><label><input type="radio" name="firmwareSource" value="url" /><span>链接</span></label
+            ><label><input type="radio" name="firmwareSource" value="local" /><span>本地文件</span></label>
+          </fieldset>
+          <div id="referenceFields" class="firmware-source-fields">
+            <div id="referenceExampleFields" hidden>
+              <label class="public-label" for="referenceExample">启动环境</label>
+              <select class="public-field" id="referenceExample">
+                <option value="uiflow" selected>本地 MicroPython 编程</option>
+                <option value="cores3-display" hidden>CoreS3 绘图 · UIFlow2 v2.5.5</option>
+                <option value="cores3-dual-kmeter" hidden>CoreS3 Dual Kmeter · UIFlow2 v2.5.3</option>
+                <option value="finger-unit" hidden>CoreS3 Finger Unit</option>
+                <option value="fingerprint2-basic" hidden>CoreS3 Fingerprint2 · 基础</option>
+                <option value="fingerprint2-template" hidden>CoreS3 Fingerprint2 · 模板传输</option>
+                <option value="fingerprint2-image" hidden>CoreS3 Fingerprint2 · 图像传输</option>
+                <option value="8servos-angle" hidden>CoreS3 8Servos 舵机</option>
+                <option value="8servos-rgb" hidden>CoreS3 8Servos RGB</option>
+                <option value="hall-effect" hidden>CoreS3 Hall Effect Unit</option>
+                <option value="ssr-unit" hidden>CoreS3 SSR Unit</option>
+                <option value="dc-motor-module" hidden>CoreS3 DC Motor Module</option>
+                <option value="fan-module" hidden>CoreS3 Fan Module</option>
+                <option value="usb-module-gpio" hidden>CoreS3 USB Module GPIO</option>
+                <option value="usb-module-mouse" hidden>CoreS3 USB Module 鼠标</option>
+                <option value="key-unit" hidden>CoreS3 Key Unit</option>
+                <option value="fader-unit" hidden>CoreS3 Fader Unit</option>
+                <option value="flashlight-unit" hidden>CoreS3 FlashLight Unit</option>
+                <option value="rf433t-unit" hidden>CoreS3 RF433T Unit</option>
+                <option value="watering-unit" hidden>CoreS3 Watering Unit</option>
+                <option value="grove2grove-unit" hidden>CoreS3 Grove2Grove Unit</option>
+                <option value="catch-unit" hidden>CoreS3 Catch Unit</option>
+                <option value="thermal-unit" hidden>CoreS3 Thermal Unit</option>
+                <option value="cores3-board-als" hidden>CoreS3 板载光传感器</option>
+                <option value="cores3-board-imu" hidden>CoreS3 板载 IMU</option>
+                <option value="nfc-unit" hidden>CoreS3 NFC Unit</option>
+                <option value="laser-tx" hidden>CoreS3 Laser TX Unit</option>
+                <option value="midi-unit" hidden>CoreS3 MIDI Unit</option>
+                <option value="synth-unit" hidden>CoreS3 Synth Unit</option>
+                <option value="ecg-module" hidden>CoreS3 ECG Module</option>
+                <option value="asr-unit" hidden>CoreS3 ASR Unit</option>
+                <option value="servo180" hidden>CoreS3 Servo180 Unit</option>
+                <option value="servo360" hidden>CoreS3 Servo360 Unit</option>
+                <option value="display-module" hidden>CoreS3 Display Module</option>
+                <option value="lcd-unit" hidden>CoreS3 LCD Unit</option>
+                <option value="glass" hidden>CoreS3 GLASS Unit</option>
+                <option value="glass2" hidden>CoreS3 GLASS2 Unit</option>
+                <option value="mini-oled" hidden>CoreS3 MiniOLED Unit</option>
+                <option value="oled" hidden>CoreS3 OLED Unit</option>
+                <option value="uhf-rfid-unit" hidden>CoreS3 UHF-RFID Unit</option>
+                <option value="weight-unit" hidden>CoreS3 Weight Unit</option>
+                <option value="zigbee-unit" hidden>CoreS3 Zigbee Unit 发送端</option>
+                <option value="zigbee-module" hidden>CoreS3 Zigbee Module 发送端</option>
+                <option value="dof6" hidden>CoreS3 DoF6 Unit</option>
+                <option value="dof9" hidden>CoreS3 DoF9 Unit</option>
+                <option value="dof10-accel" hidden>CoreS3 DoF10 Unit · 加速度</option>
+                <option value="dof10-pressure" hidden>CoreS3 DoF10 Unit · 气压</option>
+                <option value="bmm350" hidden>CoreS3 BMM350 Unit</option>
+                <option value="cc1101-module-tx" hidden>CoreS3 CC1101 Module 发送端</option>
+                <option value="cc1101-module-rx" hidden>CoreS3 CC1101 Module 接收端</option>
+                <option value="lora868-sx1276-module-tx" hidden>CoreS3 LoRa868 (SX1276) 发送端</option>
+                <option value="lora868-sx1276-module-rx" hidden>CoreS3 LoRa868 (SX1276) 接收端</option>
+                <option value="lora868-v12-module-tx" hidden>CoreS3 LoRa868 V1.2 Module 发送端</option>
+                <option value="lora868-v12-module-rx" hidden>CoreS3 LoRa868 V1.2 Module 接收端</option>
+                <option value="lora1262-module-tx" hidden>CoreS3 LoRa1262 Module 发送端</option>
+                <option value="lora1262-module-rx" hidden>CoreS3 LoRa1262 Module 接收端</option>
+                <option value="e220-433-unit-tx" hidden>CoreS3 LoRa E220-433 Unit 发送端</option>
+                <option value="e220-433-unit-rx" hidden>CoreS3 LoRa E220-433 Unit 接收端</option>
+                <option value="byteswitch" hidden>CoreS3 ByteSwitch Unit</option>
+                <option value="step16" hidden>CoreS3 Step16 Unit</option>
+                <option value="ncir2" hidden>CoreS3 NCIR2 Unit</option>
+                <option value="bldc-driver" hidden>CoreS3 BLDC Driver Unit</option>
+                <option value="hbridge" hidden>CoreS3 HBridge Unit</option>
+                <option value="module-16340" hidden>CoreS3 16340 Battery Module</option>
+                <option value="pps-module" hidden>CoreS3 PPS Module</option>
+                <option value="rs232-module" hidden>CoreS3 RS232 Receive</option>
+                <option value="sim7020-unit-mqtt" hidden>CoreS3 NB-IoT Unit MQTT</option>
+                <option value="sim7020-module-mqtt" hidden>CoreS3 NB-IoT Module MQTT</option>
+                <option value="sim7028-unit-mqtt" hidden>CoreS3 NB-IoT2 Unit MQTT</option>
+                <option value="mqtt-unit" hidden>CoreS3 MQTT Unit</option>
+                <option value="mqttpoe-unit" hidden>CoreS3 MQTTPoE Unit</option>
+                <option value="espnow-echo" hidden>CoreS3 ESP-NOW</option>
+                <option value="gateway-h2-unit" hidden>CoreS3 Gateway H2 Unit</option>
+                <option value="gateway-h2-module" hidden>CoreS3 Gateway H2 Module</option>
+                <option value="rui3-module" hidden>CoreS3 LoRaWAN 868 RUI3 Module</option>
+                <option value="mini-scales" hidden>CoreS3 Mini Scales</option>
+                <option value="mini-scales-calibrate" hidden>CoreS3 Mini Scales 校准</option>
+                <option value="module-llm" hidden>CoreS3 Module LLM 语音助手</option>
+                <option value="audio-module-wav" hidden>CoreS3 Audio Module WAV</option>
+                <option value="audio-module-controls" hidden>CoreS3 Audio Module 暂停与继续</option>
+                <option value="pdm-unit" hidden>CoreS3 PDM Unit</option>
+                <option value="audio-module-record" hidden>CoreS3 Audio Module 录音</option>
+                <option value="env-chart" hidden>CoreS3 ENV III 折线图</option>
+                <option value="env-pro-bar" hidden>CoreS3 ENV Pro 温度计</option>
+                <option value="faces-calculator" hidden>CoreS3 FACES Calculator3</option>
+                <option value="faces-keyboard" hidden>CoreS3 FACES Keyboard3</option>
+                <option value="faces-gamepad" hidden>CoreS3 FACES Gamepad3</option>
+                <option value="easy-tcp-client" hidden>CoreS3 EasySocket TCP Client</option>
+                <option value="easy-tcp-server" hidden>CoreS3 EasySocket TCP Server</option>
+                <option value="modbus-tcp-client" hidden>CoreS3 Modbus TCP Client</option>
+                <option value="modbus-tcp-server" hidden>CoreS3 Modbus TCP Server</option>
+                <option value="tcp-client" hidden>CoreS3 TCP Client</option>
+                <option value="tcp-server" hidden>CoreS3 TCP Server</option>
+                <option value="label-plus" hidden>CoreS3 LabelPlus HTTP</option>
+                <option value="lan-module" hidden>CoreS3 LAN Module</option>
+                <option value="imageplus-https" hidden>CoreS3 Image+ HTTPS</option>
+                <option value="https-get" hidden>CoreS3 HTTPS GET</option>
+                <option value="mqtt-over-ssl" hidden>CoreS3 MQTT over TLS</option>
+                <option value="mqtt-basic" hidden>CoreS3 MQTT Client</option>
+                <option value="wlan-ap" hidden>CoreS3 WLAN AP</option>
+                <option value="qrcode-module-auto" hidden>CoreS3 QRCode Module · 自动</option>
+                <option value="qrcode-module-continuous" hidden>CoreS3 QRCode Module · 连续</option>
+                <option value="qrcode-module-motion-sensing" hidden>CoreS3 QRCode Module · 移动感应</option>
+                <option value="qrcode-module-pulse" hidden>CoreS3 QRCode Module · 脉冲</option>
+                <option value="acssr-rtu" hidden>CoreS3 ACSSR Modbus RTU</option>
+                <option value="modbus-rtu-master" hidden>CoreS3 Modbus RTU Master</option>
+                <option value="modbus-rtu-slave" hidden>CoreS3 Modbus RTU Slave</option>
+                <option value="usb-hid-keyboard" hidden>CoreS3 USB Keyboard</option>
+                <option value="usb-hid-mouse" hidden>CoreS3 USB Mouse</option>
+                <option value="lora1262-cap-gps" hidden>Cardputer-ADV LoRa1262 Cap 定位</option>
+                <option value="lora868-cap-gps" hidden>Cardputer-ADV LoRa868 Cap 定位</option>
+                <option value="cardputer-adv-cap-gnss" hidden>LoRa Cap 定位 · UIFlow2 v2.5.3</option>
+                <option value="cc1101-rf-tx" hidden>CC1101 Cap 发送端 · UIFlow2 v2.5.3</option>
+                <option value="cc1101-rf-rx" hidden>CC1101 Cap 接收端 · UIFlow2 v2.5.3</option>
+                <option value="lora1262-rf-tx" hidden>LoRa1262 Cap 发送端 · UIFlow2 v2.5.3</option>
+                <option value="lora1262-rf-rx" hidden>LoRa1262 Cap 接收端 · UIFlow2 v2.5.3</option>
+                <option value="lora868-rf-tx" hidden>LoRa868 Cap 发送端 · UIFlow2 v2.5.3</option>
+                <option value="lora868-rf-rx" hidden>LoRa868 Cap 接收端 · UIFlow2 v2.5.3</option>
+                <option value="uiflow-cloud" hidden>官方 UIFlow2 · 云端配对</option>
+                <option value="probe">屏幕与按键示例</option>
+                <option value="wallclock-candidate">正常速度（LVGL 调度候选修复）</option>
+                <option value="stock-div8">原始程序（正常时钟）</option>
+              </select>
+            </div>
+            <div class="reference-firmware">
+              <strong id="referenceTitle">正在读取…</strong><span id="referenceDescription"></span>
+            </div>
+            <div id="cloudIdentityFields" hidden>
+              <label class="public-label" for="cloudIdentityMac">设备 MAC（可选，用于已授权设备对照）</label>
+              <input class="public-field" id="cloudIdentityMac" type="text" maxlength="17" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="cloudIdentityHelp" />
+              <p id="cloudIdentityHelp" class="field-help">留空使用此板型持久保存的虚拟身份。指定 MAC 不会保存到浏览器；同一身份应只运行一个设备。</p>
+            </div>
+          </div>
+          <div id="urlFields" class="firmware-source-fields" hidden>
+            <label class="public-label" for="firmwareUrl">公开固件地址</label
+            ><input
+              class="public-field"
+              id="firmwareUrl"
+              type="url"
+              inputmode="url"
+              maxlength="8192"
+              placeholder="https://…/firmware.bin"
+              spellcheck="false"
+            />
+            <p class="field-help">使用 HTTPS 二进制直链，需允许跨域下载。</p>
+          </div>
+          <div id="localFields" class="firmware-source-fields" hidden>
+            <label class="file-drop" for="firmwareFile"
+              ><span aria-hidden="true">↑</span><strong id="localFileName">选择 .bin 固件</strong
+              ><small>文件只在本次运行中使用</small
+              ><input id="firmwareFile" data-testid="firmware-file" type="file" accept=".bin,application/octet-stream" aria-describedby="firmwareFileStatus"
+            /></label>
+            <p class="field-help" id="firmwareFileStatus" role="status">等待选择 .bin 固件</p>
+          </div>
+          <details class="plain-details advanced-options">
+            <summary>校验与运行选项</summary>
+            <label class="public-label" for="firmwareSha">输入固件 SHA-256（可选）</label
+            ><input
+              class="public-field mono"
+              id="firmwareSha"
+              maxlength="64"
+              placeholder="64 位十六进制摘要"
+              autocomplete="off"
+              spellcheck="false"
+            /><label class="public-label" for="runtimeMode">运行方式</label
+            ><select class="public-field" id="runtimeMode">
+              <option value="auto">自动选择</option>
+              <option value="browser">浏览器本地运行</option>
+              <option value="service">连接仿真服务</option>
+              <option value="model">仅浏览模型</option>
+            </select>
+            <div id="browserEngineFields" hidden>
+              <label class="public-label" for="browserEngine">浏览器内核</label>
+              <select class="public-field" id="browserEngine">
+                <option value="esp32sim">esp32sim</option>
+                <option value="qemu-wasm">QEMU-WASM</option>
+              </select>
+            </div>
+          </details>
+          <div id="browserAudioSetting" hidden>
+            <label><input id="browserAudioOptIn" type="checkbox" aria-describedby="browserAudioHelp" /> 播放本次模拟器音频</label>
+            <p id="browserAudioHelp" class="field-help"></p>
+          </div>
+          <p id="browserAudioStatus" class="field-help" role="status" hidden></p>
+          <div id="browserMicSetting" hidden>
+            <label class="public-label" for="browserMicFile">麦克风输入（PCM16 WAV，最多 2 MiB）</label>
+            <input id="browserMicFile" type="file" accept=".wav,audio/wav" />
+          </div>
+          <div id="browserImagePlusSetting" hidden>
+            <label class="public-label" for="browserImagePlusFile">Image+ 例程的原始 PNG</label>
+            <input id="browserImagePlusFile" type="file" accept="image/png,.png" />
+            <p><a id="browserImagePlusDownload" target="_blank" rel="noopener">打开官方原图</a></p>
+          </div>
+          <div id="browserSidecarSetting" hidden>
+            <label class="public-label" for="browserSidecarFile">Tab5 C6 固件 ZIP</label>
+            <input id="browserSidecarFile" type="file" accept=".zip,application/zip" />
+            <p class="field-help"><a id="browserSidecarDownload">下载已校验的 ESP-Hosted 2.0.13</a></p>
+          </div>
+          <button class="primary-button" id="startBtn" type="button" disabled>
+            开始运行 <span aria-hidden="true">→</span>
+          </button>
+          <div class="run-progress" id="runProgress" role="status" hidden></div>
+          <details class="plain-details" id="firmwareIdentity" hidden>
+            <summary>本次运行的固件校验值</summary>
+            <p class="field-help">输入固件 SHA-256 <code id="firmwareInputSha256"></code></p>
+            <p class="field-help">运行映像 SHA-256 <code id="firmwareRuntimeSha256"></code></p>
+            <p class="field-help" id="firmwareNormalization"></p>
+          </details>
+          <button class="text-button cancel-loading" id="cancelLoadBtn" type="button" hidden>取消加载</button>
+          <section class="execution-summary" aria-labelledby="capabilityTitle">
+            <h3 id="capabilityTitle">正在确认运行方式</h3>
+            <p id="capabilityText">模型预览与固件运行分别标注。</p>
+            <a id="openStandalone" hidden target="_blank" rel="noopener noreferrer">在新标签页打开模拟器</a>
+            <button class="text-button" id="openServiceBtn" type="button" hidden>连接仿真服务 →</button>
+          </section>
+          <div id="unitAssemblyPanel"></div>
+          <button class="share-button" id="shareBtn" type="button">
+            <span aria-hidden="true">↗</span> 复制分享链接
+          </button>
+          <p class="field-help" id="shareStatus" role="status"></p>
+          <details class="plain-details service-connection" id="serviceConnection">
+            <summary>仿真服务连接</summary>
+            <p class="field-help">设备服务提供原生板级运行能力。连接到你有权使用的独立服务。</p>
+            <label class="public-label" for="serviceUrl">服务地址</label
+            ><input
+              class="public-field"
+              id="serviceUrl"
+              type="url"
+              placeholder="https://…"
+              autocomplete="off"
+              spellcheck="false"
+            /><label class="public-label" for="serviceToken">访问 Token（按服务配置）</label
+            ><input
+              class="public-field"
+              id="serviceToken"
+              type="password"
+              autocomplete="off"
+              placeholder="只保存在当前页面内存中"
+              aria-describedby="serviceTokenHelp"
+            />
+            <p class="field-help" id="serviceTokenHelp">本机同源连接无需 Token；服务已配置 Token 时请填写。远程连接使用服务提供的 Token。</p>
+            <button class="secondary-button" id="connectServiceBtn" type="button">连接服务</button>
+            <p class="field-help" id="serviceStatus" role="status"></p>
+          </details>
+          <details class="plain-details service-sessions" id="serviceSessions">
+            <summary>服务中的设备会话</summary>
+            <p class="field-help" id="sessionsStatus">连接仿真服务后，可在这里查看已有会话。</p>
+            <button type="button" class="text-button" id="refreshSessionsBtn">刷新会话</button>
+            <div id="serviceSessionList"></div>
+          </details>
+          <details class="plain-details technical-details">
+            <summary>设备信息与模拟边界</summary>
+            <div id="deviceDetails"></div>
+            <p>虚拟设备结果不等同于实物的电气、射频、光学或机械表现。</p>
+          </details>
+        </aside>
+        <details class="unit-explorer surface" id="unitExplorer">
+          <summary><span>Unit 库 · 添加到当前设备</span><span id="unitCount">Unit 模型</span></summary>
+          <div class="unit-explorer-body">
+            <div class="unit-library">
+              <label class="sr-only" for="unitSearch">搜索 Unit 名称、型号或接口</label
+              ><input
+                class="public-field"
+                id="unitSearch"
+                type="search"
+                placeholder="搜索 Unit / 型号…"
+                autocomplete="off"
+              />
+              <div class="library-filter" role="group" aria-label="Unit 筛选">
+                <button type="button" data-unit-filter="all" aria-pressed="true">全部模型</button
+                ><button type="button" data-unit-filter="runtime" aria-pressed="false">本机可运行</button>
+              </div>
+              <p class="unit-result-count" id="unitResults" role="status"></p>
+              <div class="unit-list" id="unitList"></div>
+            </div>
+            <section class="unit-preview" aria-labelledby="unitTitle">
+              <div class="unit-preview-heading">
+                <h3 id="unitTitle">选择一个 Unit</h3>
+                <span id="unitCapability">独立模型预览</span>
+              </div>
+              <div class="unit-model-mount" id="unitModelMount" aria-label="Unit 独立目录模型预览">
+                <p class="stage-loading">选择 Unit 查看模型</p>
+              </div>
+              <p class="field-help" id="unitPreviewNote">选择 Unit 查看独立模型；也可添加到上方主机装配草稿，运行能力以所选后端为准。</p>
+              <button id="addSelectedUnitBtn" class="secondary-button" type="button" disabled>添加到当前设备</button>
+              <details class="plain-details" id="unitDetails" hidden>
+                <summary>查看规格与模型说明</summary>
+                <div id="unitDetailBody"></div>
+              </details>
+            </section>
+          </div>
+        </details>
+      </div>
+    </main>
+    <footer class="public-footer">
+      <span>M5STACK SIMULATOR</span>
+      <p>
+        开源设备仿真与模型工作台 ·
+        <a href="https://github.com/m5agent/m5stack-esp-emulator" target="_blank" rel="noreferrer">项目与许可</a>
+      </p>
+      <span>© 2026 M5Stack</span>
+    </footer>
+    <noscript><p class="public-message">此模拟器需要 JavaScript。请启用后刷新页面。</p></noscript>
+    <script type="module" src="/AD-Arcade-M5StickCPlus2/try/platform/web/public.js"></script>
+  </body>
+</html>

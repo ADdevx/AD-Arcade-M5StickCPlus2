@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/m5agent/esp32sim",
+  "upstream": "https://github.com/mikroverk/esp32sim",
+  "commit": "22e198350d26498d38f29fc63ecbf55ee8040dfd",
+  "license": "MIT",
+  "scope": "WASM worker, pacing and block JIT glue only; no firmware or ROM",
+  "files": {
+    "worker.js": {
+      "source_path": "web/wasm/worker.js",
+      "sha256": "052eb060790b8e45188c6fb88d7e211a41fdde56eddd926136adf628477a6d75",
+      "bytes": 30564
+    },
+    "jit.mjs": {
+      "source_path": "web/wasm/jit.mjs",
+      "sha256": "a759ae4a3d1ca6ddd91259ede39e34ebda45ff7ccb9c4ceeff0d1423f44ac294",
+      "bytes": 1793
+    },
+    "pacing.mjs": {
+      "source_path": "web/wasm/pacing.mjs",
+      "sha256": "be891e5cd99e47791f4fdafb9d1cabb0f42ed09b8f1758d890884f41dc83d6cf",
+      "bytes": 1016
+    },
+    "experiments.mjs": {
+      "source_path": "web/wasm/experiments.mjs",
+      "sha256": "4270ca7e858b1612db07e8e084134c82329fa1e6ea38658b5b1eab21b99e955e",
+      "bytes": 4093
+    },
+    "LICENSE": {
+      "source_path": "LICENSE",
+      "sha256": "9de2fd8155bb09da4f50be6e5eb0688bfbcc4808e9a94f7713145a321d52a396",
+      "bytes": 1150
+    },
+    "review-mqtt.mjs": {
+      "source_path": "web/wasm/review-mqtt.mjs",
+      "sha256": "d7e6e984318c7833d25c9d0531ba290590a0add0e611821cfd37e7ade7247ba3",
+      "bytes": 3154
+    },
+    "review-modbus-tcp.mjs": {
+      "source_path": "web/wasm/review-modbus-tcp.mjs",
+      "sha256": "1e3bbf557f274ee6f754b2d4954f3563d1a0392fd1a4a988a9f03427dee08298",
+      "bytes": 3711
+    },
+    "https-app.mjs": {
+      "source_path": "web/wasm/https-app.mjs",
+      "sha256": "03c3627d90cb307286e32c9977fc234ef6fe66ee283695eb882b708428425a9e",
+      "bytes": 1986
+    },
+    "tls-worker-peer.mjs": {
+      "source_path": "web/wasm/tls-worker-peer.mjs",
+      "sha256": "0ed6c183d9a0fb7296859fd13802ae6ac393f80d299d4af80e840f6fee6df8e0",
+      "bytes": 1991
+    }
+  }
+}

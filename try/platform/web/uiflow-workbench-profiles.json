@@ -1,0 +1,723 @@
+{
+  "composer_commit": "6cb4e86540eca0d9ba62500a298385c9d863c8be",
+  "examples": [
+    {
+      "baseBytes": 16121856,
+      "baseFileCount": 17,
+      "baseSHA256": "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833",
+      "baseUrl": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001950/2122962394541932546/bin/2122962394541932547.bin",
+      "deviceId": "cores3",
+      "firmwareSHA256": "565f1de9c87e8fe12f133e64ae6e3c6d32085c46e52269b864ea1cf4604f0927",
+      "id": "cores3-display",
+      "source": {
+        "bytes": 1729,
+        "path": "tests/browser-qemu/uiflow_workbench/cores3_display_example.py",
+        "sha256": "03869b2d115675642900d900a9bc9c442a75a92b99db05883948876a22cbfe3d"
+      },
+      "version": "2.5.5"
+    }
+  ],
+  "firmware_bundled": false,
+  "kind": "m5stack-browser-uiflow-workbench",
+  "profiles": [
+    {
+      "baseBytes": 16773120,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "ef5e81b6da17ba04a0356b3bde782e9f0f8f93b217701a4414a52a8d8d8532c0",
+      "board": "m5stopwatch",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "stopwatch",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "5a7fb2941c2dfa7b17ca57defa5ea857191e64daeb774d05da5cd427cd45fe2a",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 8519680,
+      "vfsSize": 8253440
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "c45d4514e21d94a6c069185e08f05851c75b4747d354c1423decdefa625e1dd3",
+      "board": "m5sticks3",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "sticks3",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "43855f0144edec8fafc4525ac6c8e30b01e2386d7b7f282ddb92833d792932fc",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6623232,
+      "vfsSize": 1761280
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "fb294c9780cfc3766fd489e164a1a04dddf54cb989adb113d098fe10cbc52075",
+      "board": "m5atoms3",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "atoms3",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "8252177a41539523b8fcdd49c3d2bb0835c5087d76ab9cbe563051b44074e1ab",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6557696,
+      "vfsSize": 1826816
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "338baf7f16703b26fff78619d32e593d8ca4f1934bdad63e3c95eef862f3133c",
+      "board": "m5atoms3lite",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "atoms3-lite",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "5c06f621bd765980f8ac274760b5648df58f3828d647f9d13acf77fb4d9601e8",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6557696,
+      "vfsSize": 1826816
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "91c0f97c904271d4c47d240165fbf5589d44aa0d753ca17d685bfdce5bff199a",
+      "board": "m5atoms3r",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "atoms3r",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "babc0e35df7677a469e8829ac98eb465a6565d431182c0c6ff812df0c50be45a",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6557696,
+      "vfsSize": 1826816
+    },
+    {
+      "baseBytes": 16121856,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "1324f12d3ddd5392f47a9eff537f9ce0b01a8e6e36d829b6bd22cdf82d2c1264",
+      "board": "m5cores3",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "cores3",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "candidate_lvgl_loop.py": {
+          "bytes": 3055,
+          "path": "tests/browser-qemu/cores3_lvgl_wallclock/candidate_lvgl_loop.py",
+          "sha256": "0a460dbbd04838811238dd9022044f4b5e85f76629e44f8b7ba8fb057710363e",
+          "text": "\"\"\"Explicit Python-only SDK candidate; display/input drivers remain unchanged.\n\nThe FreeRTOS m5utils.Timer still schedules this callback. It already runs in\nMicroPython's VM, so a second micropython.schedule only adds queue pressure.\nThis candidate does not add C Timer callback coalescing or change VM clocks.\n\"\"\"\n\nimport lvgl as lv\nimport time\n\n\nCANDIDATE = \"sdk-python-single-schedule-v1\"\n\n\nclass event_loop:\n    _instance = None\n    _initialized = False\n\n    def __new__(cls, freq=33, max_scheduled=2):\n        if cls._instance is None:\n            cls._instance = super().__new__(cls)\n        return cls._instance\n\n    def __init__(self, freq=33, max_scheduled=2):\n        if self._initialized:\n            return\n        if freq < 1 or freq > 1000 or max_scheduled < 1:\n            raise ValueError(\"invalid LVGL event-loop frequency or queue limit\")\n        self.delay = 1000 // freq\n        self.max_scheduled = max_scheduled\n        self.scheduled = 0\n        self.timer_callbacks = 0\n        self.task_runs = 0\n        self.exceptions = 0\n        self.nesting_skips = 0\n        self.tick_total = 0\n        self.started_ms = time.ticks_ms()\n        self.last_tick_ms = self.started_ms\n        self._initialized = True\n        import m5utils\n\n        try:\n            self.timer = m5utils.Timer(\n                0, mode=m5utils.Timer.PERIODIC, period=self.delay, callback=self.timer_cb\n            )\n        except Exception:\n            self._initialized = False\n            event_loop._instance = None\n            raise\n\n    def timer_cb(self, timer):\n        if not self._initialized:\n            return\n        self.timer_callbacks += 1\n        now = time.ticks_ms()\n        elapsed = time.ticks_diff(now, self.last_tick_ms)\n        # ticks_diff handles the guest's monotonic-clock wrap. Delayed or\n        # dropped timer callbacks must not discard elapsed guest time.\n        if elapsed > 0:\n            lv.tick_inc(elapsed)\n            self.tick_total += elapsed\n            self.last_tick_ms = now\n        self.task_handler(None)\n\n    def task_handler(self, unused):\n        if not self._initialized:\n            return\n        if self.scheduled or lv._nesting.value:\n            self.nesting_skips += 1\n            return\n        self.scheduled = 1\n        try:\n            self.task_runs += 1\n            lv.task_handler()\n        except Exception:\n            self.exceptions += 1\n            print(\"CORES3_WALLCLOCK_SCHEDULER_ERROR\")\n            raise\n        finally:\n            self.scheduled = 0\n\n    def deinit(self):\n        self._initialized = False\n        if hasattr(self, \"timer\"):\n            self.timer.deinit()\n        # Queued callbacks retain their owned instance and become no-ops.\n        event_loop._initialized = False\n        event_loop._instance = None\n\n    @classmethod\n    def get_instance(cls):\n        if cls._instance is None:\n            cls._instance = cls()\n        return cls._instance\n\n    @classmethod\n    def is_initialized(cls):\n        return cls._instance is not None and cls._instance._initialized\n"
+        },
+        "main.py": {
+          "bytes": 165,
+          "path": "tests/browser-qemu/uiflow_workbench/main_cores3.py",
+          "sha256": "12ae78c798dc3f36d2e35d5a7927e403ff46131bd3437870552fa953476c6e06",
+          "text": "import M5\nfrom candidate_lvgl_loop import event_loop\nimport m5ui.port as m5ui_port\n\n\nM5.begin()\nm5ui_port.event_loop = event_loop\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "b9fe8334023c1b1f95e7c51b3a63724e621a6789812083848ed3ea7eaa332d49",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 11141120,
+      "vfsSize": 4980736
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "38b308769e35fe3393bde711e67d27403c32166cf62c10951c19d684fdb38631",
+      "board": "m5cardputeradv",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "cardputer-adv",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "b6255f6af5ad10236380eae09a76b44ca174b5c4de391aef16413bdc590952bd",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6623232,
+      "vfsSize": 1761280
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "d9e1287eccb641863e7b1cc7cf057733592403d65aeec2d4b1fa4cb3e8b1b309",
+      "board": "m5cardputer",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "cardputer",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "220add58feadeb6087593bf9e6c078e51a3541a0c6b80be8460559d51db12fd8",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6623232,
+      "vfsSize": 1761280
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "ab684b9d79d5fc5527be9450c18bee46171ae1b93716492be8aeeede50511470",
+      "board": "m5stamplc",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "stamplc",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "0b2b9b4f69dba03a7f764499555bdbf5d2e608c9c1c6496369e8d520186fcb5d",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6557696,
+      "vfsSize": 1826816
+    },
+    {
+      "baseBytes": 16121856,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "9e6e8066ee317691556c4758911a0345ed4e62398f461b364bb90a147c6db5f9",
+      "board": "m5stackchan",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "stackchan",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "8ed58bd2c21ccb811fcef5ffbce902ebe3a8eea7cb005d641a4c3ecf54df0394",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 11141120,
+      "vfsSize": 4980736
+    },
+    {
+      "baseBytes": 16773120,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "166dbd7cfccda4ade1b2284774176955776d24a6fb08434b7ef1d8fca5897816",
+      "board": "m5papercolor",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "papercolor",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "c4486aba3d494048a8dd9e464a610bce0d19369b51ae814f2f221ddc630b6b34",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 8519680,
+      "vfsSize": 8253440
+    },
+    {
+      "baseBytes": 16773120,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "f3da049b65b5a3899d3484594e3bede92a0928e5217fa260925951a777447b05",
+      "board": "m5papermono",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "papermono",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "f03a6fccab31e3f3b1a3c83aabff6953f822744b5672e5b46df2ee7e57b5a9f0",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 8519680,
+      "vfsSize": 8253440
+    },
+    {
+      "baseBytes": 16773120,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "b228c0e2d877e77a8a352e917ed84f4da8ea92d15b25e28f431a2999620fe3c4",
+      "board": "m5core2",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "core2",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "783b784df1e9ba1ea3896afcc845c6a26eb02f65dc35d9e33ebc4b000db7bce5",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 8519680,
+      "vfsSize": 8253440
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "712fd8ca7d232ca84b1214610b7b7933bca4f19233258736d0db33147b4342dc",
+      "board": "m5stickcplus2",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "stickc-plus2",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "760a2e284df8c6cfca1c0d964ccf026f7ab005203afe99e9724262924eda8fcc",
+      "flashBytes": 8388608,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6557696,
+      "vfsSize": 1826816
+    },
+    {
+      "baseBytes": 4186112,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 44,
+      "baseSHA256": "2463fc362f6acfacccb678a2c40aeb733e470ca793ec4a100d2e077baa641f03",
+      "board": "m5stickc",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "stickc",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "b3cb4a78abc0d463f87fc6f4c1853d6c962dc291f1961e6c83f0638b844a750c",
+      "flashBytes": 4194304,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 3608576,
+      "vfsSize": 577536
+    },
+    {
+      "baseBytes": 4186112,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 32,
+      "baseSHA256": "6e82447cc87695703dc973a3d2bac00e34619bd5d011970df19f548923241cb2",
+      "board": "m5stickcplus",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "stickc-plus",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "42d6318333c7812a75c2072c1cc0e9f13c6e54edb6929198a5a3b3f7b592e36d",
+      "flashBytes": 4194304,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 3608576,
+      "vfsSize": 577536
+    },
+    {
+      "baseBytes": 4186112,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 32,
+      "baseSHA256": "0c7055bb8e64afe1d8fa4fd4bdc0961ca0d6366351aca5d6c83eaaf72155ee88",
+      "board": "m5stickcplusse",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "stickc-plus-se",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "df46b9dafb2180b130de04fedc0d969f0615f3eb5454e8132cbba96a559aec91",
+      "flashBytes": 4194304,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 3608576,
+      "vfsSize": 577536
+    },
+    {
+      "baseBytes": 4186112,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 19,
+      "baseSHA256": "8d13d287e18c56a8a27e5bf1617dca81a1c6d847dc302f034f09854753c184d0",
+      "board": "m5atomlite",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "atom-lite",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "e92aaf7b98529ceb3f1ccca509c427347911eb4cb79fbd843a99b6675fbc3f17",
+      "flashBytes": 4194304,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 3608576,
+      "vfsSize": 577536
+    },
+    {
+      "baseBytes": 4186112,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 19,
+      "baseSHA256": "1591382c9b46f10549faa0053b4036aa55f5c8131867b2f039d2650982e7886d",
+      "board": "m5atommatrix",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "atom-matrix",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "f553ad2c9d84e22591d8da8d32a7517c9e378eb5439214a9e0b2075bf31844ed",
+      "flashBytes": 4194304,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 3608576,
+      "vfsSize": 577536
+    },
+    {
+      "baseBytes": 4186112,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 19,
+      "baseSHA256": "1591382c9b46f10549faa0053b4036aa55f5c8131867b2f039d2650982e7886d",
+      "board": "m5atommatrixv11",
+      "chip": "esp32",
+      "derivedDiskVersion": 131073,
+      "deviceId": "atom-matrix-v11",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "f553ad2c9d84e22591d8da8d32a7517c9e378eb5439214a9e0b2075bf31844ed",
+      "flashBytes": 4194304,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 3608576,
+      "vfsSize": 577536
+    },
+    {
+      "baseBytes": 8384512,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "87567896973fa61c281fdf3f0e2031f280de1df8d59ac0942302de288096a1fb",
+      "board": "m5papers3",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "papers3",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "4eb25cbc42d72a644d1b6c06971cf5c7d9bc3c2951024d1c122bda9bf3cb39aa",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 6623232,
+      "vfsSize": 1761280
+    },
+    {
+      "baseBytes": 16773120,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "35a4f99833d334c93986806b9403f81172e9068e3b63ef5a8ef2d20cf281eb18",
+      "board": "m5paperdiy",
+      "chip": "esp32s3",
+      "derivedDiskVersion": 131073,
+      "deviceId": "paperdiy",
+      "files": {
+        "boot.py": {
+          "bytes": 214,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_uart.py",
+          "sha256": "8fc4849761e7bdc252c71759006736f1e5dba98ed486bd934031ac4a08647c33",
+          "text": "from machine import UART\nimport os\n\n_repl_uart = UART(0, baudrate=115200, timeout=0, timeout_char=0)\nos.dupterm(_repl_uart, 0)\n_repl_uart.irq(handler=os.dupterm_notify, trigger=UART.IRQ_RX)\n_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "f2b52d72b9bdc8d439695aaa835a09fa6c8d29d81f586de1ff491029a253acc9",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 8519680,
+      "vfsSize": 8253440
+    },
+    {
+      "baseBytes": 16773120,
+      "baseDiskVersion": 131072,
+      "baseFileCount": 17,
+      "baseSHA256": "0bfbe5a4acb467d93a7ded2186a4f73adea37511869328b563c15ab73163a018",
+      "board": "esp32c61,m5corematrix=on",
+      "chip": "esp32c61",
+      "derivedDiskVersion": 131073,
+      "deviceId": "corematrix",
+      "files": {
+        "boot.py": {
+          "bytes": 24,
+          "path": "tests/browser-qemu/uiflow_workbench/boot_native.py",
+          "sha256": "b69ee8814a8188b541bcb90f78d987ae9ed554e7109db0849600fb40b7ea6ca9",
+          "text": "_uiflow_run_main = True\n"
+        },
+        "main.py": {
+          "bytes": 57,
+          "path": "tests/browser-qemu/uiflow_workbench/main.py",
+          "sha256": "a109d9c11c09b4aa649e1a0a2d0929136fe7083f75bf2452e9c17b57f8b13ab0",
+          "text": "import M5\n\nM5.begin()\nprint(\"M5_UIFLOW_WORKBENCH_READY\")\n"
+        }
+      },
+      "firmwareSHA256": "bfe9e28a1ac0795c74d0c25c0619224974bb8ef00d230bc412a26889f23eafe1",
+      "flashBytes": 16777216,
+      "packaging": "COMPOSED_NOT_EXECUTED",
+      "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+      "vfsOffset": 8519680,
+      "vfsSize": 8253440
+    }
+  ],
+  "readyMarker": "M5_UIFLOW_WORKBENCH_READY",
+  "schema_version": 1,
+  "scope": "Official UIFlow2 runtime plus explicit programming startup; packaging identities do not grant browser functional acceptance."
+}

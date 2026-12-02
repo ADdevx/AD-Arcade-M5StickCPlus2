@@ -1,0 +1,93 @@
+{
+  "id": "atoms3",
+  "name": "AtomS3",
+  "sku": "C123",
+  "group": "esp32-s3",
+  "category": "atom",
+  "hardware": {
+    "soc": "ESP32-S3FN8",
+    "architecture": "xtensa-lx7",
+    "flash_bytes": 8388608,
+    "psram_bytes": 0,
+    "display": {
+      "type": "ips",
+      "width": 128,
+      "height": 128,
+      "shape": "rect",
+      "driver": "ST7735S / GC9107",
+      "touch": false,
+      "diagonal_in": 0.85
+    },
+    "controls": [
+      {
+        "id": "button",
+        "type": "button",
+        "label": "USER",
+        "gpio": 41
+      }
+    ],
+    "sensors": [
+      "imu:mpu6886",
+      "rgb-led",
+      "ir"
+    ],
+    "dimensions_mm": [
+      24.0,
+      24.0,
+      12.9
+    ],
+    "weight_g": 6.9
+  },
+  "shell": {
+    "preset": "atom",
+    "accent": "#3b82f6",
+    "screen_scale": 1.15,
+    "body_theme": "white"
+  },
+  "runtime": {
+    "backend": "qemu-esp32s3",
+    "chip": "esp32s3",
+    "status": "candidate",
+    "peripheral_status": "partial",
+    "display_protocol": "spi-st7735",
+    "execution": "native-qemu",
+    "validation": {
+      "date": "2026-11-05",
+      "status": "native-st7735-display-input-pass",
+      "detail": "官方 UIFlow2 v2.5.4 和 v2.5.3 通过显式 AtomS3 ST7735S 原生板级的显示/按键测试；实际 SPI 初始化为 ST7735S 的 132x132 RAM/offset(2,1)、MADCTL 0xDC 与 INVON。原 GC9107 machine 保留，变体结果不转授；无物理光学结论。",
+      "evidence": "docs/evidence/2026-11-05-latest-firmware-issues/summary.json",
+      "category": "virtual-device"
+    },
+    "blockers": [
+      "Device-local display, GPIO41 BtnA/frame, MPU6886 vectors and explicit GPIO35 RMT output passed. Default RGB binding, IR, broader peripheral behavior and physical equivalence remain open."
+    ],
+    "esp32sim": {
+      "board": "m5stack-atoms3",
+      "default": true,
+      "flash_bytes": 8388608,
+      "psram_bytes": 0,
+      "frame_size": [
+        128,
+        128
+      ],
+      "variants": {
+        "gc9107": {
+          "board": "m5stack-atoms3-gc9107"
+        },
+        "st7735s": {}
+      }
+    }
+  },
+  "uiflow2": {
+    "supported": true,
+    "m5ui": false,
+    "firmware": {
+      "version": "v2.5.3",
+      "firmware_id": "1897200000000002444",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000002444/2098279922749624321/bin/2098279922749624322.bin"
+    }
+  },
+  "group_label": "ESP32-S3",
+  "path": "devices/esp32-s3/atoms3",
+  "status_label": "candidate"
+}

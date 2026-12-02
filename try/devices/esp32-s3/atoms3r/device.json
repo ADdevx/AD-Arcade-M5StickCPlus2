@@ -1,0 +1,90 @@
+{
+  "id": "atoms3r",
+  "name": "AtomS3R",
+  "sku": "C126",
+  "group": "esp32-s3",
+  "category": "atom",
+  "hardware": {
+    "soc": "ESP32-S3-PICO-1-N8R8",
+    "architecture": "xtensa-lx7",
+    "flash_bytes": 8388608,
+    "psram_bytes": 8388608,
+    "display": {
+      "type": "ips",
+      "width": 128,
+      "height": 128,
+      "shape": "rect",
+      "driver": "ST7735 / GC9107",
+      "touch": false,
+      "diagonal_in": 0.85
+    },
+    "controls": [
+      {
+        "id": "button",
+        "type": "button",
+        "label": "USER",
+        "gpio": 41
+      }
+    ],
+    "sensors": [
+      "imu:bmi270",
+      "magnetometer:bmm150",
+      "rgb-led",
+      "ir"
+    ],
+    "dimensions_mm": [
+      24.0,
+      24.0,
+      12.9
+    ],
+    "weight_g": 6.8
+  },
+  "shell": {
+    "preset": "atom",
+    "accent": "#f05d5e",
+    "screen_scale": 1.15,
+    "body_theme": "white",
+    "reference_image": "/AD-Arcade-M5StickCPlus2/try/platform/web/assets/reference-cutout/atoms3r.png",
+    "cutout": true
+  },
+  "runtime": {
+    "backend": "qemu-esp32s3",
+    "chip": "esp32s3",
+    "status": "reference-ready",
+    "display_protocol": "spi-gc9107",
+    "execution": "native-qemu",
+    "validation": {
+      "date": "2026-10-25",
+      "status": "display-input-peripherals-wifi-ble-pass",
+      "detail": "官方 UIFlow2 v2.5.3 在同一 QEMU guest 内通过 128x128 显示、GPIO41 按键、BMI270、BMM150、LP5562 RGB、RMT IR、WiFi DHCP/HTTP 和 UART1 HCI BLE，并通过 WPA2-PSK 正确密码与 M2 MIC 错误密码拒绝路径。"
+    },
+    "esp32sim": {
+      "board": "m5stack-atoms3r",
+      "default": true,
+      "flash_bytes": 8388608,
+      "psram_bytes": 8388608,
+      "frame_size": [
+        128,
+        128
+      ],
+      "variants": {
+        "gc9107": {
+          "board": "m5stack-atoms3r-gc9107"
+        },
+        "st7735s": {}
+      }
+    }
+  },
+  "uiflow2": {
+    "supported": true,
+    "m5ui": false,
+    "firmware": {
+      "version": "v2.5.3",
+      "firmware_id": "1897200000000001772",
+      "download_url": "https://m5burner-cdn.m5stack.com/community/1/1897200000000001772/2098279973173547010/bin/2098279973173547011.bin"
+    }
+  },
+  "group_label": "ESP32-S3",
+  "path": "devices/esp32-s3/atoms3r",
+  "status_label": "reference-ready：真实固件、画面和输入已打通"
+}
