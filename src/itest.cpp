@@ -69,8 +69,10 @@ void loop() {
     txt(b, 8, y, &fonts::Font0, P_B); y += 11;
   }
   int bat = M5.Power.getBatteryLevel();
-  snprintf(b, sizeof b, "battery %d%%", bat);
+  snprintf(b, sizeof b, "bat %d%%", bat);
   txt(b, 8, y, &fonts::Font0, P_L);
+  sdbak::diag(b, sizeof b);                          // issue #21 / #11 : memoire libre, place NVS, nombre de demarrages
+  txt(b, 62, y, &fonts::Font0, P_G);
 
   ui::footer(L("hold A+B or PWR: exit", "A+B ou PWR longs : sortir"));
   present(0, 0); delay(10);

@@ -27,7 +27,7 @@ const char* boardName();
 #ifndef SCR_ROT
 #define SCR_ROT 3          // 1 ou 3 : change le sens de l'ecran (donc haut/bas physiques)
 #endif
-#define AD_VERSION "1.9.4"   // version affichee dans les reglages
+#define AD_VERSION "1.9.5"   // version affichee dans les reglages
 #define SCR_W   240
 #define SCR_H   135
 
@@ -70,6 +70,8 @@ void sfx(int freq, int ms, bool stopPrev = true);   // son (defini dans main.cpp
 // M5Stack Core (A B C en ligne, issue #16) : sens inverse, B (milieu) = precedent, C (droite) = suivant.
 int navStep();
 // ecran "test des boutons" (issue #8) : montre l'etat brut des boutons / touches / capteur pour les rapports de bug
+// sauvegarde de secours SD (Cardputer) + diagnostic NVS (issue #21) : sdbak.cpp
+namespace sdbak { void boot(); void save(); void diag(char* b, size_t n); }
 namespace itest { void begin(); void loop(); void end(); bool active(); }
 
 // reglages globaux (definis dans main.cpp, modifies dans settings.cpp)
