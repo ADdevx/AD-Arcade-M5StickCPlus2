@@ -518,6 +518,27 @@ tr:last-child td { border-bottom: 0; }
 @media (max-width: 900px), (pointer: coarse) { #play, .nav a[href="#play"] { display: none !important; } }
 
 /* ---------- FAQ */
+/* ---------- aide */
+.help-h { font-size: 1.5rem; color: var(--gold); margin: 56px 0 18px; }
+.help-h:first-of-type { margin-top: 0; }
+.help-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+@media (max-width: 1000px) { .help-keys { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .help-keys { grid-template-columns: 1fr; } }
+.hk { border: 1px solid var(--line); background: rgba(27,21,70,.5); padding: 18px; min-width: 0; }
+.hk h4 { font-family: var(--display); font-weight: 500; font-size: 1.1rem; margin: 0 0 12px; }
+.hk dl { margin: 0; display: grid; gap: 8px; }
+.hk dl div { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.hk dt { font-family: var(--mono); font-size: .8rem; color: var(--mint); }
+.hk dd { margin: 0; font-size: .92rem; }
+.hk p { margin: 12px 0 0; font-size: .85rem; color: var(--mute); }
+.help-cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.help-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+@media (max-width: 1000px) { .help-links { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .help-links { grid-template-columns: 1fr; } }
+.help-links a { display: grid; gap: 4px; height: 100%; padding: 18px; border: 1px solid var(--line); background: rgba(27,21,70,.5); text-decoration: none; color: var(--ink); transition: border-color .2s; }
+.help-links a:hover { border-color: var(--gold); }
+.help-links b { font-family: var(--display); font-weight: 500; font-size: 1.1rem; color: var(--gold); }
+.help-links span { font-size: .9rem; color: var(--mute); }
 .faq { display: grid; gap: 10px; max-width: 860px; }
 .faq details { border: 1px solid var(--line); background: rgba(27,21,70,.5); }
 .faq summary { list-style: none; cursor: pointer; padding: 18px 22px; display: flex; justify-content: space-between; gap: 16px; font-weight: 600; font-size: 1.05rem; }
@@ -565,6 +586,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       <a href="#specs">Specs</a>
       <a href="#play">Test it</a>
       <a href="#faq">FAQ</a>
+      <a href="#help">Help</a>
       <a class="btn small magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span>Download</span></a>
     </nav>
   </div>
@@ -829,6 +851,54 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
         <details><summary>A button does not react on my device. What can I do?</summary><p>Open Settings > Input test. It shows every button and the motion sensor live. Then open an issue on GitHub with a photo of that screen.</p></details>
         <details><summary>Does it need Wi-Fi or an account?</summary><p>No. Everything runs on the device, and your scores and progress are saved on it.</p></details>
       </div>
+    </div>
+  </section>
+
+  <section id="help" aria-label="Help">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Help</p>
+        <h2 class="sweep">Stuck? Start here</h2>
+        <p class="lede">Controls for every device, quick fixes for common problems, and how to report a bug.</p>
+      </div>
+
+      <h3 class="help-h">Controls</h3>
+      <div class="help-keys">
+        <div class="hk"><h4>StickC Plus2 / StickC Plus</h4><dl><div><dt>M5 button (front)</dt><dd>A: select, jump, fire</dd></div><div><dt>Side button</dt><dd>B: next item, second action</dd></div><div><dt>Top button (PWR)</dt><dd>Pause, previous item</dd></div><div><dt>Hold A + B</dt><dd>Back to the menu</dd></div></dl></div>
+        <div class="hk"><h4>StickS3</h4><dl><div><dt>Front button</dt><dd>A: select, jump, fire</dd></div><div><dt>Side button</dt><dd>B: next item (hold B: previous)</dd></div><div><dt>Hold A + B</dt><dd>Back to the menu</dd></div></dl></div>
+        <div class="hk"><h4>Cardputer / Cardputer-ADV</h4><dl><div><dt>Enter or Space</dt><dd>A: select, jump, fire</dd></div><div><dt>Tab or Ctrl</dt><dd>B: next item, second action</dd></div><div><dt>Del</dt><dd>Pause, previous item</dd></div><div><dt>, / ; .</dt><dd>Left, right, up, down (tilt)</dd></div><div><dt>= and -</dt><dd>Volume</dd></div><div><dt>Hold Enter + Tab</dt><dd>Back to the menu</dd></div></dl><p>Change any key in Settings &gt; Keys.</p></div>
+        <div class="hk"><h4>M5Stack Grey / Core2 / Fire</h4><dl><div><dt>Button A (left)</dt><dd>Select, jump, fire</dd></div><div><dt>Button B (middle)</dt><dd>Second action, previous item</dd></div><div><dt>Button C (right)</dt><dd>Pause, next item</dd></div><div><dt>Hold A + B</dt><dd>Back to the menu</dd></div></dl></div>
+      </div>
+
+      <h3 class="help-h">Fix common problems</h3>
+      <div class="faq">
+        <details><summary>A button does not react</summary><p>Open Settings &gt; Input test. It shows every button and the motion sensor live. If a button stays dark there, report a bug with a photo of that screen.</p></details>
+        <details><summary>Tilt games drift or feel wrong</summary><p>Open Settings &gt; Stabilize and hold the device the way you play for 3 seconds: this sets the level position. If it still drifts, run Settings &gt; Calibrate with the device kept still. Tetris and Snake can also be played with buttons: Settings &gt; Controls.</p></details>
+        <details><summary>The screen is upside down</summary><p>Settings &gt; Screen switches between Normal and Flipped. The left and right buttons follow the screen.</p></details>
+        <details><summary>There is no sound</summary><p>Check Settings &gt; Volume and Settings &gt; Game music. On the Cardputer, press = and - in any screen.</p></details>
+        <details><summary>The date or the daily challenge is wrong</summary><p>Devices without a clock chip forget the date when they are off. Set it again in Settings &gt; Date.</p></details>
+        <details><summary>My settings are lost after power off (Cardputer)</summary><p>Leave a microSD card in the Cardputer: AD Arcade keeps a copy of your settings in <code>/ad_arcade.cfg</code> and restores it at startup.</p></details>
+        <details><summary>The device does not start after flashing</summary><p>Make sure you flashed the <code>.bin</code> made for your device, at address <code>0x0</code>. In M5Burner, erase the flash first, then burn again.</p></details>
+      </div>
+
+      <h3 class="help-h">Report a bug or share an idea</h3>
+      <div class="steps">
+        <div class="step"><i>1</i><h3>Check the version</h3><p>It is shown at the top right of Settings. Update to the <a href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener">latest release</a> first: your bug may already be fixed.</p></div>
+        <div class="step"><i>2</i><h3>Gather details</h3><p>Your device, the game or screen, what happened and what you expected. A photo of Settings &gt; Input test helps a lot for button problems.</p></div>
+        <div class="step"><i>3</i><h3>Open a ticket</h3><p>Use the bug form on GitHub. Ideas for new games and features are welcome too.</p>
+          <div class="help-cta">
+            <a class="btn small" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/issues/new?template=bug_report.md" target="_blank" rel="noopener"><span>Report a bug</span></a>
+            <a class="btn ghost small" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/issues/new?template=game_idea.md" target="_blank" rel="noopener"><span>Suggest an idea</span></a>
+          </div></div>
+      </div>
+
+      <h3 class="help-h">Useful links</h3>
+      <ul class="help-links">
+        <li><a href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><b>Latest release</b><span>Download the .bin for your device</span></a></li>
+        <li><a href="https://burner.m5stack.com/developers/504625" target="_blank" rel="noopener"><b>M5Burner page</b><span>Flash it in a few clicks</span></a></li>
+        <li><a href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/issues" target="_blank" rel="noopener"><b>Known issues</b><span>See what is reported and fixed</span></a></li>
+        <li><a href="#install"><b>Install guide</b><span>Three steps to play</span></a></li>
+      </ul>
     </div>
   </section>
 
