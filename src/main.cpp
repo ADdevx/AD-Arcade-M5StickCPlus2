@@ -517,6 +517,11 @@ void setup() {
 #else
   M5.begin(cfg);
 #endif
+#if defined(ARDUINO_USB_CDC_ON_BOOT) && ARDUINO_USB_CDC_ON_BOOT
+  // issue #11 (Senshu-hiro2) : sur USB CDC (StickS3, Cardputer) chaque ecriture Serial attendait
+  // jusqu'a 100 ms (tx_timeout_ms du core) quand aucun terminal ne lit -> Input test saccade / fige
+  Serial.setTxTimeoutMs(0);
+#endif
   if (M5.getBoard() == m5::board_t::board_M5StickCPlus2) { pinMode(4, OUTPUT); digitalWrite(4, HIGH); }   // maintien de l'alimentation (StickC Plus2 uniquement)
   { auto bd = M5.getBoard();
     g_pwrIsC = bd == m5::board_t::board_M5Stack || bd == m5::board_t::board_M5StackCore2 || bd == m5::board_t::board_M5Tough

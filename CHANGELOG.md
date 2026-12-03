@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9.7
+- **M5StickC Plus / M5Stack Core**: 3 MB app partition (`huge_app.csv`) instead of 1.25 MB; firmware now uses 37.8 % instead of 90.7 %. Settings and saves are kept.
+- **StickS3 / Cardputer**: serial output no longer blocks when no terminal reads it (`Serial.setTxTimeoutMs(0)`), smoother Input test (#11).
+- Website: Help section. GitHub Discussions opened.
+
 ## v1.9.6
 - **Pocket Siege / Ember Pinball**: bronze, silver and gold medals, and stats.
 - **Cardputer / Cardputer-ADV**: Settings > Keys to choose a key for each action (#22); `=` and `-` change the volume from any screen (#22).
