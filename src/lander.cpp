@@ -5,6 +5,7 @@
 //  HAUT (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "lander_art.h"
 
 namespace lander {
 
@@ -27,6 +28,8 @@ static const char* crashWhy = "";
 
 struct Part { float x, y, vx, vy; int life, max; uint16_t c; uint8_t kind; };   // kind 0 = point, 1 = debris
 static Part parts[80];
+static uint8_t* fb = nullptr; static bool swap16 = true;          // tampon d'indices partage (remaster 16 bits)
+static void genDecor(); static void decodeShip(); static float SINL[256];
 
 static inline int wrap(int v) { v %= WW; return v < 0 ? v + WW : v; }
 static inline int gh(float wx) { return H[wrap((int)floorf(wx))]; }
@@ -58,6 +61,7 @@ static void genTerrain() {
     }
     padC[p] = c; padW[p] = w; padM[p] = mult[p];
   }
+  genDecor();
 }
 
 static int padAt(float wx) {                      // numero de zone sous wx (ou -1)
@@ -83,6 +87,10 @@ static void startRun() {                          // (re)pose le module en haut 
 static void newGame() { level = 1; lives = difi(5, 3, 2); score = 0; genTerrain(); startRun(); }
 
 void begin() {
+  fb = idxBuffer();
+  canvas.drawPixel(0, 0, 0x1234); swap16 = ((uint16_t*)canvas.getBuffer())[0] != 0x1234;
+  for (int i = 0; i < 256; i++) SINL[i] = sinf(i * 6.2831853f / 256);
+  decodeShip();
   pr.begin(dns("lander"), false); best = pr.getInt("best", 0);
   tilt::load();
   level = 1; genTerrain(); levelParams();
@@ -168,151 +176,234 @@ static void step() {
   }
 }
 
-// ----------------------------------------------------------------------------- dessin
+// ----------------------------------------------------------------------------- dessin (remaster 16 bits, art : tools/art/lander.py)
+// Ciel, sol, zones et tableau de bord : indices de palette dans idxBuffer() puis conversion RGB565.
+// Module (tourne au plus proche voisin), particules et textes : sur le canvas ensuite.
+using namespace lnart;
+enum { IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35 };
+static const uint8_t CWH = 45, CBK = 46, CGD = 47;
 static inline uint32_t hash(uint32_t v) { v ^= v >> 15; v *= 0x2c1b3c6dU; v ^= v >> 12; v *= 0x297a2d39U; v ^= v >> 15; return v; }
+static inline uint32_t hsh(int x, int y, int sd) { return (((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u) ^ ((uint32_t)sd * 83492791u)) & 0xffff; }
+static inline uint16_t sw(uint16_t c) { return swap16 ? (uint16_t)((c >> 8) | (c << 8)) : c; }
+static inline void pset(int x, int y, uint8_t c) { if ((unsigned)x < 240 && (unsigned)y < 135) fb[y * 240 + x] = c; }
+static inline float fsin(float a) { int i = (int)(a * 40.743665f) & 255; return SINL[i]; }   // 256 / 2pi
+
+template <typename Fn> static void forPix(uint8_t id, Fn fn) {
+  const Spr& s = SPR[id]; const int w = s.w, h = s.h; const uint8_t* d = BLOB + s.off;
+  if (s.fmt == 0) {
+    const uint8_t* lut = d; const uint8_t* px = d + s.nlut; int n = 0;
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++, n++) { uint8_t b = px[n >> 1]; uint8_t v = (n & 1) ? (b & 15) : (b >> 4); if (v) fn(i, j, lut[v - 1]); }
+  } else {
+    int n = 0, tot = w * h; const uint8_t* p = d;
+    while (n < tot) { int run = p[0]; uint8_t c = p[1]; p += 2; if (c != 255) for (int k = 0; k < run; k++) { int m = n + k, j = m / w; fn(m - j * w, j, c); } n += run; }
+  }
+}
+static void blit(uint8_t id, int x, int y) { forPix(id, [&](int i, int j, uint8_t c) { pset(x + i, y + j, c); }); }
+static void convert() {
+  uint16_t* out = (uint16_t*)canvas.getBuffer(); uint16_t lut[48];
+  for (int i = 0; i < 48; i++) lut[i] = sw(PAL[i]);
+  for (int i = 0; i < 240 * 135; i++) out[i] = lut[fb[i]];
+}
+// sprites du module decodes une fois (rotation rapide)
+static const int SW_ = 23, SH_ = 22, FW = 9, FH = 16;
+static uint8_t shipPx[SW_ * SH_], flamePx[3][FW * FH];
+static void decodeShip() {
+  memset(shipPx, 255, sizeof shipPx); memset(flamePx, 255, sizeof flamePx);
+  forPix(S_SHIP, [&](int i, int j, uint8_t c) { shipPx[j * SW_ + i] = c; });
+  for (int k = 0; k < 3; k++) forPix(S_FLAME0 + k, [&](int i, int j, uint8_t c) { flamePx[k][j * FW + i] = c; });
+}
+
+// police 3x5 (bandeau, plaques des zones)
+static const char* F35K = "0123456789XFUELATVHSCOR -";
+static const uint16_t F35V[] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7292, 0x7BEF, 0x7BCF,
+  0x5AAD, 0x79A4, 0x5B6F, 0x79A7, 0x4927, 0x2BED, 0x7492, 0x5B6A, 0x5BED, 0x79CF, 0x7927, 0x7B6F, 0x6BAD, 0x0000, 0x01C0};
+static void txt5(const char* s, int x, int y, uint8_t col) {
+  for (; *s; s++, x += 4) {
+    const char* k = strchr(F35K, *s); if (!k) continue;
+    uint16_t g = F35V[k - F35K];
+    for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g & (1 << (14 - (j * 3 + i)))) { pset(x + i + 1, y + j + 1, CBK); }
+    for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g & (1 << (14 - (j * 3 + i)))) pset(x + i, y + j, col);
+  }
+}
 
 static void drawSky(int ox) {
-  for (int yy = 0; yy < SCR_H; yy += 4) canvas.fillRect(0, yy, SCR_W, 4, mixc(rgb(2, 2, 14), rgb(18, 12, 38), yy * 256 / SCR_H));
-  for (int i = 0; i < 46; i++) {                                           // etoiles (parallaxe lente)
-    uint32_t h = hash(i * 977 + 13);
-    int sx_ = (int)(((int)(h % SCR_W) - (int)(camx * (0.05f + (h % 5) * 0.02f))) % SCR_W); if (sx_ < 0) sx_ += SCR_W;
-    int sy_ = (h >> 8) % 100;
-    int b = 90 + (h >> 16) % 140; if (((animT / 20) + i) % 11 == 0) b = 255;
-    canvas.drawPixel(sx_ + ox, sy_, rgb(b, b, b));
-    if ((h >> 4) % 9 == 0) canvas.drawPixel(sx_ + ox + 1, sy_, rgb(b / 2, b / 2, b / 2));
+  for (int y = 0; y < 135; y++) {                                          // degrade tres sombre trame vers l'horizon
+    uint8_t* row = fb + y * 240; float k = y / 135.f;
+    for (int x = 0; x < 240; x++) {
+      uint8_t v = CBK;
+      if (k >= 0.78f) v = IS;
+      else if (k >= 0.68f) v = ((x + y) & 1) == 0 ? IS : CBK;
+      else if (k >= 0.55f) v = (((x + y) & 1) == 0 && ((x / 2 + y) % 3) == 0) ? IS : CBK;
+      row[x] = v;
+    }
   }
-  int ex = 168 - (int)(camx * 0.02f) % 240, ey = 36; if (ex < -20) ex += 280;       // la Terre, petite et lointaine
-  canvas.fillCircle(ex + ox, ey, 10, rgb(30, 90, 200));
-  canvas.fillCircle(ex + ox - 3, ey - 2, 4, rgb(46, 150, 80)); canvas.fillCircle(ex + ox + 3, ey + 4, 3, rgb(46, 150, 80));
-  canvas.fillCircle(ex + ox + 5, ey - 5, 3, rgb(240, 240, 250));
-  canvas.drawCircle(ex + ox, ey, 10, rgb(110, 160, 240));
-  for (int k = 0; k < 8; k++) { canvas.drawPixel(ex + ox + 6 + (k & 1), ey + 3 + k, rgb(14, 40, 100)); canvas.drawPixel(ex + ox + 4 + (k & 1), ey + 6 + k / 2, rgb(14, 40, 100)); }
+  for (int y = 4; y < 70; y++) for (int x = (y & 1); x < 240; x += 2) {      // voie lactee
+    float n = fsin((x + camx * 0.03f) * 0.03f - y * 0.06f + 0.4f) + 0.6f * fsin(x * 0.011f + y * 0.03f);
+    if (n > 1.2f) fb[y * 240 + x] = IB;
+    if (n > 1.45f && ((x + y) & 3) == 0) fb[y * 240 + x] = IS + 1;
+  }
+  for (int i = 0; i < 70; i++) {                                           // etoiles : 3 tailles, scintillement
+    uint32_t h = hsh(i, 91, 5);
+    int sx_ = ((int)(h % 240) - (int)(camx * (0.04f + (h % 4) * 0.02f))) % 240; if (sx_ < 0) sx_ += 240; sx_ += ox;
+    int sy_ = (h >> 7) % 92, kind = (h >> 3) % 9; bool tw = ((animT / 6) + i) % 13 == 0;
+    if (kind == 0 || tw) { pset(sx_, sy_, CWH); uint8_t c = tw ? IB + 3 : IS + 2; pset(sx_ + 1, sy_, c); pset(sx_ - 1, sy_, c); pset(sx_, sy_ + 1, c); pset(sx_, sy_ - 1, c); }
+    else pset(sx_, sy_, kind < 4 ? IS + 4 : IS + 2);
+  }
+  int ex = 176 - (int)(camx * 0.02f) % 240; if (ex < -20) ex += 280;
+  blit(S_EARTH, ex - 18 + ox, 34 - 18);
+  for (int x = 0; x < 240; x++) {                                          // montagnes lointaines
+    float wx = x + camx * 0.25f;
+    int h = 80 + (int)(9 * (fsin(wx * 0.021f + 1.7f) * 0.6f + fsin(wx * 0.057f + 3.4f) * 0.3f + fsin(wx * 0.13f + 1.7f) * 0.1f));
+    for (int y = h; y < 135; y++) fb[y * 240 + x] = (y == h) ? IS + 1 : ((y - h) > 2 || ((x + y) & 1)) ? IS : IS + 1;
+  }
+}
+
+static int crX[8], crR[8], crD[8], rkX[14], rkS[14];
+static bool onPadW(int wx) {
+  for (int p = 0; p < 3; p++) if (abs(wrap(wx - padC[p] + WW / 2) - WW / 2) <= padW[p] / 2) return true;
+  return false;
+}
+static void genDecor() {                                                   // crateres + rochers, jamais sur une zone
+  for (int i = 0; i < 8; i++) { int t = 0; do { crX[i] = rnd(0, WW - 1); } while ((onPadW(crX[i] - 16) || onPadW(crX[i] + 16) || onPadW(crX[i])) && ++t < 40); crR[i] = rnd(5, 13); crD[i] = 2 + crR[i] / 5; }
+  for (int i = 0; i < 14; i++) { int t = 0; do { rkX[i] = rnd(0, WW - 1); } while (onPadW(rkX[i]) && ++t < 40); rkS[i] = rnd(0, 2); }
 }
 
 static void drawTerrain(int ox) {
   int x0 = (int)floorf(camx) - SCR_W / 2;
   for (int sx_ = 0; sx_ < SCR_W; sx_++) {
-    int wx = x0 + sx_, g = H[wrap(wx)];
-    int X = sx_ + ox;
-    int d = H[wrap(wx + 2)] - H[wrap(wx - 2)];                              // pente : eclairage par la gauche
-    uint16_t top = d > 1 ? rgb(150, 150, 164) : (d < -1 ? rgb(214, 214, 226) : rgb(190, 190, 204));
-    int pad = padAt((float)wx);
-    if (pad >= 0 && abs(wrap(wx - padC[pad] + WW / 2) - WW / 2) <= padW[pad] / 2) {
-      canvas.drawFastVLine(X, g, 3, ((wx >> 2) & 1) ? rgb(250, 200, 30) : rgb(30, 30, 40));
-      canvas.drawFastVLine(X, g + 3, 3, rgb(148, 148, 160));
-      canvas.drawFastVLine(X, g + 6, 14, rgb(112, 112, 126));
-      canvas.drawFastVLine(X, g + 20, 18, rgb(84, 84, 98));
-      if (g + 38 < SCR_H) canvas.drawFastVLine(X, g + 38, SCR_H - g - 38, rgb(58, 58, 72));
-      continue;
+    int wx = wrap(x0 + sx_), g = H[wx], X = sx_ + ox;
+    if ((unsigned)X >= 240) continue;
+    int d = H[wrap(wx + 2)] - H[wrap(wx - 2)];
+    bool pad = onPadW(wx);
+    for (int y = g; y < 135; y++) {
+      int dep = y - g; uint8_t v;
+      if (pad && dep < 7) {
+        if (dep < 3) v = ((wx >> 2) & 1) ? (dep == 0 ? IP + 4 : CGD) : (dep == 0 ? IS + 4 : CBK);
+        else if (dep < 5) v = dep == 3 ? IS + 2 : IS + 1;
+        else v = IS;
+        fb[y * 240 + X] = v; continue;
+      }
+      uint32_t h = hsh(wx, y, 9);
+      if (dep == 0) v = d < -1 ? IP + 4 : (d <= 1 ? IS + 4 : IS + 3);
+      else if (dep < 3) v = d < 0 ? IS + 3 : IS + 2;
+      else if (dep < 12) v = h % 6 ? IS + 2 : IS + 3;
+      else if (dep < 24) v = h % 5 ? IS + 1 : IS + 2;
+      else v = h % 4 ? IS : IS + 1;
+      if (dep > 3 && (y + wx / 9) % 11 == 0 && h % 3 && v > IS) v--;      // strates
+      fb[y * 240 + X] = v;
     }
-    canvas.drawFastVLine(X, g, 2, top);
-    canvas.drawFastVLine(X, g + 2, 4, rgb(148, 148, 160));
-    canvas.drawFastVLine(X, g + 6, 14, rgb(112, 112, 126));
-    canvas.drawFastVLine(X, g + 20, 18, rgb(84, 84, 98));
-    if (g + 38 < SCR_H) canvas.drawFastVLine(X, g + 38, SCR_H - g - 38, rgb(58, 58, 72));
-    uint32_t h = hash(wx * 31 + 7);
-    if (h % 17 == 0) { int cy = g + 5 + (h >> 8) % 28; if (cy < SCR_H) { canvas.drawPixel(X, cy, rgb(60, 60, 74)); canvas.drawPixel(X + 1, cy, rgb(60, 60, 74)); canvas.drawPixel(X, cy - 1, rgb(150, 150, 166)); } }
   }
-  for (int p = 0; p < 3; p++) {                                              // balises + multiplicateur
-    for (int k = -1; k <= 1; k++) {
-      int wc = padC[p] + k * 2 * WW; (void)wc;
+  for (int i = 0; i < 8; i++) {                                            // crateres
+    int sx_ = wrap(crX[i] - x0) , r = crR[i]; if (sx_ > 240 + r) sx_ -= WW;
+    if (sx_ < -r - 2 || sx_ > 240 + r) continue;
+    for (int x = -r; x <= r; x++) {
+      int X = sx_ + x + ox, g = H[wrap(crX[i] + x)];
+      float q = (float)x / (r + 0.5f); int depth = (int)(crD[i] * (1 - q * q) + 0.5f);
+      for (int y = 1; y <= depth; y++) { uint8_t v = x > -r / 3 ? IS : IS + 1; if (((X + y) & 1) && x > 0) v = y > depth / 2 ? CBK : IS; pset(X, g + y, v); }
+      pset(X, g, x < 0 ? IS + 4 : IS + 1);
+      if (depth >= 1) pset(X, g + depth + 1, x > r / 3 ? IS + 3 : IS + 2);
     }
-    int dx = wrap((int)camx - padC[p] + WW / 2) - WW / 2;                    // decalage ecran du centre de la zone
-    int sx_ = SCR_W / 2 - dx;
+    pset(sx_ - r - 1 + ox, H[wrap(crX[i] - r - 1)] - 1, IS + 4); pset(sx_ + r + 1 + ox, H[wrap(crX[i] + r + 1)] - 1, IS + 3);
+  }
+  for (int i = 0; i < 14; i++) {                                           // rochers
+    int sx_ = wrap(rkX[i] - x0); if (sx_ >= 240 + 8) continue;
+    int rk = 2 + rkS[i]; blit(S_ROCK2 + rkS[i], sx_ - rk + ox, H[rkX[i]] - rk);
+  }
+  for (int p = 0; p < 3; p++) {                                            // pylones, feux, plaque du multiplicateur
+    int dx = wrap((int)camx - padC[p] + WW / 2) - WW / 2, sx_ = SCR_W / 2 - dx + ox;
     if (sx_ < -40 || sx_ > SCR_W + 40) continue;
     int g = H[padC[p]];
     for (int e = -1; e <= 1; e += 2) {
-      int bx = sx_ + e * (padW[p] / 2) + ox; canvas.drawFastVLine(bx, g - 5, 5, rgb(180, 180, 190));
-      canvas.fillRect(bx - 1, g - 7, 3, 2, ((animT / 12 + (e > 0)) & 1) ? rgb(255, 60, 50) : rgb(255, 220, 200));
+      int bx = sx_ + e * (padW[p] / 2);
+      for (int y = g - 7; y < g; y++) { pset(bx, y, IS + 3); pset(bx + e, y, IS + 1); }
+      bool on = ((animT / 12) + (e > 0)) & 1;
+      for (int k = -1; k <= 1; k++) pset(bx + k, g - 8, on ? IT + 4 : IT + 1);
+      pset(bx, g - 9, on ? CWH : IT + 2);
     }
-    char b[8]; snprintf(b, sizeof b, "x%d", padM[p]);
-    txtO(b, sx_ + ox, g - 20, &fonts::Font2, p == 2 ? rgb(255, 120, 90) : (p == 1 ? rgb(255, 220, 90) : rgb(150, 240, 150)), rgb(10, 10, 20), textdatum_t::top_center);
+    int px0 = sx_ - 9, py0 = g - 22;
+    for (int y = 0; y < 11; y++) for (int x = 0; x < 19; x++) pset(px0 + x, py0 + y, (x == 0 || x == 18 || y == 0 || y == 10) ? CBK : IS);
+    char b[4]; snprintf(b, sizeof b, "X%d", padM[p]);
+    txt5(b, px0 + 4, py0 + 3, padM[p] == 1 ? IG + 4 : padM[p] == 2 ? CGD : IT + 4);
+    for (int y = py0 + 11; y < g - 8; y++) pset(sx_, y, IS + 1);
   }
 }
 
-static void rotPt(float cx, float cy, float a, float px, float py, int &ox_, int &oy_) {
-  float c = cosf(a), s = sinf(a); ox_ = (int)floorf(cx + px * c - py * s + 0.5f); oy_ = (int)floorf(cy + px * s + py * c + 0.5f);
-}
-static void tri(float cx, float cy, float a, float x1, float y1, float x2, float y2, float x3, float y3, uint16_t col) {
-  int ax_, ay_, bx, by, cx_, cy_; rotPt(cx, cy, a, x1, y1, ax_, ay_); rotPt(cx, cy, a, x2, y2, bx, by); rotPt(cx, cy, a, x3, y3, cx_, cy_);
-  canvas.fillTriangle(ax_, ay_, bx, by, cx_, cy_, col);
-}
-static void seg(float cx, float cy, float a, float x1, float y1, float x2, float y2, uint16_t col) {
-  int ax_, ay_, bx, by; rotPt(cx, cy, a, x1, y1, ax_, ay_); rotPt(cx, cy, a, x2, y2, bx, by); canvas.drawLine(ax_, ay_, bx, by, col);
-}
-
+// module : rotation au plus proche voisin autour du centre (11,11) ; la flamme part de la tuyere (0,+7)
 static void drawShip(float sx_, float sy_, float a, bool flame, int ft) {
-  uint16_t LEG = rgb(210, 210, 224), LEGD = rgb(120, 120, 138);
-  if (flame) {                                                               // flamme
-    float L1 = 6 + (ft % 3) * 2 + (float)rnd(0, 3), L2 = L1 * 0.6f;
-    tri(sx_, sy_, a, -2.8f, 8, 2.8f, 8, 0, 8 + L1, rgb(255, 120, 30));
-    tri(sx_, sy_, a, -1.6f, 8, 1.6f, 8, 0, 8 + L2, rgb(255, 220, 90));
-    tri(sx_, sy_, a, -0.8f, 8, 0.8f, 8, 0, 8 + L2 * 0.6f, rgb(255, 255, 230));
+  float c = cosf(a), s = sinf(a);
+  bool skinned = skin::c(0, 1) != 1;
+  uint16_t sk0 = skin::c(0, 0), sk1 = skin::c(1, 0), sk2 = skin::c(2, 0);
+  int fk = (ft / 2) % 3, cx = (int)lroundf(sx_), cy = (int)lroundf(sy_);
+  for (int oy = -18; oy <= 26; oy++) for (int ox_ = -18; ox_ <= 18; ox_++) {
+    float lx = ox_ * c + oy * s, ly = -ox_ * s + oy * c;
+    int ix_ = (int)lroundf(lx) + 11, iy = (int)lroundf(ly) + 11;
+    uint8_t v = 255;
+    if ((unsigned)ix_ < (unsigned)SW_ && (unsigned)iy < (unsigned)SH_) v = shipPx[iy * SW_ + ix_];
+    if (v == 255 && flame) { int fx_ = (int)lroundf(lx) + 4, fy_ = (int)lroundf(ly) - 7; if ((unsigned)fx_ < (unsigned)FW && (unsigned)fy_ < (unsigned)FH) v = flamePx[fk][fy_ * FW + fx_]; }
+    if (v == 255) continue;
+    uint16_t col = PAL[v];
+    if (skinned && iy >= 9 && iy <= 15 && (v == CGD || (v >= IW && v < IW + 5) || v == IP + 4)) col = v == IW || v == IW + 1 ? sk1 : (v == IP + 4 || v == IW + 4) ? sk2 : sk0;   // feuille doree aux couleurs du skin
+    canvas.drawPixel(cx + ox_, cy + oy, col);
   }
-  seg(sx_, sy_, a, -3, 3, -8, 9, LEG); seg(sx_, sy_, a, -4, 3, -9, 9, LEGD);       // jambes
-  seg(sx_, sy_, a, 3, 3, 8, 9, LEG); seg(sx_, sy_, a, 4, 3, 9, 9, LEGD);
-  seg(sx_, sy_, a, -11, 9, -6, 9, LEG); seg(sx_, sy_, a, 6, 9, 11, 9, LEG);        // pieds
-  seg(sx_, sy_, a, -6, 5, -3, 9, LEGD); seg(sx_, sy_, a, 6, 5, 3, 9, LEGD);
-  tri(sx_, sy_, a, -2, 6, 2, 6, 3, 10, rgb(90, 90, 104)); tri(sx_, sy_, a, -2, 6, 2, 6, -3, 10, rgb(90, 90, 104));   // tuyere
-  tri(sx_, sy_, a, -6, 2, 6, 2, 5, 7, skin::c(0, rgb(180, 140, 50))); tri(sx_, sy_, a, -6, 2, 5, 7, -5, 7, skin::c(1, rgb(160, 122, 40)));    // etage de descente
-  int cx_, cy_; rotPt(sx_, sy_, a, 0, -2, cx_, cy_);
-  canvas.fillCircle(cx_, cy_, 6, skin::c(1, rgb(150, 150, 164)));                        // cabine
-  canvas.fillCircle(cx_, cy_, 5, skin::c(2, rgb(214, 214, 226)));
-  int wx, wy; rotPt(sx_, sy_, a, 1.5f, -3, wx, wy);
-  canvas.fillCircle(wx, wy, 2, rgb(30, 70, 150)); canvas.drawPixel(wx - 1, wy - 1, rgb(190, 230, 255));
-  int ax_, ay_; rotPt(sx_, sy_, a, 0, -8.5f, ax_, ay_); int bx, by; rotPt(sx_, sy_, a, 0, -6, bx, by); canvas.drawLine(ax_, ay_, bx, by, LEG); canvas.drawPixel(ax_, ay_, rgb(255, 80, 80));
 }
 
+static void panel(int x0, int y0, int w, int h) {
+  for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+    uint8_t v = (x == 0 || x == w - 1 || y == 0 || y == h - 1) ? CBK : (((x + y) & 1) ? IS : IB);
+    if (y == 1 && x > 0 && x < w - 1) v = IS + 1;
+    pset(x0 + x, y0 + y, v);
+  }
+  pset(x0 + 2, y0 + 2, IS + 3); pset(x0 + w - 3, y0 + 2, IS + 3); pset(x0 + 2, y0 + h - 3, IS + 3); pset(x0 + w - 3, y0 + h - 3, IS + 3);
+}
+static uint8_t okCol(float v, float mx) { return v > mx ? IT + 4 : (v > mx * 0.8f ? CGD : IG + 4); }
 static void drawHUD() {
   char b[24];
-  canvas.fillRect(0, 0, 84, 33, rgb(8, 8, 22)); canvas.drawRect(0, 0, 84, 33, rgb(60, 66, 110));
-  txt("FUEL", 3, 3, &fonts::Font0, rgb(150, 160, 220));
-  int w = (int)(fuel / fuel0 * 44); if (w < 0) w = 0; if (w > 44) w = 44;
-  uint16_t fc = fuel / fuel0 > 0.5f ? rgb(90, 220, 110) : (fuel / fuel0 > 0.22f ? rgb(250, 200, 50) : (((animT / 8) & 1) ? rgb(240, 60, 50) : rgb(120, 30, 30)));
-  canvas.drawRect(32, 2, 48, 9, rgb(150, 160, 220)); canvas.fillRect(34, 4, w, 5, fc);
-  snprintf(b, sizeof b, "%lu", (unsigned long)score); txt(L("SCORE", "SCORE"), 3, 14, &fonts::Font0, rgb(150, 160, 220)); txt(b, 80, 14, &fonts::Font0, TFT_WHITE, textdatum_t::top_right);
-  snprintf(b, sizeof b, "LV %d", level); txt(b, 3, 24, &fonts::Font0, rgb(255, 224, 120));
-  for (int i = 0; i < lives; i++) { int lx = 60 + i * 7; canvas.fillTriangle(lx, 24, lx - 3, 31, lx + 3, 31, rgb(214, 214, 226)); }
-  // instruments
-  canvas.fillRect(SCR_W - 62, 0, 62, 33, rgb(8, 8, 22)); canvas.drawRect(SCR_W - 62, 0, 62, 33, rgb(60, 66, 110));
+  panel(0, 0, 90, 32);
+  txt5("FUEL", 5, 5, IS + 4);
+  float fr = fuel / fuel0; int w = (int)(fr * 54); if (w < 0) w = 0; if (w > 54) w = 54;
+  uint8_t fc = fr > 0.5f ? IG + 4 : (fr > 0.22f ? CGD : (((animT / 8) & 1) ? IT + 4 : IT + 1));
+  for (int x = 0; x < 58; x++) for (int y = 0; y < 5; y++) {
+    bool f = x == 0 || x == 57 || y == 0 || y == 4;
+    uint8_t c = f ? IS + 1 : (x - 1 < w ? (y == 1 ? (fr > 0.5f ? CWH : IP + 4) : fc) : CBK);
+    pset(27 + x, 5 + y, c);
+  }
+  txt5("SCORE", 5, 14, IS + 4); snprintf(b, sizeof b, "%lu", (unsigned long)score); txt5(b, 85 - (int)strlen(b) * 4, 14, CWH);
+  snprintf(b, sizeof b, "LV %d", level); txt5(b, 5, 23, CGD);
+  for (int i = 0; i < lives && i < 5; i++) blit(S_MINI, 50 + i * 8, 22);
+  panel(SCR_W - 64, 0, 64, 32);
   int alt = (int)(gh(x) - y - 9); if (alt < 0) alt = 0;
-  snprintf(b, sizeof b, "ALT %d", alt); txt(b, SCR_W - 4, 3, &fonts::Font0, rgb(150, 160, 220), textdatum_t::top_right);
-  float sv = vy * 10, sh = vx * 10;
-  uint16_t cv = vy > vyMax ? rgb(240, 70, 60) : (vy > vyMax * 0.8f ? rgb(250, 200, 50) : rgb(90, 220, 110));
-  uint16_t ch = fabsf(vx) > vxMax ? rgb(240, 70, 60) : (fabsf(vx) > vxMax * 0.8f ? rgb(250, 200, 50) : rgb(90, 220, 110));
-  uint16_t ca = fabsf(ang) > angMax ? rgb(240, 70, 60) : (fabsf(ang) > angMax * 0.8f ? rgb(250, 200, 50) : rgb(90, 220, 110));
-  snprintf(b, sizeof b, "V %d", (int)floorf(sv + 0.5f)); txt(b, SCR_W - 4, 13, &fonts::Font0, cv, textdatum_t::top_right);
-  int ay_ = vy >= 0 ? 15 : 19; canvas.fillTriangle(SCR_W - 58, ay_, SCR_W - 52, ay_, SCR_W - 55, vy >= 0 ? 20 : 14, cv);
-  snprintf(b, sizeof b, "H %d", (int)floorf(sh + 0.5f)); txt(b, SCR_W - 4, 23, &fonts::Font0, ch, textdatum_t::top_right);
-  canvas.fillTriangle(SCR_W - 58, 27, SCR_W - 58, 33 - 0, vx >= 0 ? SCR_W - 52 : SCR_W - 64, 30, ch);
-  canvas.fillRect(SCR_W - 62, 31, 62, 2, ca);
+  txt5("ALT", SCR_W - 59, 5, IS + 4); snprintf(b, sizeof b, "%d", alt); txt5(b, SCR_W - 6 - (int)strlen(b) * 4, 5, CWH);
+  txt5("V", SCR_W - 59, 14, IS + 4); snprintf(b, sizeof b, "%d", (int)floorf(vy * 10 + 0.5f)); txt5(b, SCR_W - 6 - (int)strlen(b) * 4, 14, okCol(vy, vyMax));
+  int ay_ = vy >= 0 ? 15 : 18; uint8_t cv = okCol(vy, vyMax);              // fleche montee / descente
+  for (int k = 0; k < 3; k++) for (int i = -k; i <= k; i++) pset(SCR_W - 52 + i, vy >= 0 ? ay_ + k : ay_ + 2 - k, cv);
+  txt5("H", SCR_W - 59, 23, IS + 4); snprintf(b, sizeof b, "%d", (int)floorf(vx * 10 + 0.5f)); txt5(b, SCR_W - 6 - (int)strlen(b) * 4, 23, okCol(fabsf(vx), vxMax));
+  uint8_t ca = okCol(fabsf(ang), angMax);                                  // jauge d'angle sous le panneau
+  for (int x = SCR_W - 62; x < SCR_W - 2; x++) pset(x, 29, ca);
 }
 
 static void render() {
   int ox = shake > 0 ? ((shake & 1) ? 2 : -2) : 0;
-  drawSky(ox);
-  drawTerrain(ox);
+  if (!fb) { canvas.fillScreen(0); }
+  else { drawSky(ox); drawTerrain(ox); if (state != TITLE) drawHUD(); convert(); }
   float sx_ = SCR_W / 2 + (x - camx) + ox, sy_ = y;
   if (state != CRASH && state != OVER && state != TITLE) drawShip(sx_, sy_, ang, thrusting && state == FLY, flameT);
   if (state == TITLE) { sx_ = 120 + sinf(animT * 0.03f) * 20; sy_ = 52 + sinf(animT * 0.05f) * 4; drawShip(sx_, sy_, sinf(animT * 0.03f + 1.5f) * 0.18f, true, animT); }
   for (auto &p : parts) if (p.life > 0) {
     int px = (int)(SCR_W / 2 + (p.x - camx)) + ox, py = (int)p.y;
     if (p.kind == 1) { canvas.drawLine(px, py, px + (int)(p.vx * 3), py + (int)(p.vy * 3), p.c); }
-    else { uint16_t c = p.life * 3 < p.max ? mixc(p.c, rgb(40, 40, 60), 140) : p.c; canvas.fillRect(px, py, p.life > p.max / 2 ? 2 : 1, p.life > p.max / 2 ? 2 : 1, c); }
+    else { uint16_t c = p.life * 3 < p.max ? mixc(p.c, PAL[IS], 140) : p.c; canvas.fillRect(px, py, p.life > p.max / 2 ? 2 : 1, p.life > p.max / 2 ? 2 : 1, c); }
   }
-  if (state == CRASH && stateT < 12) canvas.fillCircle((int)(SCR_W / 2 + (x - camx)) + ox, (int)y, 6 + stateT * 3, stateT < 4 ? rgb(255, 255, 230) : mixc(rgb(255, 190, 60), rgb(120, 30, 10), stateT * 20));
+  if (state == CRASH && stateT < 12) canvas.fillCircle((int)(SCR_W / 2 + (x - camx)) + ox, (int)y, 6 + stateT * 3, stateT < 4 ? PAL[CWH] : mixc(PAL[CGD], PAL[IT + 1], stateT * 20));
   if (state == TITLE) {
-    canvas.fillRect(0, 0, SCR_W, 34, rgb(2, 2, 14));
-    txt("LUNAR", SCR_W / 2 + 2, 1, &fonts::Font4, rgb(60, 60, 110), textdatum_t::top_center, 1.2f); txt("LUNAR", SCR_W / 2, -1, &fonts::Font4, rgb(240, 240, 255), textdatum_t::top_center, 1.2f);
-    txt("LANDER", SCR_W / 2, 70, &fonts::Font4, rgb(255, 210, 80), textdatum_t::top_center, 1.2f);
-    if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 108, &fonts::Font2, TFT_WHITE, rgb(10, 10, 30), textdatum_t::top_center);
-    if (best > 0) { char b[24]; snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 36, &fonts::Font2, rgb(255, 224, 120), textdatum_t::top_center); }
+    txt("LUNAR", SCR_W / 2 + 2, 3, &fonts::Font4, PAL[IB + 1], textdatum_t::top_center, 1.2f); txt("LUNAR", SCR_W / 2, 1, &fonts::Font4, PAL[CWH], textdatum_t::top_center, 1.2f);
+    txt("LANDER", SCR_W / 2 + 2, 74, &fonts::Font4, PAL[IW], textdatum_t::top_center, 1.2f); txt("LANDER", SCR_W / 2, 72, &fonts::Font4, PAL[CGD], textdatum_t::top_center, 1.2f);
+    if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 110, &fonts::Font2, TFT_WHITE, PAL[CBK], textdatum_t::top_center);
+    if (best > 0) { char b[24]; snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 36, &fonts::Font2, PAL[CGD], textdatum_t::top_center); }
     return;
   }
-  drawHUD();
-  if (y < 4) { canvas.fillTriangle((int)sx_ - 5, 40, (int)sx_ + 5, 40, (int)sx_, 34, rgb(255, 224, 120)); }
+  if (y < 4) { canvas.fillTriangle((int)sx_ - 5, 40, (int)sx_ + 5, 40, (int)sx_, 34, PAL[CGD]); }
   char b[32];
-  if (state == READY && (stateT / 6) % 4 != 3) { snprintf(b, sizeof b, L("LEVEL %d", "NIVEAU %d"), level); txtO(b, SCR_W / 2, 52, &fonts::Font4, TFT_WHITE, rgb(10, 10, 40), textdatum_t::top_center); }
+  if (state == READY && (stateT / 6) % 4 != 3) { snprintf(b, sizeof b, L("LEVEL %d", "NIVEAU %d"), level); txtO(b, SCR_W / 2, 52, &fonts::Font4, TFT_WHITE, PAL[CBK], textdatum_t::top_center); }
   if (state == LANDED) { snprintf(b, sizeof b, "+%d  (x%d)", gain, padM[lastPad]); ui::notice(L("LANDED!", "POSE !"), b, nullptr, P_S); }
   if (state == CRASH && stateT > 20) ui::notice("CRASH", crashWhy, nullptr, P_R);
   if (state == PAUSED) ui::pause();

@@ -3,6 +3,7 @@
 //  TOP button (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "fish_art.h"
 
 namespace fish {
 
@@ -40,7 +41,6 @@ static int dirP = 1, lives = 3, level = 1, invul = 0, endT = 0, animT = 0, spawn
 static int mouthT = 0, combo = 0, comboT = 0, shakeT = 0, flashT = 0, ventT = 0;
 static uint32_t score = 0, best = 0;
 
-static uint16_t waterCol(int y) { return mixc(rgb(70, 188, 228), rgb(5, 28, 82), y * 256 / SCR_H); }
 static void pop(float x, float y, const char* s, uint16_t col) { for (auto &p : pops) if (p.t <= 0) { p.x = x; p.y = y; p.t = 40; p.col = col; strncpy(p.s, s, 9); p.s[9] = 0; return; } }
 static void emit(float x, float y, int n, uint8_t kind, uint16_t col) {
   for (int i = 0; i < n; i++) for (auto &p : parts) if (p.t <= 0) {
@@ -61,7 +61,9 @@ static void reset() {
   for (auto &b : bubs) b = {(float)rnd(0, SCR_W), (float)rnd(0, SCR_H), (float)rnd(1, 3), 0.3f + rnd(0, 10) * 0.08f};
   for (auto &b : bg) b = {(float)rnd(0, SCR_W), (float)rnd(TOP + 8, FLOOR - 24), (rnd(0, 1) ? 1 : -1) * (0.15f + rnd(0, 10) * 0.02f), (float)rnd(3, 5)};
 }
+static void initArt();
 void begin() {
+  initArt();
   pr.begin(dns("fish"), false); best = pr.getInt("best", 0);
   tilt::load();
   reset(); state = TITLE; last = 0; acc = 0;
@@ -181,186 +183,299 @@ static void step() {
 }
 
 // --------------------------------------------------------------------------- dessin des poissons
-static void drawFish(float x, float y, float s, float faceV, uint8_t kind, bool danger, float ph, int mouth) {
-  Sp spc = SP[kind]; if (kind == 8 && g_skin) { spc.back = skin::c(1, 0); spc.mid = skin::c(0, 0); spc.belly = skin::c(2, 0); spc.fin = skin::c(0, 0); spc.acc = skin::c(3, 0); }
-  const Sp &sp = spc;
+// ----------------------------------------------------------------------------- dessin (remaster 16 bits, art : tools/art/fishart.py)
+// Eau, recif, sable, decor et bandeau : indices de palette dans idxBuffer(). Poissons dessines colonne par colonne
+// (meme silhouette que fish_sprite() de fishart.py : tete ronde, pedoncule, queue, dorsale a rayons, ouie, oeil).
+using namespace fsart;
+enum { IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35, IK = 40 };
+static const uint8_t CWH = 45, CBK = 46, CGD = 47;
+static uint8_t* fb = nullptr; static bool swap16 = true;
+static inline uint16_t sw(uint16_t c) { return swap16 ? (uint16_t)((c >> 8) | (c << 8)) : c; }
+static inline uint32_t hsh(int x, int y, int sd) { return (((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u) ^ ((uint32_t)sd * 83492791u)) & 0xffff; }
+static inline void pset(int x, int y, uint8_t c) { if ((unsigned)x < 240 && (unsigned)y < 135) fb[y * 240 + x] = c; }
+template <typename Fn> static void forPix(uint8_t id, Fn fn) {
+  const Spr& s = SPR[id]; const int w = s.w, h = s.h; const uint8_t* d = BLOB + s.off;
+  if (s.fmt == 0) {
+    const uint8_t* lut = d; const uint8_t* px = d + s.nlut; int n = 0;
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++, n++) { uint8_t b = px[n >> 1]; uint8_t v = (n & 1) ? (b & 15) : (b >> 4); if (v) fn(i, j, lut[v - 1]); }
+  } else {
+    int n = 0, tot = w * h; const uint8_t* p = d;
+    while (n < tot) { int run = p[0]; uint8_t c = p[1]; p += 2; if (c != 255) for (int k = 0; k < run; k++) { int m = n + k, j = m / w; fn(m - j * w, j, c); } n += run; }
+  }
+}
+static void blit(uint8_t id, int x, int y) { forPix(id, [&](int i, int j, uint8_t c) { pset(x + i, y + j, c); }); }
+static void convert() {
+  uint16_t* out = (uint16_t*)canvas.getBuffer(); uint16_t lut[48];
+  for (int i = 0; i < 48; i++) lut[i] = sw(PAL[i]);
+  for (int i = 0; i < 240 * 135; i++) out[i] = lut[fb[i]];
+}
+static inline uint8_t darker(uint8_t c) { if (c == CWH) return IS + 4; if (c == CGD) return IW + 2; if (c >= 45) return c; return (c / 5) * 5 + (c % 5 ? c % 5 - 1 : 0); }
+static inline uint8_t rampO(uint8_t c) { if (c == CGD) return IW; if (c >= 45) return IS + 1; return (c / 5) * 5; }
+
+// ---- especes (ordre de SP[]) : profondeur = SP.ratio / 125 (collisions inchangees)
+struct FK { uint8_t tail; float d0, d1, dh; uint8_t back, side, belly, fin, pat; };
+enum { T_FORK, T_ROUND, T_TRUNC };
+enum { P_NONE, P_CLOWN, P_TANG, P_BUTTER, P_ANGEL, P_DOTS, P_BARRA, P_LINE };
+static const FK FKS[9] = {
+  {T_FORK,  0.40f, 0.62f, 0.25f, IG + 1, IG + 3, IP + 4, IG + 2, P_LINE},     // vairon
+  {T_FORK,  0.30f, 0.82f, 0.22f, IB + 1, IB + 2, IB + 3, CGD,    P_TANG},     // chirurgien
+  {T_TRUNC, 0.20f, 0.80f, 0.30f, CGD,    IP + 4, CWH,    CGD,    P_BUTTER},   // papillon
+  {T_TRUNC, 0.18f, 0.85f, 0.55f, IB + 1, IW + 4, IP + 4, IB + 2, P_ANGEL},    // ange
+  {T_FORK,  0.35f, 0.70f, 0.25f, IB + 1, IB + 3, CWH,    IB + 2, P_LINE},     // turquoise
+  {T_ROUND, 0.30f, 0.80f, 0.25f, IT + 1, IK + 3, IK + 4, IT + 2, P_DOTS},     // rose
+  {T_FORK,  0.30f, 0.48f, 0.30f, IS + 1, IS + 3, CWH,    IS + 2, P_BARRA},    // barracuda
+  {T_ROUND, 0.25f, 0.80f, 0.22f, IT + 1, IT + 2, IK + 3, IT + 1, P_DOTS},     // merou
+  {T_ROUND, 0.35f, 0.80f, 0.30f, IT + 2, IT + 4, IP + 4, IT + 3, P_CLOWN},    // clown (joueur)
+};
+
+// plot : fb (indices) ou canvas (apparence du joueur)
+struct Plot { bool rgb; const uint16_t* remap; inline void operator()(int x, int y, uint8_t c) const {
+  if (!rgb) { pset(x, y, c); return; }
+  uint16_t col = PAL[c];
+  if (remap && c >= IT && c < IT + 5) col = remap[c - IT];
+  canvas.drawPixel(x, y, col); } };
+
+static void drawFishP(float fxw, float fyw, float s, float faceV, uint8_t kind, bool danger, float ph, int mouth, const Plot& P) {
+  const FK& k = FKS[kind];
   int dir = faceV >= 0 ? 1 : -1; float sq = fabsf(faceV); if (sq < 0.3f) sq = 0.3f;
-  int a = (int)(s * sq + 0.5f); if (a < 2) a = 2;
-  int b = (int)(s * sp.ratio * 0.01f + 0.5f); if (b < 2) b = 2;
-  int xi = (int)x, yi = (int)y;
-  float wag = sinf(ph * 2.2f);
-  uint16_t fin = danger ? mixc(sp.fin, rgb(120, 20, 30), 80) : sp.fin, finL = mixc(fin, 0xFFFF, 90), finD = mixc(fin, 0, 90);
-  // ---- queue
-  int xt = xi - dir * (a - 1), tl = a * 55 / 100 + 2, spr = b * 95 / 100 + 1, ty = (int)(wag * b * 0.5f);
-  canvas.fillTriangle(xt, yi - b / 3, xt - dir * tl, yi - spr + ty, xt - dir * tl * 65 / 100, yi + ty * 7 / 10, fin);
-  canvas.fillTriangle(xt, yi + b / 3, xt - dir * tl, yi + spr + ty, xt - dir * tl * 65 / 100, yi + ty * 7 / 10, fin);
-  canvas.fillTriangle(xt, yi - b / 3, xt, yi + b / 3, xt - dir * tl * 65 / 100, yi + ty * 7 / 10, fin);
-  if (a >= 6) {
-    canvas.drawLine(xt, yi - b / 3, xt - dir * tl, yi - spr + ty, finL); canvas.drawLine(xt, yi + b / 3, xt - dir * tl, yi + spr + ty, finL);
-    canvas.drawLine(xt, yi, xt - dir * tl * 65 / 100, yi + ty * 7 / 10, finD);
+  int Lf = (int)(s * 2.5f + 0.5f); if (Lf < 9) Lf = 9;
+  int L = (int)(Lf * sq + 0.5f); if (L < 6) L = 6;
+  int tailL = (int)(L * (k.tail == T_FORK ? 0.24f : 0.20f)); if (tailL < 3) tailL = 3;
+  int bodyL = L - tailL;
+  float half = s * SP[kind].ratio * 0.01f; if (half < 2.5f) half = 2.5f;
+  int cy = (int)lroundf(fyw);
+  int X0 = (int)lroundf(fxw - dir * (tailL + bodyL * 0.5f));             // x local 0 = bout de la queue
+  auto SX = [&](int lx) { return X0 + dir * lx; };
+  int finUp = (int)(half * 2 * k.dh) + 1;
+  static int8_t bt[130], bb[130];                                          // haut / bas du corps par colonne (relatif a cy)
+  for (int x = 0; x <= bodyL && x < 128; x++) {
+    float u = (float)x / bodyL, p;
+    if (u < 0.72f) p = 0.26f + 0.74f * powf(sinf(1.5708f * u / 0.72f), 0.75f);
+    else { float q = (u - 0.72f) / 0.28f; p = sqrtf(fmaxf(0.f, 1 - powf(q, 2.2f))); }
+    float top = -p * half - (u > 0.5f ? 0.06f * half : 0), bot = p * half * 1.05f;
+    bt[x] = (int8_t)floorf(top + 0.5f); bb[x] = (int8_t)floorf(bot + 0.5f);
   }
-  // ---- nageoire dorsale + ventrale
-  int dsw = (int)(wag * 1.5f), dh = b * 7 / 10 + 1;
-  int dx1 = xi - dir * a / 3, dx2 = xi + dir * a / 4, dyb = yi - b + 1 + (kind == 6 ? 1 : 0);
-  canvas.fillTriangle(dx1, dyb, dx2, dyb, dx1 + dir * a / 10 - dir * 2 + dsw, dyb - dh, fin);
-  if (a >= 8) canvas.drawLine(dx1, dyb, dx1 + dir * a / 10 - dir * 2 + dsw, dyb - dh, finL);
-  canvas.fillTriangle(xi - dir * a / 6, yi + b - 1, xi + dir * a / 8, yi + b - 1, xi - dir * a / 3, yi + b + b / 2 + 1 - dsw / 2, finD);
-  // ---- corps (colonnes degradees)
-  uint16_t cBack = sp.back, cUp = mixc(sp.back, sp.mid, 128), cMid = sp.mid, cLow = mixc(sp.mid, sp.belly, 128), cBel = sp.belly;
-  uint16_t edge = danger ? mixc(sp.back, rgb(235, 40, 40), 170) : mixc(sp.back, 0, 110);
-  for (int ox = -a; ox <= a; ox++) {
-    float p = (float)ox * dir / a;                                       // -1 queue ... +1 tete
-    float k = 1.0f - p * p; if (k <= 0) continue;
-    int hh = (int)(b * sqrtf(k) * (0.8f + 0.2f * p) + 0.5f); if (hh < 1) hh = 1;
-    int len = hh * 2 + 1, y0 = yi - hh, x = xi + ox;
-    uint16_t c0 = cBack, c1 = cUp, c2 = cMid, c3 = cLow, c4 = cBel;
-    if (sp.pat == 1 && ((p > 0.14f && p < 0.32f) || (p > -0.5f && p < -0.34f) || (p > 0.58f && p < 0.7f))) { c0 = c1 = c2 = sp.acc; c3 = mixc(sp.acc, 0xFFFF, 40); c4 = mixc(sp.acc, 0xFFFF, 60); }
-    if (sp.pat == 5) {
-      bool band = (p > 0.3f && p < 0.52f) || (p > -0.56f && p < -0.34f);
-      bool edg = fabsf(p - 0.3f) < 0.07f || fabsf(p - 0.52f) < 0.07f || fabsf(p + 0.56f) < 0.07f || fabsf(p + 0.34f) < 0.07f;
-      if (edg) { c0 = c1 = c2 = c3 = c4 = rgb(40, 24, 20); } else if (band) { c0 = rgb(226, 226, 226); c1 = c2 = rgb(250, 250, 250); c3 = c4 = rgb(255, 240, 220); }
+  float ped = 0.26f * half, TH = half * (k.tail == T_FORK ? 0.95f : 0.8f), wag = sinf(ph * 2.2f) * fmaxf(1.f, half * 0.25f);
+  uint8_t OUT = danger ? (uint8_t)(IT + 1) : rampO(k.back);
+  uint8_t fin = k.fin, finD = darker(k.fin);
+  // ---- 1. contour (spans elargis d'1 px)
+  auto outlineSpan = [&](int lx, int a, int b) { for (int d = -1; d <= 1; d++) { int X = SX(lx + d); for (int y = a - 1; y <= b + 1; y++) P(X, cy + y, OUT); } };
+  for (int dx = 1; dx <= tailL; dx++) {
+    float q = (float)dx / tailL; int lx = tailL - dx;
+    float outer = ped + (TH - ped) * fminf(1.f, q * 1.15f);
+    if (k.tail == T_ROUND && q > 0.75f) outer *= sqrtf(fmaxf(0.f, 1 - powf((q - 0.75f) / 0.3f, 2))) * 0.5f + 0.5f;
+    int off = (int)lroundf(wag * q);
+    outlineSpan(lx, (int)floorf(-outer + off + 0.5f), (int)floorf(outer + off + 0.5f));
+  }
+  int xs0 = (int)(bodyL * k.d0), xs1 = (int)(bodyL * k.d1);
+  for (int x = 0; x <= bodyL; x++) {
+    int a = bt[x], b = bb[x];
+    if (x >= xs0 && x <= xs1) { float v = (float)(x - xs0) / fmaxf(1, xs1 - xs0); float h = finUp * powf(sinf(3.14159f * fminf(1.f, v * 1.25f)), 0.7f) * (1.15f - 0.35f * v); a -= (int)h; }
+    int a0 = (int)(bodyL * 0.18f), a1 = (int)(bodyL * 0.42f);
+    if (x >= a0 && x <= a1) { float v = (float)(x - a0) / fmaxf(1, a1 - a0); b += (int)fmaxf(1.f, finUp * 0.55f * sinf(3.14159f * v)); }
+    outlineSpan(tailL + x, a, b);
+  }
+  // ---- 2. queue (rayons)
+  for (int dx = 1; dx <= tailL; dx++) {
+    float q = (float)dx / tailL; int lx = tailL - dx;
+    float outer = ped + (TH - ped) * fminf(1.f, q * 1.15f);
+    if (k.tail == T_ROUND && q > 0.75f) outer *= sqrtf(fmaxf(0.f, 1 - powf((q - 0.75f) / 0.3f, 2))) * 0.5f + 0.5f;
+    float inner = k.tail == T_FORK ? outer * powf(q, 1.4f) * 0.8f : -1;
+    int off = (int)lroundf(wag * q);
+    for (int y = (int)floorf(-outer + off + 0.5f); y <= (int)floorf(outer + off + 0.5f); y++) {
+      if (fabsf((float)(y - off)) < inner) continue;
+      uint8_t c = (lx + y) & 1 ? fin : finD;
+      if (kind == 1) c = (lx & 1) ? CGD : IW + 4;
+      if (kind == 8) c = abs(y - off) < half * 0.5f ? IT + 3 : IT + 2;
+      if (danger && fabsf((float)(y - off)) >= outer - 0.5f) c = IT + 1;
+      P(SX(lx), cy + y, c);
     }
-    if (len < 7) { canvas.fillRect(x, y0, 1, len / 2 + 1, c1); canvas.fillRect(x, yi + len / 2 - (len > 3 ? 1 : 0), 1, len / 2 + 1 - (len > 3 ? 0 : 1), c3); if (len > 3) canvas.drawPixel(x, yi, c2); }
-    else {
-      int e1 = y0 + len * 22 / 100, e2 = y0 + len * 40 / 100, e3 = y0 + len * 62 / 100, e4 = y0 + len * 80 / 100, e5 = y0 + len;
-      canvas.fillRect(x, y0, 1, e1 - y0, c0); canvas.fillRect(x, e1, 1, e2 - e1, c1); canvas.fillRect(x, e2, 1, e3 - e2, c2);
-      canvas.fillRect(x, e3, 1, e4 - e3, c3); canvas.fillRect(x, e4, 1, e5 - e4, c4);
+  }
+  // ---- 3. nageoires dorsale + anale
+  for (int x = xs0; x <= xs1; x++) {
+    float v = (float)(x - xs0) / fmaxf(1, xs1 - xs0); int h = (int)(finUp * powf(sinf(3.14159f * fminf(1.f, v * 1.25f)), 0.7f) * (1.15f - 0.35f * v));
+    for (int y = bt[x] - h; y < bt[x]; y++) { uint8_t c = (x & 1) ? fin : finD; if (kind == 1) c = (x + y) & 1 ? IB + 2 : CBK; if (kind == 8) c = y % 3 ? IT + 3 : IT + 2; P(SX(tailL + x), cy + y, c); }
+  }
+  { int a0 = (int)(bodyL * 0.18f), a1 = (int)(bodyL * 0.42f);
+    for (int x = a0; x <= a1; x++) { float v = (float)(x - a0) / fmaxf(1, a1 - a0); int h = (int)fmaxf(1.f, finUp * 0.55f * sinf(3.14159f * v));
+      for (int y = bb[x] + 1; y <= bb[x] + h; y++) P(SX(tailL + x), cy + y, (x & 1) ? fin : finD); } }
+  // ---- 4. corps : dos sombre, flanc, ventre clair (transitions tramees), ecailles
+  for (int x = 0; x <= bodyL; x++) {
+    int a = bt[x], b = bb[x]; float u = (float)x / bodyL; int X = SX(tailL + x);
+    for (int y = a; y <= b; y++) {
+      float v = (float)(y - a) / fmaxf(1, b - a);
+      uint8_t c = v < 0.28f ? k.back : (v < 0.7f ? k.side : k.belly);
+      if (v >= 0.24f && v < 0.32f && ((x + y) & 1)) c = k.side;
+      if (v >= 0.66f && v < 0.74f && ((x + y) & 1)) c = k.belly;
+      if (L >= 18 && kind != 8 && v > 0.3f && v < 0.7f && u > 0.2f && u < 0.7f && ((x + 2 * ((y >> 1) & 1)) & 3) == 0 && !(y & 1)) c = darker(k.side);
+      switch (k.pat) {
+        case P_TANG: if (v > 0.25f && v < 0.55f && u > 0.25f && u < 0.75f && fabsf((u - 0.5f) * 3 - (v - 0.4f) * 2) < 0.35f) c = CBK; break;
+        case P_ANGEL: if ((x - (int)(v * 4)) % (L / 5 > 4 ? L / 5 : 4) < 2 && u < 0.85f) c = ((x + y) % 3) ? IB + 1 : IB + 2; break;
+        case P_DOTS: if (hsh(x, y, 3 + kind) % 6 == 0 && v > 0.15f && v < 0.8f) c = IK + 4; break;
+        case P_BARRA: if (v < 0.45f && (x / 3) % 3 == 0 && u > 0.15f && u < 0.8f) c = IS + 1; break;
+        default: break;
+      }
+      P(X, cy + y, c);
     }
-    canvas.drawPixel(x, y0, edge); canvas.drawPixel(x, y0 + len - 1, mixc(cBel, 0, 70));
   }
-  // ---- motifs
-  if (sp.pat == 2 && a >= 7) { int r = b / 4 > 1 ? b / 4 : 1; canvas.fillCircle(xi - dir * a / 3, yi - b / 4, r, sp.acc); canvas.fillCircle(xi + dir * a / 10, yi + b / 5, r, sp.acc); canvas.fillCircle(xi - dir * a * 6 / 10, yi, r > 1 ? r - 1 : 1, sp.acc); canvas.fillCircle(xi + dir * a / 3, yi - b / 2, r > 1 ? r - 1 : 1, sp.acc); }
-  if (sp.pat == 3) canvas.drawLine(xi - dir * a * 6 / 10, yi, xi + dir * a / 2, yi - b / 6, kind == 4 ? sp.acc : mixc(sp.mid, 0xFFFF, 90));
-  if (sp.pat == 4 && a >= 6) { for (int ox = -a * 6 / 10; ox <= a / 2; ox += 1) { float p = (float)ox * dir / a; int yy = yi - b / 5 + (int)(sinf(p * 3.2f) * b * 0.3f); canvas.drawPixel(xi + ox, yy, sp.acc); canvas.drawPixel(xi + ox, yy + 1, sp.acc); } }
-  if (a >= 14) for (int ox = -a / 2; ox < a / 2; ox += 3) canvas.drawPixel(xi + ox, yi - b / 6 + ((ox / 3) & 1) * 2, mixc(cMid, 0xFFFF, 60));       // ecailles
-  if (a >= 9) canvas.drawLine(xi + dir * a * 38 / 100, yi - b * 6 / 10, xi + dir * a * 32 / 100, yi + b * 6 / 10, mixc(cMid, 0, 90));                  // ouie
-  // ---- nageoire pectorale
-  { int px0 = xi + dir * a / 10, py0 = yi + b / 5, fl = (int)(sinf(ph * 2.2f + 1.f) * b * 0.15f);
-    canvas.fillTriangle(px0, py0, px0 - dir * a * 36 / 100, py0 + b * 2 / 10 + fl, px0 - dir * a / 10, py0 + b * 6 / 10 + fl, finL); }
-  // ---- bouche
-  int hx = xi + dir * a;
-  if (danger || mouth > 0) {
-    int mo = mouth > 0 ? (mouth > 5 ? 10 - mouth : mouth) : 2; int op = b * (mouth > 0 ? 2 + mo : 3) / 10 + 1;
-    canvas.fillTriangle(hx, yi, hx, yi + op, hx - dir * a * 32 / 100, yi + op / 2, rgb(86, 10, 22));
-    if (danger && a >= 7) for (int t = 0; t < 3; t++) { int tx2 = hx - dir * (1 + t * 2); canvas.fillTriangle(tx2, yi, tx2 - dir * 2, yi, tx2 - dir, yi + 2 + a / 12, TFT_WHITE); }
-  } else canvas.drawLine(hx, yi + b / 6, hx - dir * a * 26 / 100, yi + b / 4, mixc(sp.back, 0, 160));
-  // ---- oeil
-  int er = b * 36 / 100; if (er < 1) er = 1; int ex = xi + dir * (a * 56 / 100), ey = yi - b / 4;
-  if (b <= 2) { canvas.drawPixel(ex, ey, TFT_WHITE); canvas.drawPixel(ex + dir, ey, 0); }
-  else {
-    canvas.fillCircle(ex, ey, er + 1, mixc(sp.back, 0, 160));
-    canvas.fillCircle(ex, ey, er, TFT_WHITE);
-    if (er >= 3) canvas.fillCircle(ex + dir, ey, er - 1, danger ? rgb(225, 30, 30) : rgb(230, 170, 40));
-    canvas.fillCircle(ex + dir * (er >= 2 ? 1 : 0), ey, er >= 4 ? er / 2 : 1, danger && er < 3 ? rgb(220, 20, 20) : 0);
-    if (er >= 3) canvas.drawPixel(ex - dir, ey - er / 2, TFT_WHITE);
-    if (danger && a >= 7) { canvas.drawLine(ex - dir * (er + 2), ey - er - 2, ex + dir * (er + 1), ey - er + 1, rgb(24, 8, 8)); canvas.drawLine(ex - dir * (er + 2), ey - er - 1, ex + dir * (er + 1), ey - er + 2, rgb(24, 8, 8)); }
+  auto bx = [&](float u) { return (int)(bodyL * u); };
+  auto band = [&](float u, int w, uint8_t col, int edge) {
+    int c0 = bx(u);
+    for (int x = c0 - w; x <= c0 + w; x++) { if (x < 0 || x > bodyL) continue; bool e = abs(x - c0) == w; if (e && edge < 0) continue;
+      for (int y = bt[x]; y <= bb[x]; y++) P(SX(tailL + x), cy + y, e ? (uint8_t)edge : col); }
+  };
+  if (k.pat == P_CLOWN) { int w = L < 24 ? 1 : 2; band(0.74f, w, CWH, IT); band(0.45f, w, CWH, IT); if (L >= 16) band(0.14f, 1, CWH, IT); }
+  if (k.pat == P_BUTTER) { band(0.86f, L / 14 > 1 ? L / 14 : 1, CBK, -1); int ex_ = bx(0.25f), ey_ = -(int)(half * 0.15f);
+    for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) P(SX(tailL + ex_ + dx), cy + ey_ + dy, abs(dx) + abs(dy) < 2 ? CBK : IW + 2); P(SX(tailL + ex_), cy + ey_, CWH); }
+  if (k.pat == P_LINE) for (int x = bx(0.1f); x < bx(0.85f); x++) P(SX(tailL + x), cy, (x & 1) ? (kind == 0 ? IG + 4 : IB + 4) : CWH);
+  if (k.pat == P_BARRA) for (int x = bx(0.9f); x <= bodyL + 1; x++) P(SX(tailL + x), cy + 1, IS);
+  if (L >= 14) {                                                           // pectorale
+    int px0 = bx(0.60f), py0 = (int)(half * 0.25f), n = L / 8 > 2 ? L / 8 : 2;
+    for (int i = 0; i < n; i++) { P(SX(tailL + px0 - i), cy + py0 + i / 2, i & 1 ? finD : fin); P(SX(tailL + px0 - i), cy + py0 + i / 2 + 1, finD); }
   }
+  if (L >= 12 && kind != 8) {                                              // ouie
+    int gx = bx(0.72f), hh = (int)(half * 0.6f);
+    for (int dy = -hh; dy <= hh; dy++) { int x = gx - (int)(2 * (dy / half) * (dy / half)); if (x >= 0 && dy >= bt[x] && dy <= bb[x]) P(SX(tailL + x), cy + dy, darker(k.side)); }
+  }
+  // ---- 5. bouche (ouverte quand il mange ; dents pour les predateurs) + oeil
+  int mx = bodyL, my = (int)(half * 0.18f) > 1 ? (int)(half * 0.18f) : 1;
+  if (mouth > 0 || danger) {
+    int mo = mouth > 0 ? (mouth > 5 ? 10 - mouth : mouth) : 2, op = (int)(half * (2 + mo) / 10) + 1;
+    for (int i = 0; i <= op + 1; i++) for (int y = my - (op - i / 2) / 2; y <= my + (op - i / 2) / 2; y++) P(SX(tailL + mx - i), cy + y, IT);
+    if (danger && L >= 16) for (int t2 = 0; t2 < 3; t2++) P(SX(tailL + mx - 1 - t2 * 2), cy + my - op / 2, CWH);
+  } else { P(SX(tailL + mx), cy + my, darker(darker(k.back))); P(SX(tailL + mx - 1), cy + my, darker(k.side)); }
+  int ex = bx(0.86f), ey = -(int)(half * 0.28f); if (ey > -1) ey = -1;
+  auto E = [&](int dx, int dy, uint8_t c) { P(SX(tailL + ex + dx), cy + ey + dy, c); };
+  if (L >= 22) { for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) E(dx, dy, CWH); E(1, 0, CBK); E(0, 1, CBK); E(1, 1, CBK); E(0, 0, danger ? IT + 3 : CWH); E(-1, -1, IS + 4); }
+  else if (L >= 14) { E(-1, 0, CWH); E(0, 0, CBK); E(0, 1, CBK); E(-1, 1, CWH); E(0, -1, CWH); }
+  else { E(0, 0, CBK); E(-1, 0, CWH); }
+  if (danger && L >= 14) for (int i = -2; i <= 1; i++) E(i, -2 - (i < 0 ? 0 : 1) + (i == 1 ? 0 : 0), CBK);   // sourcil mechant
+}
+static void drawFish(float x, float y, float s, float faceV, uint8_t kind, bool danger, float ph, int mouth) {
+  if (kind == 8 && skin::c(0, 1) != 1) {                                   // joueur avec apparence : couleurs du skin (canvas)
+    static uint16_t R[5]; uint16_t a = skin::c(0, 0), sh = skin::c(1, 0), h = skin::c(2, 0);
+    R[0] = mixc(sh, 0, 150); R[1] = sh; R[2] = a; R[3] = mixc(a, h, 128); R[4] = h;
+    Plot P{true, R}; drawFishP(x, y, s, faceV, kind, danger, ph, mouth, P); return;
+  }
+  if (!fb) { Plot P{true, nullptr}; drawFishP(x, y, s, faceV, kind, danger, ph, mouth, P); return; }
+  Plot P{false, nullptr}; drawFishP(x, y, s, faceV, kind, danger, ph, mouth, P);
 }
 
 // --------------------------------------------------------------------------- decor
-static void seaweed(int bx, int h, int ph, uint16_t c1, uint16_t c2) {
-  int px = bx, py = FLOOR + 3;
-  for (int sgm = 1; sgm <= 5; sgm++) {
-    int nx = bx + (int)(sinf(animT * 0.05f + ph + sgm * 0.7f) * (sgm * 1.4f)), ny = FLOOR + 3 - h * sgm / 5;
-    uint16_t c = sgm & 1 ? c1 : c2;
-    canvas.drawLine(px, py, nx, ny, c); canvas.drawLine(px + 1, py, nx + 1, ny, c);
-    px = nx; py = ny;
+static float SINL[256];
+static inline float fsin(float a) { return SINL[(int)(a * 40.743665f) & 255]; }
+static void seaweed(int bx, int h, float ph, uint8_t r) {                  // algue qui ondule (2 px + feuilles)
+  for (int y = 0; y < h; y++) {
+    float q = 1 - (float)y / h; int x = bx + 4 + (int)(fsin(y * 0.25f + animT * 0.06f + ph) * 2.5f * q), Y = FLOOR + 2 - y;
+    pset(x - 1, Y, r); pset(x, Y, r + 2); pset(x + 1, Y, (y & 3) ? r + 3 : r + 4); pset(x + 2, Y, r);
+    if (y % 7 == 3) { pset(x + 2, Y, r + 2); pset(x + 3, Y - 1, r + 3); pset(x + 4, Y - 1, r); }
+    if (y % 7 == 0) { pset(x - 1, Y, r + 1); pset(x - 2, Y - 1, r + 2); pset(x - 3, Y - 1, r); }
   }
 }
-static void coral(int cx, int base, uint16_t c1, uint16_t c2, int h) {
-  canvas.fillEllipse(cx, base, 7, 3, mixc(c1, 0, 140));
-  for (int i = -2; i <= 2; i++) {
-    int tx = cx + i * 4 + (i * i), ty = base - h + (i * i) * 2 + (i & 1) * 2;
-    canvas.drawLine(cx + i, base, tx, ty, c1); canvas.drawLine(cx + i + 1, base, tx + 1, ty, c1);
-    if (i != 0) canvas.drawLine(tx, ty + 4, tx + (i > 0 ? 3 : -3), ty - 1, c1);
-    canvas.fillCircle(tx, ty, 2, c2);
-  }
-}
-static void rock(int cx, int cy, int rx, int ry, uint16_t c) {
-  canvas.fillEllipse(cx, cy, rx, ry, mixc(c, 0, 110));
-  canvas.fillEllipse(cx - 1, cy - 1, rx - 1, ry - 1, c);
-  canvas.fillEllipse(cx - rx / 3, cy - ry / 3, rx / 2, ry / 3, mixc(c, 0xFFFF, 60));
-}
-
 static void renderScene(float camX) {
-  // ----- eau + rayons de lumiere
-  uint16_t rowC[SCR_H / 3 + 1];
-  for (int y = 0, i = 0; y < SCR_H; y += 3, i++) { rowC[i] = waterCol(y); canvas.fillRect(0, y, SCR_W, 3, rowC[i]); }
-  for (int r = 0; r < 3; r++) {
-    float x0 = 28 + r * 78 + sinf(animT * 0.012f + r * 2.1f) * 12; int amt = 14 + (int)((sinf(animT * 0.03f + r) + 1) * 6);
-    for (int y = 0, i = 0; y < FLOOR; y += 3, i++) {
-      int cx = (int)(x0 + y * 0.32f), w = 12 + y / 5, lift = amt + (FLOOR - y) / 7;
-      canvas.fillRect(cx - w / 2, y, w, 3, mixc(rowC[i], rgb(190, 240, 255), lift));
-      canvas.fillRect(cx - w / 5, y, w * 2 / 5, 3, mixc(rowC[i], rgb(220, 250, 255), lift + 10));
+  for (int y = TOP; y < 135; y++) {                                        // eau : degrade trame
+    float q = (float)(y - TOP) / (FLOOR - TOP); uint8_t* row = fb + y * 240;
+    for (int x = 0; x < 240; x++) {
+      bool d = (x + y) & 1; uint8_t v;
+      if (q < 0.18f) v = (d || q < 0.08f) ? IB + 3 : IB + 2;
+      else if (q < 0.40f) v = (d || q < 0.3f) ? IB + 2 : IB + 1;
+      else if (q < 0.75f) v = (d || q < 0.62f) ? IB + 1 : IB;
+      else v = (d || q > 0.88f) ? IB : IB + 1;
+      row[x] = v;
     }
   }
-  // ----- recif lointain (parallaxe) + petits poissons de fond
-  int off = (int)(-camX * 0.05f);
-  uint16_t far1 = mixc(rgb(8, 40, 96), rgb(40, 110, 160), 60), far2 = mixc(rgb(6, 32, 86), rgb(20, 70, 130), 90);
-  for (int x = 0; x < SCR_W; x += 3) {
-    float u = (x - off) * 0.045f; int h = (int)(16 + 9 * sinf(u) + 5 * sinf(u * 2.3f + 1) + 3 * sinf(u * 5.1f)); if (h < 4) h = 4;
-    canvas.fillRect(x, FLOOR + 4 - h, 3, h, far1);
-    int h2 = (int)(8 + 5 * sinf(u * 1.7f + 2)); canvas.fillRect(x, FLOOR + 4 - h2, 3, h2, far2);
+  for (int r = 0; r < 4; r++) {                                            // rayons de lumiere obliques
+    int x0 = ((30 + r * 62 + (int)(fsin(animT * 0.04f + r) * 6) - (int)(camX * 0.1f)) % 300 + 300) % 300 - 30, w = 7 + (r & 1) * 4;
+    for (int y = TOP; y < 100; y++) { float fade = (y - TOP) / 84.f; int xs = x0 + (y - TOP) / 2, m = fade < 0.45f ? 2 : 4;
+      for (int x = xs; x < xs + w; x++) if ((unsigned)x < 240 && (x + y) % m == 0) { uint8_t& v = fb[y * 240 + x]; if (v >= IB && v < IB + 4) v++; } }
   }
-  for (auto &b : bg) { int xi = (int)b.x, yi = (int)b.y, d = b.v > 0 ? 1 : -1; uint16_t c = mixc(rgb(8, 44, 104), rgb(30, 100, 160), 40); canvas.fillEllipse(xi, yi, (int)b.s, (int)(b.s * 0.45f) + 1, c); canvas.fillTriangle(xi - d * (int)b.s, yi, xi - d * (int)(b.s * 1.7f), yi - 2, xi - d * (int)(b.s * 1.7f), yi + 2, c); }
-  // ----- surface qui brille
-  for (int x = 0; x < SCR_W; x += 4) { int hgt = 2 + (int)((sinf(x * 0.09f + animT * 0.1f) + 1) * 1.2f); canvas.fillRect(x, 0, 4, hgt, rgb(176, 232, 250)); }
-  // ----- sable
-  for (int y = FLOOR + 3, i = 0; y < SCR_H; y += 2, i++) canvas.fillRect(0, y, SCR_W, 2, mixc(rgb(230, 206, 144), rgb(176, 150, 96), i * 256 / 8));
-  for (int x = -10; x < SCR_W + 10; x += 22) canvas.fillEllipse(x + (x * 7 % 9), FLOOR + 4, 14, 3, rgb(232, 208, 148));
-  for (int i = 0; i < 10; i++) {                                                                                      // reflets d'eau sur le sable
-    int cx = (int)(i * 26 + animT * 0.5f) % (SCR_W + 20) - 10, cy = FLOOR + 6 + (i * 5) % 8; int w = 4 + (int)((sinf(animT * 0.12f + i * 1.7f) + 1) * 3);
-    canvas.drawFastHLine(cx, cy, w, rgb(250, 238, 186)); }
-  for (int x = 6; x < SCR_W; x += 17) canvas.drawFastHLine(x, FLOOR + 10 + (x % 5), 5, rgb(196, 170, 112));
-  // ----- rochers, coraux, algues (derriere les poissons)
-  rock(26, FLOOR + 5, 13, 7, rgb(112, 118, 140)); rock(34, FLOOR + 7, 8, 5, rgb(96, 102, 126)); rock(196, FLOOR + 6, 11, 6, rgb(120, 114, 136));
-  coral(66, FLOOR + 4, rgb(236, 92, 130), rgb(255, 160, 190), 15); coral(160, FLOOR + 4, rgb(250, 140, 50), rgb(255, 206, 110), 12);
-  for (int i = 0; i < 9; i++) { int bx = 8 + i * 28 + (i * 5) % 7; if (i == 2 || i == 5) continue; seaweed(bx, 14 + (i * 5) % 16, i, rgb(28, 130 + (i * 17) % 60, 66), rgb(50, 170 + (i * 9) % 40, 90)); }
-  // event a bulles
-  canvas.fillEllipse(206, FLOOR + 4, 4, 2, rgb(70, 60, 56));
-  for (auto &b : bubs) { int r = (int)b.r; canvas.drawCircle((int)b.x, (int)b.y, r, rgb(190, 236, 255)); if (r >= 2) canvas.drawPixel((int)b.x - 1, (int)b.y - 1, TFT_WHITE); }
+  for (int x = 0; x < 240; x++) {                                          // recif lointain (parallaxe)
+    float wx = x + camX * 0.3f;
+    int h = 92 - (int)(10 * fmaxf(0, fsin(wx * 0.05f)) + 6 * fmaxf(0, fsin(wx * 0.13f + 1.0f)) + 4 * fabsf(fsin(wx * 0.31f)));
+    for (int y = h; y < FLOOR; y++) fb[y * 240 + x] = (y - h) < 1 ? IB + 1 : ((x + y) % 3 ? IB : IB + 1);
+  }
+  for (auto &b : bg) { int xi = (int)b.x, yi = (int)b.y, d = b.v > 0 ? 1 : -1, rx = (int)b.s, ry = (int)(b.s * 0.45f) + 1;   // silhouettes au loin
+    for (int y = -ry; y <= ry; y++) for (int x = -rx; x <= rx; x++) if (x * x * ry * ry + y * y * rx * rx <= rx * rx * ry * ry) pset(xi + x, yi + y, IB);
+    for (int t = 0; t < rx; t++) for (int y = -t / 2; y <= t / 2; y++) pset(xi - d * (rx + t * 2 / 3), yi + y, IB); }
+  for (int x = 0; x < 240; x++) { pset(x, TOP, IB + 4); if (fsin(x * 0.2f + animT * 0.15f) > 0.3f) pset(x, TOP + 1, (x + animT / 3) % 5 == 0 ? IB + 4 : IB + 3); }
+  for (int y = FLOOR; y < 135; y++) for (int x = 0; x < 240; x++) {       // sable a rides
+    uint32_t h = hsh(x, y, 21); uint8_t v = y == FLOOR ? IE + 4 : IE + 3;
+    if (y > FLOOR + 1) v = h % 5 ? IE + 3 : IE + 2;
+    if (y > FLOOR + 2 && (x + (y - FLOOR) * 3 + (int)(fsin(x * 0.15f) * 3)) % 14 == 0) v = IE + 2;
+    if (y > FLOOR + 10) v = h % 3 ? IE + 2 : IE + 1;
+    fb[y * 240 + x] = v;
+  }
+  for (int x = 0; x < 240; x++) if ((x + animT / 4) % 3 && ((x / 2) & 1)) pset(x, FLOOR - 1, IE + 2);
+  blit(S_ROCK1, 8, FLOOR - 9); blit(S_BRAIN, 40, FLOOR - SPR[S_BRAIN].h + 2); blit(S_BRANCH, 92, FLOOR - SPR[S_BRANCH].h + 2);
+  blit(S_FAN, 128, FLOOR - SPR[S_FAN].h + 2); blit(S_ROCK2, 170, FLOOR - 7); blit(S_BRANCH2, 200, FLOOR - SPR[S_BRANCH2].h + 2);
+  seaweed(66, 34, 0.0f, IG); seaweed(154, 34, 1.7f, IF_); seaweed(218, 26, 3.1f, IF_); seaweed(20, 22, 4.4f, IG);
+  blit(S_SHELL, 58, 122); blit(S_SHELL, 184, 126); blit(S_STAR, 112, 124); blit(S_STAR, 226, 119);
+}
+
+static void initArt() {
+  fb = idxBuffer();
+  canvas.drawPixel(0, 0, 0x1234); swap16 = ((uint16_t*)canvas.getBuffer())[0] != 0x1234;
+  for (int i = 0; i < 256; i++) SINL[i] = sinf(i * 6.2831853f / 256);
 }
 
 static void renderFront() {
+  for (auto &b : bubs) { int r = (int)b.r; canvas.drawCircle((int)b.x, (int)b.y, r, PAL[IB + 4]); if (r >= 2) canvas.drawPixel((int)b.x - 1, (int)b.y - 1, TFT_WHITE); }
   for (auto &p : parts) if (p.t > 0) {
     if (p.kind == 1) { canvas.drawCircle((int)p.x, (int)p.y, 1 + (p.t > 40), p.col); }
     else if (p.kind == 0) { uint16_t c = (p.t & 2) ? p.col : TFT_WHITE; canvas.fillRect((int)p.x, (int)p.y, 2, 2, c); if (p.t > 10) { canvas.drawPixel((int)p.x - 1, (int)p.y, c); canvas.drawPixel((int)p.x + 2, (int)p.y, c); } }
     else canvas.fillCircle((int)p.x, (int)p.y, p.t > 12 ? 2 : 1, p.col);
   }
-  for (int x = 4; x < SCR_W; x += 31) { int h = 5 + (x * 3) % 5; canvas.drawLine(x, SCR_H - 1, x + (int)(sinf(animT * 0.06f + x) * 2), SCR_H - h, rgb(40, 150, 80)); canvas.drawLine(x + 1, SCR_H - 1, x + 1 + (int)(sinf(animT * 0.06f + x) * 2), SCR_H - h, rgb(30, 120, 66)); }
+}
+
+// bandeau : score en gros chiffres pixel, jauge de croissance en bulles, vies = petits poissons-clowns
+static const uint16_t DIG[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7292, 0x7BEF, 0x7BCF};
+static void digits(const char* s, int x, int y, uint8_t col) {
+  for (; *s; s++, x += 8) { if (*s < '0' || *s > '9') continue; uint16_t g = DIG[*s - '0'];
+    for (int pass = 0; pass < 2; pass++) for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g & (1 << (14 - (j * 3 + i))))
+      for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) pset(x + i * 2 + a + (pass ? 0 : 1), y + j * 2 + b + (pass ? 0 : 1), pass ? col : CBK); }
+}
+static void drawHud() {
+  for (int y = 0; y < TOP; y++) for (int x = 0; x < 240; x++) fb[y * 240 + x] = (x + y) % 3 ? IB : CBK;
+  for (int x = 0; x < 240; x++) { fb[x] = IB + 1; fb[(TOP - 1) * 240 + x] = CBK; }
+  char b[16]; snprintf(b, sizeof b, "%lu", (unsigned long)score); digits(b, 4, 3, CWH);
+  int lvl = (int)(6 * clampf((psT - 8) / 18.f, 0, 1) + 0.01f);
+  for (int i = 0; i < 6; i++) { int cx = 92 + i * 9; bool on = i < lvl;
+    for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) { int d = dx * dx + dy * dy; if (d > 9) continue;
+      uint8_t v = on ? (dx + dy < -1 ? IB + 4 : IB + 3) : IB + 1; if (d > 5) v = on ? IB + 4 : IB + 2; pset(cx + dx, 7 + dy, v); }
+    if (on) pset(cx - 1, 6, CWH); }
+  for (int i = 0; i < lives && i < 5; i++) { Plot P{false, nullptr}; drawFishP(228 - i * 15, 7, 4.2f, 1, 8, false, 0, 0, P); }
 }
 
 static void panel(int x, int y, int w, int h, uint16_t border) {
-  canvas.fillRoundRect(x + 2, y + 3, w, h, 8, rgb(2, 14, 36));
-  canvas.fillRoundRect(x, y, w, h, 8, rgb(8, 36, 80)); canvas.fillRoundRect(x + 2, y + 2, w - 4, h / 2 - 2, 6, rgb(14, 52, 108));
-  canvas.drawRoundRect(x, y, w, h, 8, border);
-  canvas.drawCircle(x + 10, y + h - 8, 3, rgb(120, 190, 230)); canvas.drawCircle(x + 18, y + h - 15, 2, rgb(120, 190, 230)); canvas.drawCircle(x + w - 12, y + 10, 2, rgb(120, 190, 230));
+  canvas.fillRoundRect(x + 2, y + 3, w, h, 6, PAL[CBK]);
+  canvas.fillRoundRect(x, y, w, h, 6, PAL[IB]); canvas.fillRoundRect(x + 2, y + 2, w - 4, h / 2 - 2, 5, PAL[IB + 1]);
+  canvas.drawRoundRect(x, y, w, h, 6, border);
 }
 
 static void render() {
-  renderScene(state == TITLE ? 0 : fx - 120);
-  for (auto &f : fs) if (f.on) drawFish(f.x, f.by + sinf(f.ph) * f.amp, f.s, f.vx > 0 ? 1.f : -1.f, f.kind, state != TITLE && f.s > ps * 0.98f, f.ph, 0);
-  if (state != TITLE && (state != OVER || (animT & 8)) && (invul == 0 || (animT & 4))) {
-    float g = 1.0f + (mouthT > 0 ? 0.08f : 0.f);
-    drawFish(fx, fy, ps * g, face, 8, false, animT * 0.18f + fvx, mouthT);
-  }
+  if (fb) {
+    renderScene(state == TITLE ? 0 : fx - 120);
+    for (auto &f : fs) if (f.on) drawFish(f.x, f.by + sinf(f.ph) * f.amp, f.s, f.vx > 0 ? 1.f : -1.f, f.kind, state != TITLE && f.s > ps * 0.98f, f.ph, 0);
+    bool showP = state != TITLE && (state != OVER || (animT & 8)) && (invul == 0 || (animT & 4));
+    bool skinned = skin::c(0, 1) != 1;
+    if (showP && !skinned) drawFish(fx, fy, ps * (1.0f + (mouthT > 0 ? 0.08f : 0.f)), face, 8, false, animT * 0.18f + fvx, mouthT);
+    if (state != TITLE) drawHud();
+    convert();
+    if (showP && skinned) drawFish(fx, fy, ps * (1.0f + (mouthT > 0 ? 0.08f : 0.f)), face, 8, false, animT * 0.18f + fvx, mouthT);
+  } else canvas.fillScreen(PAL[IB + 1]);
   renderFront();
-  if (flashT > 0) { for (int i = 0; i < 3; i++) { uint16_t c = mixc(rgb(255, 40, 40), 0, 40 + i * 70 + (12 - flashT) * 6); canvas.drawRect(i, i, SCR_W - 2 * i, SCR_H - 2 * i, c); } }
+  if (flashT > 0) { for (int i = 0; i < 3; i++) { uint16_t c = mixc(PAL[IT + 3], 0, 40 + i * 70 + (12 - flashT) * 6); canvas.drawRect(i, i, SCR_W - 2 * i, SCR_H - 2 * i, c); } }
   for (auto &p : pops) if (p.t > 0) ui::popText((int)p.x, (int)p.y, p.s, p.col);
   char b[24];
   if (state != TITLE) {
-    snprintf(b, sizeof b, "%lu", (unsigned long)score); txtO(b, 5, 0, &fonts::Font4, TFT_WHITE, rgb(0, 30, 70));
-    if (combo >= 2) { snprintf(b, sizeof b, "x%d", combo > 4 ? 4 : combo); txtO(b, 5, 26, &fonts::Font2, rgb(255, 170, 60), rgb(0, 30, 70)); }
-    for (int i = 0; i < lives; i++) { int hx = SCR_W - 12 - i * 14; canvas.fillEllipse(hx, 8, 4, 3, rgb(250, 130, 30)); canvas.fillTriangle(hx + 3, 8, hx + 7, 5, hx + 7, 11, rgb(250, 130, 30)); canvas.drawPixel(hx - 2, 7, TFT_WHITE); }
-    canvas.fillRoundRect(SCR_W / 2 - 31, 2, 62, 8, 4, rgb(4, 24, 60)); canvas.drawRoundRect(SCR_W / 2 - 31, 2, 62, 8, 4, rgb(170, 225, 250));
-    int w = (int)(56 * clampf((psT - 8) / 18.f, 0, 1)); if (w > 0) canvas.fillRoundRect(SCR_W / 2 - 28, 4, w, 4, 2, rgb(120, 255, 190));
-    snprintf(b, sizeof b, "LV %d", level); txtO(b, SCR_W / 2, 12, &fonts::Font0, TFT_WHITE, rgb(0, 30, 70), textdatum_t::top_center);
+    if (combo >= 2) { snprintf(b, sizeof b, "x%d", combo > 4 ? 4 : combo); txtO(b, 5, 18, &fonts::Font2, PAL[CGD], PAL[CBK]); }
+    snprintf(b, sizeof b, "LV %d", level); txt(b, 152, 4, &fonts::Font0, PAL[IB + 4]);
   }
   if (state == TITLE) {
-    panel(40, 26, 160, 56, rgb(150, 215, 245));
-    txt(L("FISH", "POISSON"), SCR_W / 2 + 1, 33, &fonts::Font4, rgb(120, 50, 0), textdatum_t::top_center, 1.2f);
-    txt(L("FISH", "POISSON"), SCR_W / 2, 31, &fonts::Font4, rgb(255, 176, 64), textdatum_t::top_center, 1.2f);
-    if (best > 0) { snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 62, &fonts::Font2, rgb(200, 230, 250), textdatum_t::top_center); }
+    panel(40, 26, 160, 56, PAL[IB + 4]);
+    txt(L("FISH", "POISSON"), SCR_W / 2 + 1, 33, &fonts::Font4, PAL[IT], textdatum_t::top_center, 1.2f);
+    txt(L("FISH", "POISSON"), SCR_W / 2, 31, &fonts::Font4, PAL[IT + 4], textdatum_t::top_center, 1.2f);
+    if (best > 0) { snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 62, &fonts::Font2, PAL[IB + 4], textdatum_t::top_center); }
   }
   if (state == PAUSED) ui::pause();
   if (state == OVER) ui::gameOver(L("EATEN!", "MANGE !"), score, best, (score) > 0 && (uint32_t)(score) >= (uint32_t)(best));
@@ -384,6 +499,7 @@ void loop() {
 }
 
 void icon(int x, int y) {
+  uint8_t* keep = fb; fb = nullptr;                              // icone du menu : poissons dessines directement sur le canvas
   canvas.setClipRect(x, y, 64, 64);
   for (int j = 0; j < 64; j += 2) canvas.fillRect(x, y + j, 64, 2, mixc(rgb(80, 196, 232), rgb(8, 36, 90), j * 4));
   canvas.fillTriangle(x + 8, y, x + 20, y, x + 40, y + 58, mixc(rgb(110, 210, 240), rgb(190, 240, 255), 60));
@@ -396,6 +512,7 @@ void icon(int x, int y) {
   drawFish(x + 40, y + 28, 15, -1, 6, true, 2.0f, 0);
   canvas.drawCircle(x + 9, y + 18, 3, rgb(190, 235, 255)); canvas.drawCircle(x + 15, y + 9, 2, rgb(190, 235, 255)); canvas.drawCircle(x + 13, y + 26, 1, rgb(190, 235, 255));
   canvas.clearClipRect();
+  fb = keep;
 }
 
 }  // namespace fish

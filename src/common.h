@@ -27,7 +27,7 @@ const char* boardName();
 #ifndef SCR_ROT
 #define SCR_ROT 3          // 1 ou 3 : change le sens de l'ecran (donc haut/bas physiques)
 #endif
-#define AD_VERSION "1.9.7"   // version affichee dans les reglages
+#define AD_VERSION "1.10.0"   // version affichee dans les reglages
 #define SCR_W   240
 #define SCR_H   135
 
@@ -191,7 +191,8 @@ namespace settings { void begin(); void loop(); void icon(int x, int y); }
 // ----------------------------- musiques de fond des jeux (boucles originales)
 // run(id, on) : a appeler a chaque tour de boucle ; on = la partie est en cours
 namespace trophy {
-enum Id { T_DINO, T_FLAP, T_METEORS, T_MAZE, T_BREAKOUT, T_INVADERS, T_SLALOM, T_STACK, T_RACING, T_FLIGHT, T_RIVER, T_FISH, T_TETRIS, T_SNAKE, T_LANDER, T_EMBER, T_SIEGE, T_PINBALL, T_COUNT };   // T_EMBER = Emberwood (index 15 du menu)
+enum Id { T_DINO, T_FLAP, T_METEORS, T_MAZE, T_BREAKOUT, T_INVADERS, T_SLALOM, T_STACK, T_RACING, T_FLIGHT, T_RIVER, T_FISH, T_TETRIS, T_SNAKE, T_LANDER, T_EMBER, T_SIEGE, T_PINBALL, T_EMBER2, T_COUNT };
+static const int T_GAMES = T_EMBER2;   // v1.10.0 : les ids 0..17 = jeux du menu ; T_EMBER2 = medaille du chapitre 2 d'Emberwood (pas un jeu du menu)   // T_EMBER = Emberwood (index 15 du menu)
 int  total();                          // medailles gagnees (normal + difficile)
 int  medalAt(int id, int diff);        // 0..3 : meilleure medaille du jeu a cette difficulte
 void record(int id, uint32_t value);   // fin de partie : medaille bronze / argent / or selon la valeur
@@ -248,4 +249,5 @@ namespace tilt {
   void  zero();                 // memorise la position "a plat" actuelle (~60 ms) : fait au demarrage + dans Reglages
   float x();                    // -1..1 : + = on penche le cote DROIT vers le bas
   float y();                    // -1..1 : + = on penche le HAUT de l'ecran vers le bas
+  bool  shaken();               // vrai une fois apres une secousse franche de l'appareil (Tetris : chute instantanee)
 }

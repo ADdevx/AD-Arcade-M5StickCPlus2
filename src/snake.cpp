@@ -5,6 +5,7 @@
 //  B (cote) = tourner a gauche ; HAUT (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "snake_art.h"
 
 namespace snake {
 
@@ -33,6 +34,7 @@ static bool hitWall = false;
 struct Part { float x, y, vx, vy; int life; uint16_t c; };
 static Part parts[40];
 static float fx[MAXN], fy[MAXN];                              // positions ecran du dessin
+static uint8_t* fb = nullptr; static bool swap16 = true;      // tampon d'indices partage (remaster 16 bits)
 
 static void spark(float x, float y, uint16_t c, int k, float spd) {
   for (int i = 0; i < k; i++) for (auto &p : parts) if (p.life <= 0) {
@@ -54,7 +56,9 @@ static bool pickFree(int &ox, int &oy, int minHead = 0) {
   }
   return false;
 }
-static void newApple() { if (!pickFree(ax, ay)) ax = ay = -1; }
+static int fruitKind_next() { return rnd(0, 9) < 6 ? 0 : rnd(1, 2); }   // surtout des pommes, parfois cerises / poire
+static int fruitPick = 0;                                     // 0 pomme, 1 cerises, 2 poire (cosmetique)
+static void newApple() { if (!pickFree(ax, ay)) ax = ay = -1; fruitPick = fruitKind_next(); }
 
 static void addRock() {                                       // rochers isoles, jamais contre un mur ni contre un autre : toujours un passage
   if (nrocks >= 16) return;
@@ -81,6 +85,8 @@ static void reset() {
   newApple();
 }
 void begin() {
+  fb = idxBuffer();
+  canvas.drawPixel(0, 0, 0x1234); swap16 = ((uint16_t*)canvas.getBuffer())[0] != 0x1234;
   pr.begin(dns("snake"), false); best = pr.getInt("best", 0);
   tilt::load();
   reset(); state = TITLE; last = 0; acc = 0; animT = 0;
@@ -94,7 +100,8 @@ static void die(int nx, int ny) {
 }
 
 static void tick() {
-  if (qn > 0) { int nd = q[0]; q[0] = q[1]; qn--; if (nd != ((dir + 2) & 3)) { pdir = dir; dir = nd; sfx(1500, 6); } }
+  pdir = dir;                                                   // v1.10.0 : sans ca, apres un virage la tete revenait vers l'ancienne direction au debut de chaque case (micro-mouvements)
+  if (qn > 0) { int nd = q[0]; q[0] = q[1]; qn--; if (nd != ((dir + 2) & 3)) { dir = nd; sfx(1500, 6); } }
   int nx = sx[0] + DX[dir], ny = sy[0] + DY[dir];
   bool eat = (nx == ax && ny == ay), gold = (nx == gx && ny == gy);
   bool bad = nx < 0 || ny < 0 || nx >= GW || ny >= GH || isRock(nx, ny) || onSnake(nx, ny, (eat || gold) ? 0 : 1);
@@ -145,7 +152,122 @@ static void step() {
   if (tickAcc >= interval) { tickAcc -= interval; tick(); }
 }
 
-// ----------------------------------------------------------------------------- dessin
+// ----------------------------------------------------------------------------- dessin (remaster 16 bits, art : tools/art/snake.py)
+// Pelouse, haie et bandeau : indices de palette dans idxBuffer() puis conversion en RGB565.
+// Serpent (tube + tete), fruits et particules : dessines ensuite sur le canvas (les apparences recolorent le serpent).
+using namespace snkart;
+enum { IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35 };   // debut de chaque rampe (5 tons)
+static const uint8_t CWH = 45, CBK = 46, CGD = 47;
+static inline uint16_t sw(uint16_t c) { return swap16 ? (uint16_t)((c >> 8) | (c << 8)) : c; }
+static inline uint32_t hsh(int x, int y, int sd) { return (((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u) ^ ((uint32_t)sd * 83492791u)) & 0xffff; }
+static inline void pset(int x, int y, uint8_t c) { if ((unsigned)x < 240 && (unsigned)y < 135) fb[y * 240 + x] = c; }
+
+template <typename Fn> static void forPix(uint8_t id, Fn fn) {
+  const Spr& s = SPR[id]; const int w = s.w, h = s.h; const uint8_t* d = BLOB + s.off;
+  if (s.fmt == 0) {
+    const uint8_t* lut = d; const uint8_t* px = d + s.nlut; int n = 0;
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++, n++) { uint8_t b = px[n >> 1]; uint8_t v = (n & 1) ? (b & 15) : (b >> 4); if (v) fn(i, j, lut[v - 1]); }
+  } else {
+    int n = 0, tot = w * h; const uint8_t* p = d;
+    while (n < tot) { int run = p[0]; uint8_t c = p[1]; p += 2; if (c != 255) for (int k = 0; k < run; k++) { int m = n + k, j = m / w; fn(m - j * w, j, c); } n += run; }
+  }
+}
+static void blit(uint8_t id, int x, int y) { forPix(id, [&](int i, int j, uint8_t c) { pset(x + i, y + j, c); }); }
+// sprite direct sur le canvas ; la rampe bleue (serpent) est remplacee par 'ramp'
+static void blit565(uint8_t id, int x, int y, const uint16_t* ramp) {
+  forPix(id, [&](int i, int j, uint8_t c) { canvas.drawPixel(x + i, y + j, (c >= IB && c < IB + 5) ? ramp[c - IB] : PAL[c]); });
+}
+static void convert() {
+  uint16_t* out = (uint16_t*)canvas.getBuffer(); uint16_t lut[48];
+  for (int i = 0; i < 48; i++) lut[i] = sw(PAL[i]);
+  for (int i = 0; i < 240 * 135; i++) out[i] = lut[fb[i]];
+}
+
+// pelouse (damier doux, touffes, fleurs) : meme regle que lawn_tile() de snake.py
+static void drawLawn(int ox) {
+  for (int cy = 0; cy < GH; cy++) for (int cx = 0; cx < GW; cx++) {
+    bool st = (cx + cy) & 1; uint8_t base = st ? IG + 2 : IG + 1;
+    int bx0 = ox + X0 + cx * CS, by0 = Y0 + cy * CS;
+    for (int j = 0; j < CS; j++) for (int i = 0; i < CS; i++) {
+      uint32_t h = hsh(cx * CS + i, cy * CS + j, 7); uint8_t v = base;
+      if (h % 29 == 0) v = st ? IG + 3 : IG + 2; else if (h % 31 == 0) v = st ? IG + 1 : IG + 0;
+      pset(bx0 + i, by0 + j, v);
+    }
+    uint32_t k = hsh(cx, cy, 3);
+    if (k % 7 == 0) {
+      int bx = bx0 + 2 + k % 4, by = by0 + 3 + (k >> 3) % 3;
+      pset(bx, by, IG + 3); pset(bx + 1, by - 1, IG + 4); pset(bx + 2, by, IG + 3); pset(bx + 1, by + 1, IG + 3);
+    } else if (k % 11 == 1) {
+      int bx = bx0 + 3 + k % 3, by = by0 + 3 + (k >> 4) % 3;
+      static const uint8_t PET[3] = {IP + 4, IT + 4, IB + 4}; uint8_t pc = PET[(k >> 6) % 3];
+      pset(bx, by - 1, pc); pset(bx - 1, by, pc); pset(bx + 1, by, pc); pset(bx, by + 1, pc); pset(bx, by, CGD);
+    }
+  }
+}
+// haie taillee autour du terrain + ombre portee sur la pelouse
+static void drawHedge(int ox) {
+  const int x0 = ox + X0 - 3, y0 = Y0 - 3, x1 = ox + X0 + GW * CS + 2, y1 = Y0 + GH * CS + 2;
+  for (int y = y0; y <= y1 && y < 135; y++) for (int x = 0; x < 240; x++) {
+    bool inner = x >= ox + X0 && x < ox + X0 + GW * CS && y >= Y0 && y < Y0 + GH * CS;
+    if (inner) continue;
+    int d = x - x0; if (y - y0 < d) d = y - y0; if (x1 - x < d) d = x1 - x; if (y1 - y < d) d = y1 - y; if (d < 0) d = 0;
+    uint32_t h = hsh(x - ox, y, 11);
+    uint8_t v = d == 0 ? IF_ : d == 1 ? IF_ + 1 : IF_ + 2;
+    if (d == 2 && h % 5 == 0) v = IF_ + 3;
+    if (d == 1 && h % 7 == 0) v = IF_ + 2;
+    if (d == 2 && h % 41 == 0) v = IT + 3;
+    pset(x, y, v);
+  }
+  for (int x = ox + X0; x < ox + X0 + GW * CS; x++) { uint8_t& v = fb[Y0 * 240 + x]; if (v == IG + 1 || v == IG + 2) v = IG; }
+  for (int y = Y0; y < Y0 + GH * CS; y++) { int x = ox + X0; if ((unsigned)x < 240) { uint8_t& v = fb[y * 240 + x]; if (v == IG + 1 || v == IG + 2) v = IG; } }
+}
+static inline void grassShade(int x, int y) { if ((unsigned)x < 240 && y >= Y0 && y < 135) { uint8_t& v = fb[y * 240 + x]; if (v < IG + 5) v = IG; } }
+static void shadowDisc(int cx, int cy, int r) {
+  for (int dy = -r; dy <= r; dy++) for (int dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + r) grassShade(cx + dx, cy + dy);
+}
+
+// chiffres pixel 3x5 doubles (bandeau)
+static const uint16_t DIG[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7292, 0x7BEF, 0x7BCF};
+static int digitsW(const char* s) { return (int)strlen(s) * 8 - 2; }
+static void digits(const char* s, int x, int y, uint8_t col) {
+  for (; *s; s++, x += 8) {
+    if (*s < '0' || *s > '9') continue;
+    uint16_t g = DIG[*s - '0'];
+    for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g & (1 << (14 - (j * 3 + i))))
+      for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) { pset(x + i * 2 + a + 1, y + j * 2 + b + 1, CBK); }
+    for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g & (1 << (14 - (j * 3 + i))))
+      for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) pset(x + i * 2 + a, y + j * 2 + b, col);
+  }
+}
+static void drawHud() {
+  for (int y = 0; y < 14; y++) for (int x = 0; x < 240; x++) fb[y * 240 + x] = y == 0 ? IW + 3 : y == 13 ? IW : ((x + y * 2) % 7 ? IW + 1 : IW);
+  memset(fb + 14 * 240, IF_, 3 * 240);
+  blit(S_APPLE, 4, 2);
+  char b[16]; snprintf(b, sizeof b, "%lu", (unsigned long)score); digits(b, 16, 2, CWH);
+  snprintf(b, sizeof b, "%lu", (unsigned long)best); int bx = 236 - digitsW(b); digits(b, bx, 2, CGD);
+  int cx = bx - 10;                                            // couronne du record
+  static const int8_t CR[7][2] = {{0, 4}, {1, 3}, {2, 4}, {3, 2}, {4, 4}, {5, 3}, {6, 4}};
+  for (auto& c : CR) pset(cx + c[0], 2 + c[1], CGD);
+  for (int dx = 0; dx < 7; dx++) { pset(cx + dx, 7, CGD); pset(cx + dx, 8, IW + 4); }
+  for (int i = 0; i < 5; i++) {                                // pommes vers le niveau suivant
+    bool on = i < eaten % 5;
+    for (int a = 0; a < 4; a++) for (int c = 0; c < 4; c++) pset(108 + i * 6 + a, 5 + c, on ? IG + 4 : IW);
+  }
+  if (gx >= 0 && state == PLAY) {                              // temps restant de la pomme doree
+    int w = gT * 28 / GOLD_TIME;
+    for (int x = 0; x < 30; x++) for (int y = 0; y < 4; y++) pset(140 + x, 5 + y, (x == 0 || x == 29 || y == 0 || y == 3) ? IW : (x - 1 < w ? CGD : IW + 1));
+  }
+}
+
+// couleurs du serpent : rampe bleue de la palette, ou l'apparence choisie (skins)
+static void snakeRamp(uint16_t* r, bool dead, bool blink) {
+  int base = dead ? IS : blink ? IT : -1;
+  if (base >= 0) { for (int i = 0; i < 5; i++) r[i] = PAL[base + i]; return; }
+  if (skin::c(0, 1) == 1) { for (int i = 0; i < 5; i++) r[i] = PAL[IB + i]; return; }
+  uint16_t a = skin::c(0, 0), s = skin::c(1, 0), h = skin::c(2, 0);
+  r[0] = mixc(s, 0, 150); r[1] = s; r[2] = a; r[3] = mixc(a, h, 128); r[4] = h;
+}
+
 static float radAt(float idx, int cnt, float bg) {
   float r = 3.9f;
   float tl = fminf(7.0f, cnt * 0.4f);
@@ -156,130 +278,108 @@ static float radAt(float idx, int cnt, float bg) {
 }
 
 // px,py : positions ecran (centres), 0 = tete. hdx,hdy : direction de la tete (unitaire)
-static void drawBody(const float* px, const float* py, int cnt, float hdx, float hdy, float bg, bool dead, bool blink, int anim, int tongue) {
-  uint16_t OUT = g_skin ? mixc(skin::c(1, 0), 0, 140) : rgb(10, 52, 26);
-  uint16_t A = dead ? rgb(150, 150, 128) : skin::c(0, rgb(70, 198, 86)), B = dead ? rgb(124, 124, 108) : skin::c(1, rgb(44, 160, 70)), HL = dead ? rgb(190, 190, 170) : skin::c(2, rgb(158, 240, 142));
-  if (blink) { A = rgb(230, 60, 50); B = rgb(190, 40, 40); HL = rgb(255, 150, 120); }
-  for (int pass = 0; pass < 2; pass++) {
-    for (int i = cnt - 1; i >= 1; i--) for (int s = 0; s < 3; s++) {
-      float t = s / 3.0f, idx = i - t;
-      float x = px[i] + (px[i - 1] - px[i]) * t, y = py[i] + (py[i - 1] - py[i]) * t;
-      float r = radAt(idx, cnt, bg);
-      if (pass == 0) canvas.fillCircle((int)(x + 0.5f), (int)(y + 0.5f), (int)(r + 1.0f), OUT);
-      else {
-        int k = i * 3 + (3 - s);
-        canvas.fillCircle((int)(x + 0.5f), (int)(y + 0.5f), (int)(r + 0.3f), ((k / 4) & 1) ? B : A);
-      }
-    }
+static void drawBody(const float* px, const float* py, int cnt, float hdx, float hdy, float bg, bool dead, bool blink, int anim, int tongue, bool shadow = false) {
+  (void)anim;
+  uint16_t R[5]; snakeRamp(R, dead, blink);
+  static int16_t qx[MAXN * 3 + 2], qy[MAXN * 3 + 2]; static uint8_t qr[MAXN * 3 + 2]; int m = 0;
+  for (int i = cnt - 1; i >= 1; i--) for (int s = 0; s < 3; s++) {        // points tous les 1/3 de case, de la queue vers la tete
+    float t = s / 3.0f, idx = i - t;
+    qx[m] = (int16_t)lroundf(px[i] + (px[i - 1] - px[i]) * t); qy[m] = (int16_t)lroundf(py[i] + (py[i - 1] - py[i]) * t);
+    qr[m] = (uint8_t)lroundf(radAt(idx, cnt, bg)); m++;
   }
-  for (int i = cnt - 1; i >= 1; i--) {                          // ecailles : reflet + tache sombre
-    float r = radAt(i, cnt, bg); if (r < 2.6f) continue;
-    int x = (int)(px[i] + 0.5f), y = (int)(py[i] + 0.5f);
-    canvas.drawPixel(x - 1, y - 1, HL);
-    if (i & 1) canvas.drawPixel(x + 1, y + 1, OUT);
+  if (shadow) for (int k = 0; k < m; k++) shadowDisc(qx[k] + 1, qy[k] + 2, qr[k]);
+  if (shadow) convert();
+  for (int k = 0; k < m; k++) canvas.fillCircle(qx[k], qy[k], qr[k] + 1, R[0]);           // contour
+  for (int k = 0; k < m; k++) canvas.fillCircle(qx[k], qy[k], qr[k], R[1]);               // flancs
+  for (int k = 0; k < m; k++) if (qr[k] >= 2) canvas.fillCircle(qx[k], qy[k] - 1, qr[k] - 1, R[2]);   // dos
+  for (int k = 0; k < m; k++) if (qr[k] >= 3) {                                           // arete lumineuse
+    canvas.drawPixel(qx[k] - 1, qy[k] - 2, R[3]); canvas.drawPixel(qx[k], qy[k] - 2, R[3]);
+    if (k % 3 == 1) canvas.drawPixel(qx[k] - 1, qr[k] >= 4 ? qy[k] - 3 : qy[k] - 2, R[4]);
   }
-  // tete
-  int hx = (int)(px[0] + 0.5f), hy = (int)(py[0] + 0.5f);
-  float nx = hdx, ny = hdy, perx = -hdy, pery = hdx;
-  uint16_t HC = dead ? rgb(170, 170, 148) : (g_skin ? mixc(skin::c(0, 0), TFT_WHITE, 50) : rgb(92, 218, 104));
-  if (blink) HC = rgb(240, 80, 70);
-  canvas.fillCircle(hx, hy, 6, OUT);
-  canvas.fillCircle((int)(hx + nx * 2), (int)(hy + ny * 2), 5, OUT);
-  canvas.fillCircle(hx, hy, 5, HC);
-  canvas.fillCircle((int)(hx + nx * 2), (int)(hy + ny * 2), 4, HC);
-  canvas.drawPixel(hx - 2, hy - 2, HL);
-  if (tongue > 0) {
-    float L = tongue < 8 ? 3 + tongue * 0.9f : 10 - (tongue - 8) * 0.5f;
-    float bx = hx + nx * 7, by = hy + ny * 7, ex = hx + nx * (7 + L), ey = hy + ny * (7 + L);
-    canvas.drawLine((int)bx, (int)by, (int)ex, (int)ey, rgb(230, 40, 60));
-    canvas.drawLine((int)ex, (int)ey, (int)(ex + nx * 2 + perx * 2), (int)(ey + ny * 2 + pery * 2), rgb(230, 40, 60));
-    canvas.drawLine((int)ex, (int)ey, (int)(ex + nx * 2 - perx * 2), (int)(ey + ny * 2 - pery * 2), rgb(230, 40, 60));
+  for (int i = 2; i < cnt - 1; i++) {                                                      // ecailles : losange dore une case sur deux
+    int x = (int)lroundf(px[i]), y = (int)lroundf(py[i]);
+    if (radAt(i, cnt, bg) < 3.0f) continue;
+    if (!(i & 1)) {
+      uint16_t ring = dead ? PAL[IS + 1] : PAL[IW + 1], gold = dead ? PAL[IS + 3] : PAL[CGD], ctr = dead ? PAL[IS + 4] : PAL[IP + 4];
+      static const int8_t RG[8][2] = {{0, -2}, {-1, -1}, {1, -1}, {-2, 0}, {2, 0}, {-1, 1}, {1, 1}, {0, 2}};
+      for (auto& d : RG) canvas.drawPixel(x + d[0], y + d[1], ring);
+      canvas.drawPixel(x, y - 1, gold); canvas.drawPixel(x - 1, y, gold); canvas.drawPixel(x + 1, y, gold); canvas.drawPixel(x, y + 1, gold);
+      canvas.drawPixel(x, y, ctr);
+    } else { canvas.drawPixel(x - 1, y + 1, R[0]); canvas.drawPixel(x + 1, y + 1, R[0]); }
   }
-  for (int sgn = -1; sgn <= 1; sgn += 2) {
-    int ex = (int)(hx + nx * 2.0f + perx * 3.2f * sgn + 0.5f), ey = (int)(hy + ny * 2.0f + pery * 3.2f * sgn + 0.5f);
-    if (dead) { canvas.drawLine(ex - 1, ey - 1, ex + 1, ey + 1, rgb(20, 20, 20)); canvas.drawLine(ex - 1, ey + 1, ex + 1, ey - 1, rgb(20, 20, 20)); }
-    else {
-      canvas.fillCircle(ex, ey, 2, TFT_WHITE);
-      canvas.fillCircle((int)(ex + nx * 0.8f + 0.5f), (int)(ey + ny * 0.8f + 0.5f), 1, rgb(10, 10, 20));
-    }
+  // tete : sprite selon l'axe dominant (0 droite, 1 bas, 2 gauche, 3 haut)
+  int hx = (int)lroundf(px[0]), hy = (int)lroundf(py[0]);
+  int d = fabsf(hdx) >= fabsf(hdy) ? (hdx >= 0 ? 0 : 2) : (hdy >= 0 ? 1 : 3);
+  if (tongue > 0) {                                                                        // langue fourchue
+    float L = tongue < 8 ? 2 + tongue * 0.6f : 7 - (tongue - 8) * 0.4f; if (L < 1) L = 1;
+    float nx = DX[d], ny = DY[d], perx = -ny, pery = nx;
+    float bx = hx + nx * 9, by = hy + ny * 9, ex = hx + nx * (9 + L), ey = hy + ny * (9 + L);
+    uint16_t tc = PAL[IT + 3];
+    canvas.drawLine((int)bx, (int)by, (int)ex, (int)ey, tc);
+    canvas.drawPixel((int)(ex + nx + perx), (int)(ey + ny + pery), tc); canvas.drawPixel((int)(ex + nx - perx), (int)(ey + ny - pery), tc);
+  }
+  uint8_t id = (dead || blink ? S_HEADB0 : S_HEAD0) + d;
+  static const int8_t OFF[4][2] = {{-7, -7}, {-7, -7}, {-11, -7}, {-7, -11}};
+  blit565(id, hx + OFF[d][0], hy + OFF[d][1], R);
+}
+
+static void drawFruit(int cx, int cy, int kind, int t) {          // cx,cy = centre de la case ; dans fb
+  int bob = (t / 8) & 1;
+  for (int dx = -3; dx <= 3; dx++) grassShade(cx + dx, cy + 5);
+  static const uint8_t K[4] = {S_APPLE, S_CHERRY, S_PEAR, S_GOLDEN};
+  blit(K[kind], cx - 4, cy - 5 - bob);
+  if (kind == 3) {                                                 // eclat de la pomme doree
+    int k = (t / 4) % 8; if (k < 5) { int r = k < 3 ? k + 1 : 5 - k;
+      for (int i = -r; i <= r; i++) { uint8_t c = abs(i) < 2 ? CWH : CGD; pset(cx + 4 + i, cy - 6, c); pset(cx + 4, cy - 6 + i, c); } }
   }
 }
 
-static void drawApple(int cx, int cy, bool goldA, int t) {
-  if (goldA) {
-    int pulse = (int)(sinf(t * 0.2f) * 1.0f + 1.5f);
-    canvas.fillCircle(cx, cy, 5 + pulse / 2, rgb(120, 90, 10));
-    canvas.fillCircle(cx, cy, 4, rgb(255, 205, 40)); canvas.drawCircle(cx, cy, 4, rgb(190, 120, 10));
-    canvas.fillCircle(cx - 1, cy - 1, 1, rgb(255, 250, 200));
-    int k = (t / 4) % 8; if (k < 4) { canvas.drawFastHLine(cx + 3 - k / 2, cy - 5 - k / 2, 3, 0xFFFF); canvas.drawFastVLine(cx + 4 - k / 2, cy - 6 - k / 2, 3, 0xFFFF); }
-  } else {
-    canvas.fillEllipse(cx + 1, cy + 4, 3, 1, rgb(18, 50, 28));
-    canvas.fillCircle(cx, cy + 1, 4, rgb(214, 36, 40));
-    canvas.fillCircle(cx - 1, cy, 3, rgb(238, 62, 60));
-    canvas.drawPixel(cx - 2, cy - 1, rgb(255, 200, 190)); canvas.drawPixel(cx - 2, cy, rgb(255, 170, 160));
-    canvas.drawLine(cx, cy - 2, cx + 1, cy - 4, rgb(100, 60, 20));
-    canvas.fillRect(cx + 1, cy - 4, 3, 2, rgb(60, 190, 70));
-  }
-}
-
-static void drawRock(int x, int y, int pop) {
-  int cx = X0 + x * CS, cy = Y0 + y * CS;
-  if (pop < 12) { int s = pop * 8 / 12; cy += (8 - s) / 2; canvas.fillRoundRect(cx + 4 - s / 2, cy + 4 - s / 2, s + 1, s + 1, 2, rgb(150, 154, 162)); return; }
-  canvas.fillEllipse(cx + 5, cy + 7, 4, 2, rgb(16, 44, 26));
-  canvas.fillRoundRect(cx + 1, cy + 1, 8, 8, 3, rgb(96, 100, 110));
-  canvas.fillRoundRect(cx + 1, cy + 1, 7, 6, 3, rgb(132, 136, 146));
-  canvas.fillRoundRect(cx + 2, cy + 2, 4, 3, 2, rgb(178, 182, 192));
-  canvas.drawPixel(cx + 6, cy + 5, rgb(80, 84, 94)); canvas.drawPixel(cx + 5, cy + 6, rgb(80, 84, 94));
-}
-
-static void drawGrass(int ox) {
-  for (int y = 0; y < GH; y++) for (int x = 0; x < GW; x++) {
-    uint16_t c = ((x + y) & 1) ? rgb(30, 88, 48) : rgb(34, 98, 54);
-    canvas.fillRect(ox + X0 + x * CS, Y0 + y * CS, CS, CS, c);
-    int h = (x * 7 + y * 13) % 11;
-    if (h < 3) { int tx_ = ox + X0 + x * CS + 2 + h * 2, ty_ = Y0 + y * CS + 3 + (h & 1) * 3; canvas.drawPixel(tx_, ty_, rgb(52, 126, 66)); canvas.drawPixel(tx_ + 1, ty_ - 1, rgb(52, 126, 66)); }
-  }
-}
-
-static void drawFrame(int ox) {
-  uint16_t c1 = rgb(92, 70, 46), c2 = rgb(60, 44, 28), c3 = rgb(130, 102, 70);
-  canvas.drawRect(ox + X0 - 1, Y0 - 1, GW * CS + 2, GH * CS + 2, c3);
-  canvas.drawRect(ox + X0 - 2, Y0 - 2, GW * CS + 4, GH * CS + 4, c1);
-  canvas.drawRect(ox + X0 - 3, Y0 - 3, GW * CS + 6, GH * CS + 6, c2);
+static void drawRock(int x, int y, int pop, int ox) {
+  int cx = ox + X0 + x * CS + 4, cy = Y0 + y * CS + 4;
+  for (int dx = -4; dx <= 4; dx++) grassShade(cx + dx, cy + 5);
+  int lift = pop < 12 ? (12 - pop) / 2 : 0;                        // le rocher tombe en place
+  if (pop < 12 && (pop & 2)) return;
+  blit(S_ROCK, cx - 5, cy - 4 - lift);
 }
 
 static void renderTitle() {
-  for (int y = 0; y < SCR_H; y += 3) canvas.fillRect(0, y, SCR_W, 3, mixc(rgb(26, 80, 46), rgb(14, 44, 28), y * 256 / SCR_H));
-  for (int y = 0; y < 9; y++) for (int x = 0; x < 15; x++) if ((x + y) & 1) canvas.fillRect(x * 16, y * 16, 16, 16, rgb(30, 90, 52));
+  if (fb) {
+    drawLawn(0); drawHedge(0);
+    for (int y = 0; y < 17; y++) for (int x = 0; x < 240; x++) fb[y * 240 + x] = (x + y) % 7 ? IF_ + 1 : IF_;
+    drawFruit(206, 96, 0, animT);
+  }
   int N = 46; float t = animT * 0.05f;
   for (int i = 0; i < N; i++) {                                 // serpent qui ondule en travers de l'ecran
     float hx_ = fmodf(t * 52.0f, 500.0f) - 30.0f, xx = hx_ - i * 4.6f;
     fx[i] = xx; fy[i] = 104 + sinf(xx * 0.045f + t) * 12;
   }
   float hdx = fx[0] - fx[1], hdy = fy[0] - fy[1], hl = sqrtf(hdx * hdx + hdy * hdy); if (hl < 0.01f) hl = 1; hdx /= hl; hdy /= hl;
-  drawBody(fx, fy, N, hdx, hdy, 99, false, false, animT, (animT % 70) < 16 ? (animT % 70) : 0);
-  drawApple(206, 96, false, animT);
+  if (fb) drawBody(fx, fy, N, hdx, hdy, 99, false, false, animT, (animT % 70) < 16 ? (animT % 70) : 0, true);
+  else { canvas.fillScreen(PAL[IG + 1]); drawBody(fx, fy, N, hdx, hdy, 99, false, false, animT, (animT % 70) < 16 ? (animT % 70) : 0); }
+  canvas.fillRoundRect(28, 6, 184, 74, 6, PAL[IW]); canvas.fillRoundRect(30, 8, 180, 70, 5, PAL[IW + 1]);
+  canvas.drawRoundRect(30, 8, 180, 70, 5, PAL[IW + 3]);
   static const char* TT = "SNAKE";
   for (int i = 0; i < 5; i++) {
-    int x = 40 + i * 30, y = 12 + (int)(sinf(animT * 0.08f + i * 0.8f) * 4); char ch[2] = {TT[i], 0};
-    txt(ch, x + 2, y + 3, &fonts::Font4, rgb(6, 30, 16), textdatum_t::top_left, 1.6f);
-    txt(ch, x, y, &fonts::Font4, mixc(rgb(100, 230, 110), rgb(255, 230, 90), i * 55), textdatum_t::top_left, 1.6f);
+    int x = 48 + i * 30, y = 14 + (int)(sinf(animT * 0.08f + i * 0.8f) * 3); char ch[2] = {TT[i], 0};
+    txt(ch, x + 2, y + 3, &fonts::Font4, PAL[CBK], textdatum_t::top_left, 1.6f);
+    txt(ch, x, y, &fonts::Font4, i & 1 ? PAL[CGD] : PAL[IB + 3], textdatum_t::top_left, 1.6f);
   }
   char b[24];
-  if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 66, &fonts::Font2, TFT_WHITE, rgb(10, 30, 16), textdatum_t::top_center);
-  if (best > 0) { snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 46, &fonts::Font2, rgb(255, 224, 120), textdatum_t::top_center); }
+  if (best > 0) { snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 50, &fonts::Font2, PAL[CGD], textdatum_t::top_center); }
+  if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 64, &fonts::Font0, TFT_WHITE, PAL[CBK], textdatum_t::top_center);
 }
 
 static void render() {
   if (state == TITLE) { renderTitle(); return; }
   int ox = shake > 0 ? ((shake & 1) ? 2 : -2) : 0;
-  canvas.fillScreen(rgb(8, 22, 14));
-  drawGrass(ox);
-  // rochers
-  for (int i = 0; i < nrocks; i++) drawRock(rocks[i].x, rocks[i].y, rocks[i].pop);
-  // pommes
-  if (ax >= 0) drawApple(ox + X0 + ax * CS + 4, Y0 + ay * CS + 4, false, animT);
-  if (gx >= 0) { if (gT > 90 || (gT / 5) & 1) drawApple(ox + X0 + gx * CS + 4, Y0 + gy * CS + 4, true, animT); }
+  if (!fb) { canvas.fillScreen(PAL[IG + 1]); }
+  else {
+    drawLawn(ox); drawHedge(ox);
+    for (int i = 0; i < nrocks; i++) drawRock(rocks[i].x, rocks[i].y, rocks[i].pop, ox);
+    if (ax >= 0) drawFruit(ox + X0 + ax * CS + 4, Y0 + ay * CS + 4, fruitPick, animT);
+    if (gx >= 0 && (gT > 90 || (gT / 5) & 1)) drawFruit(ox + X0 + gx * CS + 4, Y0 + gy * CS + 4, 3, animT);
+    drawHud();
+  }
   // serpent : positions interpolees entre le tick precedent et l'actuel
   float p = state == PLAY ? tickAcc / interval : 1.0f; if (p > 1) p = 1;
   int cnt = n;
@@ -301,19 +401,14 @@ static void render() {
     float l = sqrtf(tx_ * tx_ + ty_ * ty_); if (l < 0.01f) l = 1; hdx = tx_ / l; hdy = ty_ / l;
   }
   int tg = (animT % 110) < 18 ? (animT % 110) : 0;
-  drawBody(fx, fy, cnt, hdx, hdy, bulge, dead, state == DYING && (deadT / 4) % 2 == 0, animT, tg);
-  for (auto &pp : parts) if (pp.life > 0) canvas.fillRect((int)pp.x, (int)pp.y, 2, 2, pp.life > 8 ? pp.c : mixc(pp.c, rgb(30, 90, 50), 128));
-  drawFrame(ox);
-  // barre superieure
-  canvas.fillRect(0, 0, SCR_W, 14, rgb(10, 24, 16)); canvas.drawFastHLine(0, 14, SCR_W, rgb(92, 70, 46));
-  char b[24];
-  canvas.fillCircle(8, 7, 4, rgb(220, 40, 44)); canvas.fillRect(8, 1, 3, 2, rgb(60, 190, 70));
-  snprintf(b, sizeof b, "%lu", (unsigned long)score); txt(b, 16, -1, &fonts::Font2, TFT_WHITE);
-  snprintf(b, sizeof b, L("LEVEL %d", "NIVEAU %d"), level); txt(b, SCR_W / 2, 3, &fonts::Font0, rgb(150, 220, 160), textdatum_t::top_center);
-  snprintf(b, sizeof b, "%lu", (unsigned long)best); txt(b, SCR_W - 4, -1, &fonts::Font2, rgb(255, 224, 120), textdatum_t::top_right);
-  if (gx >= 0 && state == PLAY) {                               // temps restant de la pomme doree
-    int w = gT * 40 / GOLD_TIME; canvas.fillRect(SCR_W / 2 + 40, 4, 40, 6, rgb(60, 44, 10)); canvas.fillRect(SCR_W / 2 + 40, 4, w, 6, rgb(255, 205, 40)); canvas.drawRect(SCR_W / 2 + 40, 4, 40, 6, rgb(190, 120, 10));
+  drawBody(fx, fy, cnt, hdx, hdy, bulge, dead, state == DYING && (deadT / 4) % 2 == 0, animT, tg, fb != nullptr);
+  for (auto &pp : parts) if (pp.life > 0) canvas.fillRect((int)pp.x, (int)pp.y, 2, 2, pp.life > 8 ? pp.c : mixc(pp.c, PAL[IG + 2], 128));
+  if (!fb) {                                                    // repli sans tampon : bandeau simple
+    canvas.fillRect(0, 0, SCR_W, 14, PAL[IW + 1]);
+    char b[24]; snprintf(b, sizeof b, "%lu", (unsigned long)score); txt(b, 16, -1, &fonts::Font2, TFT_WHITE);
+    snprintf(b, sizeof b, "%lu", (unsigned long)best); txt(b, SCR_W - 4, -1, &fonts::Font2, PAL[CGD], textdatum_t::top_right);
   }
+  char b[16]; snprintf(b, sizeof b, "LV%d", level); txt(b, 102, 4, &fonts::Font0, PAL[IP + 3], textdatum_t::top_right);
   if (state == PAUSED) ui::pause();
   if (state == OVER) ui::gameOver("GAME OVER", score, best, (score) > 0 && (uint32_t)(score) >= (uint32_t)(best));
 }
@@ -343,9 +438,9 @@ void loop() {
 }
 
 void icon(int x, int y) {
-  for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) canvas.fillRect(x + i * 16, y + j * 16, 16, 16, ((i + j) & 1) ? rgb(30, 88, 48) : rgb(36, 102, 56));
-  canvas.fillRoundRect(x, y, 64, 3, 0, rgb(60, 44, 28)); canvas.fillRect(x, y + 61, 64, 3, rgb(60, 44, 28));
-  canvas.fillRect(x, y, 3, 64, rgb(60, 44, 28)); canvas.fillRect(x + 61, y, 3, 64, rgb(60, 44, 28));
+  for (int j = 0; j < 7; j++) for (int i = 0; i < 7; i++) canvas.fillRect(x + 4 + i * 8, y + 4 + j * 8, 8, 8, ((i + j) & 1) ? PAL[IG + 2] : PAL[IG + 1]);   // pelouse
+  for (int k = 0; k < 4; k++) canvas.drawRect(x + k, y + k, 64 - 2 * k, 64 - 2 * k, k == 0 ? PAL[IF_] : k == 3 ? PAL[IG] : PAL[IF_ + 2]);   // haie
+  canvas.drawPixel(x + 12, y + 20, PAL[IP + 4]); canvas.drawPixel(x + 46, y + 14, PAL[IT + 4]); canvas.drawPixel(x + 20, y + 50, PAL[IB + 4]);
   static float ix[40], iy[40]; int N = 34;
   for (int i = 0; i < N; i++) {                                 // un S : la tete en haut a droite
     float u = i / (float)(N - 1);
@@ -354,7 +449,7 @@ void icon(int x, int y) {
   }
   float hdx = ix[0] - ix[1], hdy = iy[0] - iy[1], l = sqrtf(hdx * hdx + hdy * hdy); if (l < 0.01f) l = 1; hdx /= l; hdy /= l;
   drawBody(ix, iy, N, hdx, hdy, 99, false, false, 0, 6);
-  drawApple(x + 52, y + 50, false, 0);
+  blit565(S_APPLE, x + 48, y + 45, PAL + IB);
 }
 
 void preview(int cx, int cy) {

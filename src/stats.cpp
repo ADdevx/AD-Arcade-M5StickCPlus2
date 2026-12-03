@@ -8,7 +8,7 @@
 
 namespace stats {
 
-static const int N = trophy::T_COUNT;
+static const int N = trophy::T_GAMES;   // temps de jeu par jeu du menu
 static uint32_t secs[N], plays[N], msAcc[N];
 static bool loaded = false, dirty = false;
 static uint32_t lastTick = 0, lastFlush = 0;
