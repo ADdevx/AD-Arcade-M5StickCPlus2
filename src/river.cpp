@@ -4,6 +4,7 @@
 //  Les obstacles sont poses AUTOUR d'un "couloir" libre qui suit la riviere : on peut toujours passer.
 // ============================================================================
 #include "common.h"
+#include "river_art.h"
 
 namespace river {
 
@@ -51,12 +52,14 @@ static void makeSeg(Seg &s) {
 static void reset() {
   bx = 120; bv = 0; tf = 0; spd = 1.8f * dif(0.9f, 1.0f, 1.1f); dist = 0; off = 0; spawnAcc = 30; lives = difi(5, 3, 2); invul = 0; endT = 0; steps = 0; score = 0; bonus = 0; shake = 0; rowN = 0; coins = 0; nRows = 0; corrPrev = -1000;
   curDir = 0; curW = tgtW = 104; cxPrev = 120;
-  for (auto &s : seg) makeSeg(s);
+  for (int i = NSEG - 1; i >= 0; i--) makeSeg(seg[i]);         // du bas vers le haut : les segments suivants (crees en haut) continuent la riviere sans decrochage
   for (auto &o : objs) o.on = false;
   for (auto &p : pops) p.t = 0;
   for (auto &p : parts) p.t = 0;
 }
+static void initArt();
 void begin() {
+  initArt();
   pr.begin(dns("river"), false); best = pr.getInt("best", 0);
   tilt::load();
   reset(); state = TITLE; last = 0; acc = 0;
@@ -173,134 +176,130 @@ static void step() {
 }
 
 // --------------------------------------------------------------------------- dessin
-static uint32_t hash(uint32_t v) { v *= 2654435761u; v ^= v >> 15; v *= 2246822519u; return v ^ (v >> 13); }
 
-static void drawTree(int x, int y, bool pine) {
-  canvas.fillEllipse(x + 4, y + 8, 9, 3, rgb(34, 96, 48));                                      // ombre
-  if (pine) {
-    canvas.fillRect(x - 1, y + 3, 3, 6, rgb(92, 62, 36));
-    for (int k = 0; k < 3; k++) { int w = 9 - k * 2, yy = y + 4 - k * 6; canvas.fillTriangle(x - w, yy, x + w, yy, x, yy - 9, k == 0 ? rgb(22, 84, 44) : (k == 1 ? rgb(28, 100, 52) : rgb(38, 118, 62))); canvas.drawLine(x, yy - 9, x - w, yy, rgb(70, 150, 90)); }
-  } else {
-    canvas.fillRect(x - 1, y + 3, 3, 6, rgb(92, 62, 36));
-    canvas.fillCircle(x + 2, y + 2, 8, rgb(22, 80, 40)); canvas.fillCircle(x, y, 8, rgb(30, 110, 50));
-    canvas.fillCircle(x - 3, y - 3, 5, rgb(52, 148, 72)); canvas.fillCircle(x - 4, y - 4, 2, rgb(120, 200, 116)); canvas.drawPixel(x + 3, y - 1, rgb(60, 130, 60));
-  }
+// ----------------------------------------------------------------------------- dessin (remaster 16 bits, art : tools/art/river_art.py)
+// Berges, eau, rochers, troncs et pieces : indices de palette dans idxBuffer() ; kayak sur le canvas (couleurs du skin).
+using namespace rvart;
+enum { IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35, IK = 40 };
+static const uint8_t CWH = 45, CBK = 46, CGD = 47;
+static uint8_t* fb = nullptr; static bool swap16 = true;
+static inline uint16_t sw(uint16_t c) { return swap16 ? (uint16_t)((c >> 8) | (c << 8)) : c; }
+static inline void pset(int x, int y, uint8_t c) { if ((unsigned)x < 240 && (unsigned)y < 135) fb[y * 240 + x] = c; }
+template <typename Fn> static void forPix(uint8_t id, Fn fn) {
+  const Spr& s = SPR[id]; const int w = s.w, h = s.h; const uint8_t* d = BLOB + s.off;
+  if (s.fmt == 0) { const uint8_t* lut = d; const uint8_t* px = d + s.nlut; int n = 0;
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++, n++) { uint8_t b = px[n >> 1]; uint8_t v = (n & 1) ? (b & 15) : (b >> 4); if (v) fn(i, j, lut[v - 1]); } }
+  else { int n = 0, tot = w * h; const uint8_t* p = d;
+    while (n < tot) { int run = p[0]; uint8_t c = p[1]; p += 2; if (c != 255) for (int k = 0; k < run; k++) { int m = n + k, j = m / w; fn(m - j * w, j, c); } n += run; } }
 }
-static void drawBush(int x, int y) {
-  canvas.fillEllipse(x + 2, y + 4, 6, 2, rgb(34, 96, 48));
-  canvas.fillCircle(x, y, 5, rgb(40, 125, 56)); canvas.fillCircle(x - 2, y - 1, 3, rgb(70, 160, 80));
-  canvas.fillCircle(x + 3, y - 2, 1, rgb(230, 90, 120)); canvas.drawPixel(x - 3, y + 1, rgb(250, 220, 90)); canvas.drawPixel(x + 1, y + 2, rgb(230, 90, 120));
+static void blit(uint8_t id, int x, int y) { forPix(id, [&](int i, int j, uint8_t c) { pset(x + i, y + j, c); }); }
+static void blit565(uint8_t id, int x, int y, const uint16_t* R) {             // R : rampe terre-cuite remplacee (skin du kayak), nullptr = palette
+  forPix(id, [&](int i, int j, uint8_t c) { canvas.drawPixel(x + i, y + j, (R && c >= IT && c < IT + 5) ? R[c - IT] : PAL[c]); });
 }
-static void drawBoulder(int x, int y) { canvas.fillEllipse(x + 1, y + 2, 7, 5, rgb(60, 80, 58)); canvas.fillEllipse(x, y, 6, 4, rgb(125, 130, 135)); canvas.fillEllipse(x - 1, y - 1, 3, 2, rgb(170, 175, 180)); canvas.drawPixel(x + 3, y + 1, rgb(90, 94, 100)); }
-static void drawReeds(int x, int y) {
-  for (int i = -3; i <= 3; i += 2) { int sw = (int)(sinf(animT * 0.08f + i) * 1.2f); canvas.drawLine(x + i, y + 4, x + i + (i > 0 ? 1 : -1) + sw, y - 6, rgb(90, 150, 60)); }
-  canvas.fillRect(x - 1, y - 8, 2, 4, rgb(120, 80, 40)); canvas.fillRect(x + 2, y - 6, 2, 3, rgb(120, 80, 40));
+static void convert() {
+  uint16_t* out = (uint16_t*)canvas.getBuffer(); uint16_t lut[48];
+  for (int i = 0; i < 48; i++) lut[i] = sw(PAL[i]);
+  for (int i = 0; i < 240 * 135; i++) out[i] = lut[fb[i]];
 }
-
-static void drawRock(int x, int y, int r) {
+static void kayakRamp(uint16_t* R) {
+  if (skin::c(0, 1) == 1) { for (int i = 0; i < 5; i++) R[i] = PAL[IT + i]; return; }
+  uint16_t a = skin::c(0, 0), s = skin::c(1, 0), h = skin::c(2, 0); R[0] = mixc(s, 0, 150); R[1] = s; R[2] = a; R[3] = mixc(a, h, 128); R[4] = h;
+}
+static void drawKayak(int x, int y, float lean) {
+  (void)lean;
+  uint16_t R[5]; kayakRamp(R);
+  for (int k = 1; k < 8; k++) { int w = 3 + k * 2, yy = y + 14 + k * 4; uint16_t c = k < 4 ? PAL[CWH] : PAL[IB + 4]; canvas.drawFastHLine(x - w - 1, yy, 2, c); canvas.drawFastHLine(x + w, yy, 2, c); }   // sillage en V
+  canvas.fillEllipse(x + 1, y + 3, 6, 15, PAL[IB]);                                                     // ombre
+  blit565(S_KAYAK + ((animT / 8) & 3), x - 17, y - 19, R);
+}
+static void foam(int x, int y, int r) {                    // ecume autour d'un rocher (2 anneaux qui respirent) + sillage
   int f = (animT / 6) & 1;
-  for (int k = 1; k <= 4; k++) canvas.drawPixel(x - r + (k & 1) * 2, y + r + 2 + k * 2, rgb(150, 205, 240)), canvas.drawPixel(x + r - (k & 1) * 2, y + r + 2 + k * 2, rgb(150, 205, 240));   // sillage
-  canvas.fillEllipse(x, y + 1, r + 5 + f, r + 4, rgb(120, 180, 225));                           // ecume : deux anneaux
-  canvas.fillEllipse(x, y + 1, r + 3 + f, r + 2, rgb(190, 225, 248));
-  canvas.fillEllipse(x + 1, y + 2, r, r - 1, rgb(36, 56, 72));
-  canvas.fillCircle(x, y, r, rgb(108, 114, 122)); canvas.fillCircle(x - r / 3, y - r / 3, r / 2, rgb(168, 175, 184)); canvas.fillCircle(x + r / 3, y + r / 3, r / 3, rgb(84, 90, 98));
-  canvas.drawPixel(x - r / 2, y - r / 2, rgb(225, 230, 235)); canvas.drawFastHLine(x - r / 3, y + r / 4, r / 2, rgb(70, 140, 80));       // reflet + mousse
+  for (int dy = -r - 6; dy <= r + 6; dy++) for (int dx = -r - 7; dx <= r + 7; dx++) {
+    float e1 = (float)(dx * dx) / ((r + 5 + f) * (r + 5 + f)) + (float)(dy * dy) / ((r + 4) * (r + 4));
+    float e2 = (float)(dx * dx) / ((r + 3 + f) * (r + 3 + f)) + (float)(dy * dy) / ((r + 2) * (r + 2));
+    if (e2 <= 1) pset(x + dx, y + 1 + dy, ((dx + dy) & 1) ? CWH : IB + 4); else if (e1 <= 1) pset(x + dx, y + 1 + dy, IB + 3);
+  }
+  for (int k = 1; k <= 4; k++) { pset(x - r + (k & 1) * 2, y + r + 2 + k * 2, IB + 4); pset(x + r - (k & 1) * 2, y + r + 2 + k * 2, IB + 4); }
 }
 static void drawLog(const Obj &o) {
   float ca = cosf(o.b), sa = sinf(o.b);
-  int x1 = (int)(o.x - ca * o.a), y1 = (int)(o.y - sa * o.a), x2 = (int)(o.x + ca * o.a), y2 = (int)(o.y + sa * o.a);
-  canvas.drawLine(x1 - 1, y1 + 5, x2 - 1, y2 + 5, rgb(30, 70, 120));                             // ombre
-  for (int k = -3; k <= 3; k++) canvas.drawLine(x1 + k, y1, x2 + k, y2, k == -3 || k == 3 ? rgb(70, 44, 24) : (k < 0 ? rgb(150, 100, 56) : (k == 0 ? rgb(175, 122, 70) : rgb(112, 72, 40))));
-  for (int s = 1; s < 5; s++) { int bx2 = x1 + (x2 - x1) * s / 5, by2 = y1 + (y2 - y1) * s / 5; canvas.drawFastHLine(bx2 - 3, by2, 7, rgb(96, 62, 34)); }  // ecorce
-  canvas.fillCircle(x2, y2, 4, rgb(205, 165, 105)); canvas.drawCircle(x2, y2, 2, rgb(150, 105, 62)); canvas.drawCircle(x2, y2, 4, rgb(110, 74, 40)); canvas.fillCircle(x1, y1, 4, rgb(100, 66, 36));
-  canvas.fillTriangle((x1 + x2) / 2, (y1 + y2) / 2 - 3, (x1 + x2) / 2 + 4, (y1 + y2) / 2 - 8, (x1 + x2) / 2 + 2, (y1 + y2) / 2 - 2, rgb(90, 60, 34));   // petite branche
-  canvas.drawLine(x1 - 3, y1 + 6, x2 - 3, y2 + 6, rgb(190, 225, 248));                           // ecume sous le tronc
+  float x1 = o.x - ca * o.a, y1 = o.y - sa * o.a, x2 = o.x + ca * o.a, y2 = o.y + sa * o.a;
+  int n = (int)(o.a * 2) + 1;
+  for (int i = 0; i <= n; i++) { float t = (float)i / n; int x = (int)(x1 + (x2 - x1) * t), y = (int)(y1 + (y2 - y1) * t);
+    pset(x - 3, y + 6, CWH); pset(x - 1, y + 5, IB);                                                    // ecume + ombre
+    for (int k = -3; k <= 3; k++) { uint8_t c = (k == -3 || k == 3) ? IW : (k < 0 ? IW + 3 : (k == 0 ? IW + 4 : IW + 2)); if (i % 7 == 3 && k > -3 && k < 3) c = IW + 1; pset(x + k, y, c); } }
+  for (int dy = -4; dy <= 4; dy++) for (int dx = -4; dx <= 4; dx++) { int d = dx * dx + dy * dy; if (d > 17) continue;
+    pset((int)x2 + dx, (int)y2 + dy, d > 12 ? IW : (d > 5 && d < 9 ? IW + 3 : IP + 3)); pset((int)x1 + dx, (int)y1 + dy, d > 12 ? IW : IW + 1); }   // cernes du bois
+  int mx = (int)o.x, my = (int)o.y; for (int k = 0; k < 5; k++) pset(mx + k, my - 3 - k, IW + 1);       // petite branche
+  pset(mx + 4, my - 8, IG + 3); pset(mx + 5, my - 8, IG + 4);
 }
-static void drawCoin(int x, int y) {
-  int bob = (int)(sinf(animT * 0.2f + x) * 1.5f);
-  int w = (int)(fabsf(cosf(animT * 0.15f + y * 0.1f)) * 5) + 1;                                   // la piece tourne
-  canvas.fillEllipse(x, y + bob, w + 1, 5, rgb(180, 120, 20)); canvas.fillEllipse(x, y + bob, w, 4, rgb(255, 205, 50));
-  if (w > 3) { canvas.drawEllipse(x, y + bob, w - 2, 2, rgb(220, 150, 30)); canvas.drawPixel(x - 2, y + bob - 2, TFT_WHITE); }
-  if (((animT + x) & 31) < 3) { canvas.drawPixel(x + 6, y + bob - 5, TFT_WHITE); canvas.drawFastVLine(x + 6, y + bob - 7, 5, rgb(255, 250, 200)); canvas.drawFastHLine(x + 4, y + bob - 5, 5, rgb(255, 250, 200)); }
-}
-static void drawKayak(int x, int y, float lean) {
-  int l = (int)(lean * 2);
-  // sillage en V + vague d'etrave
-  for (int k = 1; k < 8; k++) { int w = 3 + k * 2, yy = y + 10 + k * 4; uint16_t c = k < 4 ? rgb(225, 242, 252) : rgb(170, 210, 240); canvas.drawFastHLine(x - w - l - 1, yy, 2, c); canvas.drawFastHLine(x + w - l, yy, 2, c); }
-  canvas.drawFastHLine(x - 5 - l, y - 15, 3, rgb(230, 245, 255)); canvas.drawFastHLine(x + 3 - l, y - 15, 3, rgb(230, 245, 255));
-  canvas.fillEllipse(x + 1, y + 3, 6, 13, rgb(28, 64, 112));                                  // ombre
-  canvas.fillEllipse(x, y, 5, 13, skin::c(1, rgb(214, 96, 24)));                                          // coque (flanc sombre)
-  canvas.fillEllipse(x - 1, y, 4, 12, skin::c(0, rgb(245, 126, 32)));
-  canvas.fillTriangle(x - 3, y - 8, x + 3, y - 8, x, y - 17, skin::c(0, rgb(245, 126, 32)));              // proue
-  canvas.fillTriangle(x - 3, y + 8, x + 3, y + 8, x, y + 16, skin::c(1, rgb(214, 96, 24)));               // poupe
-  canvas.drawLine(x, y - 17, x, y + 16, skin::c(3, rgb(255, 206, 100)));                                  // liston
-  canvas.fillEllipse(x, y - 1, 4, 6, rgb(38, 40, 52));                                        // cockpit
-  // pagayeur : le bras et la pagaie suivent le rythme de la nage
-  float ph = sinf(animT * 0.22f) * 0.5f;
-  int pdx = (int)(cosf(ph) * 12), pdy = (int)(sinf(ph) * 12);
-  int lx = x - pdx, ly = y - 3 - pdy, rx = x + pdx, ry = y - 3 + pdy;
-  canvas.drawLine(lx, ly, rx, ry, rgb(214, 214, 220));
-  canvas.fillEllipse(lx, ly, 2, 3, rgb(56, 78, 112)); canvas.fillEllipse(rx, ry, 2, 3, rgb(56, 78, 112));
-  if (pdy > 6) canvas.drawFastHLine(rx - 3, ry + 4, 7, rgb(220, 240, 252));                    // pagaie qui plonge
-  if (pdy < -6) canvas.drawFastHLine(lx - 3, ly + 4, 7, rgb(220, 240, 252));
-  canvas.fillEllipse(x, y - 1, 4, 3, rgb(226, 58, 58));                                       // gilet
-  canvas.drawLine(x - 3, y - 2, x - pdx / 2, y - 3 - pdy / 2, rgb(240, 200, 160)); canvas.drawLine(x + 3, y - 2, x + pdx / 2, y - 3 + pdy / 2, rgb(240, 200, 160));   // bras
-  canvas.fillCircle(x, y - 4, 3, rgb(250, 215, 60)); canvas.fillRect(x - 3, y - 4, 6, 1, rgb(60, 60, 70)); canvas.drawPixel(x - 1, y - 6, rgb(255, 245, 170));   // casque
+static void initArt() { fb = idxBuffer(); canvas.drawPixel(0, 0, 0x1234); swap16 = ((uint16_t*)canvas.getBuffer())[0] != 0x1234; }
+static inline uint32_t hsh(int x, int y, int sd) { return (((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u) ^ ((uint32_t)sd * 83492791u)) & 0xffff; }
+// chiffres pixel 3x5 doubles
+static const uint16_t DIG[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7292, 0x7BEF, 0x7BCF};
+static void digits(const char* s, int x, int y, uint8_t col) {
+  for (; *s; s++, x += 8) { if (*s < '0' || *s > '9') continue; uint16_t g = DIG[*s - '0'];
+    for (int pass = 0; pass < 2; pass++) for (int j = 0; j < 5; j++) for (int i = 0; i < 3; i++) if (g & (1 << (14 - (j * 3 + i))))
+      for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) pset(x + i * 2 + a + (pass ? 0 : 1), y + j * 2 + b + (pass ? 0 : 1), pass ? col : CBK); }
 }
 
 static void render() {
+  if (!fb) { canvas.fillScreen(PAL[IB + 2]); return; }
   int ox = shake > 0 ? (int)rnd(0, 2) - 1 : 0;
-  const uint16_t g1 = rgb(48, 128, 60), g2 = rgb(42, 116, 54), g3 = rgb(70, 158, 78), gd = rgb(34, 100, 46);
   for (int y = 0; y < SCR_H; y++) {
     float l, r, c; edges(y, l, r, c);
-    int li = (int)l, ri = (int)r;
-    uint32_t wr = (uint32_t)((int)dist - y + 100000);
-    canvas.drawFastHLine(0, y, SCR_W, ((y + (int)off) / 10) & 1 ? g2 : g1);                       // herbe rayee
-    uint32_t gh = hash(wr * 7 + 1);
-    for (int k = 0; k < 3; k++) { int gx = (int)((gh >> (k * 8)) % SCR_W); canvas.drawPixel(gx, y, (k & 1) ? g3 : gd); if (k == 0) canvas.drawPixel(gx, y - 1, g3); }
-    if ((gh & 63) == 5) canvas.drawPixel((int)((gh >> 8) % SCR_W), y, rgb(250, 230, 110));        // fleurs
-    canvas.drawFastHLine(li - 7, y, 3, rgb(222, 200, 140)); canvas.drawFastHLine(li - 4, y, 4, rgb(176, 156, 108));   // sable puis sable mouille
-    canvas.drawFastHLine(ri, y, 4, rgb(176, 156, 108)); canvas.drawFastHLine(ri + 4, y, 3, rgb(222, 200, 140));
-    uint16_t water = ((wr / 16) & 1) ? rgb(30, 100, 190) : rgb(36, 112, 200);
-    canvas.drawFastHLine(li, y, ri - li, water);
-    canvas.drawFastHLine(li, y, 5, ((wr / 16) & 1) ? rgb(62, 150, 206) : rgb(70, 160, 212));       // eau peu profonde, plus claire
-    canvas.drawFastHLine(ri - 5, y, 5, ((wr / 16) & 1) ? rgb(62, 150, 206) : rgb(70, 160, 212));
-    canvas.drawFastHLine(li + 5, y, 3, ((wr / 16) & 1) ? rgb(44, 124, 200) : rgb(48, 132, 206));
-    canvas.drawFastHLine(ri - 8, y, 3, ((wr / 16) & 1) ? rgb(44, 124, 200) : rgb(48, 132, 206));
-    uint32_t h = hash(wr);
-    int wd = ri - li - 24 > 1 ? ri - li - 24 : 1;
-    if ((h & 7) == 0) { int dx = li + 6 + (int)((h >> 8) % (uint32_t)wd); canvas.drawFastHLine(dx, y, 6 + (int)((h >> 4) & 7), rgb(92, 166, 232)); }         // rides claires
-    if (((h >> 3) & 15) == 1) { int dx = li + 6 + (int)((h >> 12) % (uint32_t)wd); canvas.drawFastHLine(dx, y, 5 + (int)((h >> 5) & 3), rgb(24, 86, 170)); }    // creux sombres
-    if ((((h >> 14) + animT / 6) & 31) == 0) { int dx = li + 6 + (int)((h >> 9) % (uint32_t)wd); canvas.drawPixel(dx, y, rgb(235, 248, 255)); }                // reflets
-    if (((wr + animT / 4) & 7) < 2) { canvas.drawPixel(li + 1, y, rgb(215, 235, 250)); canvas.drawPixel(ri - 2, y, rgb(215, 235, 250)); }
-    canvas.drawPixel(li, y, rgb(200, 232, 248)); canvas.drawPixel(ri - 1, y, rgb(200, 232, 248));
+    int li = (int)l, ri = (int)r; uint8_t* row = fb + y * 240;
+    int wy = (int)dist - y + 100000;
+    for (int x = 0; x < 240; x++) {
+      uint8_t v;
+      if (x < li - 7 || x >= ri + 7) {                                                           // herbe (bandes de tonte + touffes + fleurs)
+        uint32_t h = hsh(x, wy, 3); v = (((wy / 10) & 1) && ((x + wy) & 1)) ? IG + 1 : IG + 2;   // bandes de tonte douces (tramees)
+        if (h % 23 == 0) v = IG + 3; else if (h % 29 == 0) v = IG; else if (h % 211 == 0) v = (h & 256) ? IP + 4 : IT + 4;
+      } else if (x < li - 3 || x >= ri + 3) v = ((x + wy) & 1) ? IE + 4 : IE + 3;                 // sable
+      else if (x < li || x >= ri) v = IE + 2;                                                     // sable mouille
+      else if (x < li + 2 || x >= ri - 2) v = ((wy + animT / 4) & 7) < 2 ? CWH : IB + 4;          // vaguelettes du bord
+      else if (x < li + 6 || x >= ri - 6) v = IB + 3;                                             // eau peu profonde
+      else v = ((x + y) & 1) && ((wy / 16) & 1) ? IB + 1 : IB + 2;                                // eau, bandes tramees
+      row[x] = v;
+    }
+    uint32_t h = hsh(wy, 7, 11); int wd = ri - li - 24 > 1 ? ri - li - 24 : 1;
+    if ((h & 7) == 0) { int dx = li + 6 + (int)((h >> 3) % (uint32_t)wd), n = 6 + (int)((h >> 4) & 7); for (int k = 0; k < n; k++) pset(dx + k, y, IB + 3); }       // rides claires
+    if (((h >> 3) & 15) == 1) { int dx = li + 6 + (int)((h >> 7) % (uint32_t)wd), n = 5 + (int)((h >> 5) & 3); for (int k = 0; k < n; k++) pset(dx + k, y, IB); } // creux
+    if ((((h >> 9) + animT / 6) & 31) == 0) pset(li + 6 + (int)((h >> 2) % (uint32_t)wd), y, CWH);                                                               // reflets
   }
-  // decor des berges
+  // decor des berges (foret d'Emberwood)
   for (int i = 0; i < NSEG; i++) {
-    int y = i * SEGH - SEGH * (PRE + 1) + (int)off + 1; if (y < -12 || y > SCR_H + 12) continue;
+    int y = i * SEGH - SEGH * (PRE + 1) + (int)off + 1; if (y < -50 || y > SCR_H + 12) continue;
     float l, r, c; edges(y, l, r, c);
     for (int side = 0; side < 2; side++) {
       int t = side ? seg[i].dr : seg[i].dl; if (!t) continue; int o = side ? seg[i].orr : seg[i].ol;
       int x = side ? (int)r + 10 + o : (int)l - 10 - o;
-      if (x < -10 || x > SCR_W + 10) continue;
-      if (t == 1) drawTree(x, y, (o & 1) != 0); else if (t == 2) drawBush(x, y); else if (t == 3) drawBoulder(x, y); else drawReeds(x, y);
+      if (x < -24 || x > SCR_W + 24) continue;
+      uint8_t id; switch (t) { case 1: id = (o & 1) ? S_PINE : S_OAK; break; case 2: id = (o % 3 == 0) ? S_FERN + ((animT / 16) & 1) : (o % 3 == 1 ? S_MUSH : S_BUSH); break; case 3: id = (o & 1) ? S_BOULDER : S_STUMP; break; default: id = S_REEDS + ((animT / 14 + o) & 1); }
+      blit(id, x - SPR[id].w / 2, y + 8 - SPR[id].h);
     }
   }
-  // objets
-  for (auto &o : objs) if (o.on) { if (o.type == 0) drawRock((int)o.x, (int)o.y, (int)o.a); else if (o.type == 1) drawLog(o); else drawCoin((int)o.x, (int)o.y); }
-  if (state != OVER || (animT & 8)) if (invul == 0 || (animT & 4)) drawKayak((int)bx + ox, BY, bv / 4.0f);
-  for (auto &p : parts) if (p.t > 0) { uint16_t c = p.t > 8 ? TFT_WHITE : rgb(190, 225, 248); canvas.drawPixel((int)p.x, (int)p.y, c); if (p.t > 12) canvas.drawPixel((int)p.x + 1, (int)p.y, c); }
-  for (auto &p : pops) if (p.t > 0) ui::popText((int)p.x, (int)p.y, p.s, p.col);
+  for (auto &o : objs) if (o.on) {
+    if (o.type == 0) { int r = (int)o.a; if (r < 6) r = 6; if (r > 9) r = 9; foam((int)o.x, (int)o.y, r); blit(S_ROCK6 + (r - 6), (int)o.x - r - 2, (int)o.y - r - 2); }
+    else if (o.type == 1) drawLog(o);
+    else { int bob = (int)(sinf(animT * 0.2f + o.x) * 1.5f); blit(S_COIN + ((animT / 5 + (int)o.y) & 3), (int)o.x - 5, (int)o.y - 6 + bob); }
+  }
+  for (auto &p : parts) if (p.t > 0) { pset((int)p.x, (int)p.y, p.t > 8 ? CWH : IB + 4); if (p.t > 12) pset((int)p.x + 1, (int)p.y, CWH); }
   char b[24];
   if (state != TITLE) {
-    snprintf(b, sizeof b, "%lu", (unsigned long)score); txtO(b, 5, 2, &fonts::Font4, TFT_WHITE, rgb(10, 30, 60));
-    for (int i = 0; i < lives; i++) { int hx = SCR_W - 12 - i * 14; canvas.fillEllipse(hx + 1, 10, 3, 6, rgb(20, 50, 90)); canvas.fillEllipse(hx, 9, 3, 6, rgb(245, 120, 30)); canvas.drawFastVLine(hx, 4, 11, rgb(255, 200, 90)); }
-    if (coins > 0) { canvas.fillCircle(11, 33, 4, rgb(180, 120, 20)); canvas.fillCircle(11, 33, 3, rgb(255, 205, 50)); snprintf(b, sizeof b, "%d", coins); txtO(b, 19, 26, &fonts::Font2, rgb(255, 230, 120), rgb(10, 30, 60)); }
+    snprintf(b, sizeof b, "%lu", (unsigned long)score); digits(b, 5, 4, CWH);
+    for (int i = 0; i < lives && i < 5; i++) { int hx = SCR_W - 10 - i * 10;                              // vies : petits kayaks
+      for (int dy = -6; dy <= 6; dy++) { int w = dy < -3 || dy > 3 ? 1 : 2; for (int dx = -w; dx <= w; dx++) pset(hx + dx, 10 + dy, dx < 0 ? IT + 4 : IT + 2); } pset(hx, 9, CGD); }
+    if (coins > 0) { blit(S_COIN, 5, 18); snprintf(b, sizeof b, "%d", coins); digits(b, 18, 19, CGD); }
   }
+  convert();
+  if (state != OVER || (animT & 8)) if (invul == 0 || (animT & 4)) drawKayak((int)bx + ox, BY, bv / 4.0f);
+  for (auto &p : pops) if (p.t > 0) ui::popText((int)p.x, (int)p.y, p.s, p.col);
   if (state == TITLE) {
-    canvas.fillRoundRect(40, 30, 160, 50, 8, rgb(12, 36, 70)); canvas.drawRoundRect(40, 30, 160, 50, 8, rgb(150, 205, 240));
-    txt(L("RIVER","RIVIERE"), SCR_W / 2, 34, &fonts::Font4, rgb(255, 215, 90), textdatum_t::top_center, 1.2f);
-    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 64, &fonts::Font2, rgb(200, 225, 250), textdatum_t::top_center); }
+    canvas.fillRoundRect(40, 30, 160, 50, 8, PAL[IB]); canvas.drawRoundRect(40, 30, 160, 50, 8, PAL[IB + 4]);
+    txt(L("RIVER", "RIVIERE"), SCR_W / 2 + 1, 35, &fonts::Font4, PAL[CBK], textdatum_t::top_center, 1.2f);
+    txt(L("RIVER", "RIVIERE"), SCR_W / 2, 34, &fonts::Font4, PAL[CGD], textdatum_t::top_center, 1.2f);
+    if (best > 0) { snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 64, &fonts::Font2, PAL[IB + 4], textdatum_t::top_center); }
   }
   if (state == PAUSED) ui::pause();
   if (state == OVER) ui::gameOver(L("CAPSIZED!", "CHAVIRE !"), score, best, (score) > 0 && (uint32_t)(score) >= (uint32_t)(best));
@@ -324,14 +323,17 @@ void loop() {
 }
 
 void icon(int x, int y) {
-  canvas.fillRoundRect(x, y, 64, 64, 6, rgb(36, 112, 198));
-  for (int j = 0; j < 64; j++) { int l = 10 + (int)(sinf(j * 0.12f) * 6), r = 54 + (int)(sinf(j * 0.12f) * 6); if (r > 63) r = 63; canvas.drawFastHLine(x, y + j, l, rgb(48, 128, 60)); canvas.drawFastHLine(x + l, y + j, 3, rgb(222, 200, 140)); canvas.drawFastHLine(x + l + 3, y + j, 4, rgb(62, 150, 206)); canvas.drawFastHLine(x + r - 3, y + j, 3, rgb(222, 200, 140)); canvas.drawFastHLine(x + r, y + j, 64 - r, rgb(48, 128, 60)); }
-  for (int k = 0; k < 6; k++) canvas.drawFastHLine(x + 16 + (k * 13) % 26, y + 6 + k * 10, 8, rgb(92, 166, 232));
-  canvas.fillEllipse(x + 42, y + 15, 10, 8, rgb(190, 225, 248));
-  canvas.fillCircle(x + 42, y + 14, 6, rgb(112, 118, 125)); canvas.fillCircle(x + 40, y + 12, 3, rgb(165, 172, 180));
-  canvas.fillCircle(x + 22, y + 22, 4, rgb(255, 205, 50)); canvas.drawCircle(x + 22, y + 22, 2, rgb(220, 150, 30));
-  drawTree(x + 6, y + 50, false);
-  drawKayak(x + 32, y + 44, 0.3f);
+  uint8_t* keep = fb; fb = nullptr; (void)keep;
+  canvas.fillRoundRect(x, y, 64, 64, 6, PAL[IB + 2]);
+  for (int j = 0; j < 64; j++) { int l = 10 + (int)(sinf(j * 0.12f) * 6), r = 54 + (int)(sinf(j * 0.12f) * 6); if (r > 63) r = 63;
+    canvas.drawFastHLine(x, y + j, l, PAL[(j / 6) & 1 ? IG + 1 : IG + 2]); canvas.drawFastHLine(x + l, y + j, 3, PAL[IE + 4]); canvas.drawFastHLine(x + l + 3, y + j, 3, PAL[IB + 3]);
+    canvas.drawFastHLine(x + r - 3, y + j, 3, PAL[IE + 4]); canvas.drawFastHLine(x + r, y + j, 64 - r, PAL[(j / 6) & 1 ? IG + 1 : IG + 2]); }
+  for (int k = 0; k < 6; k++) canvas.drawFastHLine(x + 18 + (k * 13) % 24, y + 6 + k * 10, 8, PAL[IB + 3]);
+  canvas.fillEllipse(x + 42, y + 15, 10, 8, PAL[CWH]); blit565(S_ROCK8, x + 32, y + 5, nullptr);
+  blit565(S_COIN, x + 18, y + 16, nullptr);
+  blit565(S_BUSH, x - 4, y + 44, nullptr);
+  blit565(S_KAYAK + 1, x + 15, y + 26, nullptr);
+  fb = keep;
 }
 
 void preview(int cx, int cy) { drawKayak(cx, cy, sinf(millis() * 0.003f)); }

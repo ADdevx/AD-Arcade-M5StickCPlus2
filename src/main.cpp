@@ -249,8 +249,8 @@ static const GameDef GAMES[] = {
   {"SNAKE",          "SNAKE",          snake::begin,    snake::loop,    snake::icon},
   {"LUNAR LANDER",   "ALUNISSAGE",     lander::begin,   lander::loop,   lander::icon},
   {"EMBERWOOD",      "EMBERWOOD",      zelda::begin,    zelda::loop,    zelda::icon},
-  {"POCKET SIEGE",   "POCKET SIEGE",   td::begin,       td::loop,       td::icon},
-  {"EMBER PINBALL",  "EMBER PINBALL",  pinball::begin,  pinball::loop,   pinball::icon},
+  {"TOWER DEFENSE",  "TOWER DEFENSE",  td::begin,       td::loop,       td::icon},
+  {"FLIPPER",        "FLIPPER",        pinball::begin,  pinball::loop,   pinball::icon},
   {"DAILY",          "DEFI DU JOUR",   daily::begin,    daily::loop,    daily::icon},
   {"2 PLAYERS",      "2 JOUEURS",        duo::begin,      duo::loop,      duo::icon},
   {"TROPHIES",       "TROPHEES",       trophy::begin,   trophy::loop,   trophy::icon},
@@ -455,7 +455,7 @@ static void toMenu() {
 static void intro() {
   const char* SCROLL = "     WELCOME TO AD ARCADE ***  18 GAMES IN YOUR POCKET ***  TILT  PRESS  PLAY ***  "
                        "TETRIS  SNAKE  LUNAR LANDER  FLAP BIRD  RACING  FLIGHT  AND MORE ***  "
-                       "25 FAMOUS TUNES TO PLAY ***  CODED ON AN ESP32 WITH LOVE ***  GREETINGS TO ALL M5 FANS ***  ENJOY !!!     ";
+                       "37 FAMOUS TUNES TO PLAY ***  CODED ON AN ESP32 WITH LOVE ***  GREETINGS TO ALL M5 FANS ***  ENJOY !!!     ";
   const int SL = strlen(SCROLL);
   // nom de l'appareil reel (issue #11) : avant, "M5STICKC PLUS2" s'affichait sur tous les modeles
   char SUB[40]; snprintf(SUB, sizeof SUB, "WELCOME  -  %s EDITION", boardName());
@@ -464,6 +464,7 @@ static void intro() {
   if (!starsInit) initStars();
   float sx = SCR_W; int t = 0;
   btnUpdate();
+  uint32_t nextF = millis();                    // issue #11 (Senshu-hiro2) : cadence fixe calee sur millis() -> meme tempo sur tous les appareils
   while (true) {
     btnUpdate();
     if (t > 15 && (M5.BtnA.wasPressed() || M5.BtnB.wasPressed() || BTN_PWR.wasPressed())) break;
@@ -499,7 +500,9 @@ static void intro() {
     present(0, 0);
     if (t % 4 == 0) sfx(ARP[(t / 4) & 15] * ((t / 64) & 1 ? 2 : 1), 90);
     if (t % 16 == 0) sfx(ARP[(t / 16) & 3] / 2, 120, false);
-    t++; delay(24);
+    t++;
+    nextF += 32; int32_t wait = (int32_t)(nextF - millis());   // 32 ms par image, quel que soit le temps de dessin
+    if (wait > 0) delay(wait); else nextF = millis();          // appareil trop lent : on repart de maintenant
   }
   M5.Speaker.stop();
   for (int f = 0; f < 12; f++) {                                              // fondu en damier
@@ -570,7 +573,7 @@ void loop() {
   if (running >= 0) {
     if (BTN_PWR.pressedFor(1500) || g_pwrHold || g_quit) { sfx(440, 60); sfx(330, 90, false); toMenu(); return; }
     GAMES[running].loop();
-    stats::tick(running < trophy::T_COUNT ? running : session::activeGame());
+    stats::tick(running < trophy::T_GAMES ? running : session::activeGame());
     return;
   }
   if (choosing >= 0) {                                                      // ecran de choix des commandes
@@ -604,7 +607,7 @@ void loop() {
     mp.putInt("sel", sel); sfx(880, 50); sfx(1320, 90, false);
     if (ctrl::supports(sel) && g_ctrl == 0) { choosing = sel; chooseSel = ctrl::remembered(sel); return; }   // inclinaison ou boutons ?
     if (tilt::adapt()) adapted = true;                                      // detecte a plat / debout et re-stabilise si besoin
-    g_quit = false; if (sel < trophy::T_COUNT) gameBegin(sel); else GAMES[sel].begin(); running = sel;
+    g_quit = false; if (sel < trophy::T_GAMES) gameBegin(sel); else GAMES[sel].begin(); running = sel;
     return;
   }
   drawMenu();

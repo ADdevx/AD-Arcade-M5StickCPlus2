@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.10.0
+- **Legend of Emberwood, chapter 2 "The Frozen Ruins"**: snowy pass, frozen lake (ice sliding, push blocks), dark ice caves with the lantern, frozen ruins with rune crystals, Frost Wyrm boss (3 phases). New enemies: ice slime, frost bat, frost knight. New heart container and a new medal (Emberwood 2).
+- **16-bit remaster** of Snake, Lunar Lander, Fish, River and Tetris (Emberwood palette, skin colors kept).
+- **Tetris**: played upright (portrait); shake the console to drop; button mode PWR = left, B = right, A = rotate.
+- **Snake**: no more head jitter in button mode. **River**: the river no longer jumps sideways.
+- **Flap Bird**: smaller bird. **Flipper** (was Ember Pinball): one 4 s ball save per ball. **Tower Defense** (was Pocket Siege).
+- **Music player**: 37 public domain tunes (+12).
+- **Intro**: fixed frame timing with `millis()`, same speed on every device (#11).
+- New Skins icon.
+
 ## v1.9.7
 - **M5StickC Plus / M5Stack Core**: 3 MB app partition (`huge_app.csv`) instead of 1.25 MB; firmware now uses 37.8 % instead of 90.7 %. Settings and saves are kept.
 - **StickS3 / Cardputer**: serial output no longer blocks when no terminal reads it (`Serial.setTxTimeoutMs(0)`), smoother Input test (#11).

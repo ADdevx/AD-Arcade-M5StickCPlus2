@@ -47,11 +47,17 @@ bool calibrating() { return calib; }
 
 void startCalibration() { if (virt()) return; calib = true; step = 0; capturing = false; warn = nullptr; }
 
+static float prevA[3] = {0, 0, 1}; static int shakeCool = 0; static bool shakeFlag = false;
 void update() {
   if (virt()) { vx += 0.35f * (g_kbdX - vx); vy += 0.35f * (g_kbdY - vy); return; }
   float a[3]; readRaw(a);
   for (int i = 0; i < 3; i++) filt[i] += 0.35f * (a[i] - filt[i]);
+  float jerk = fabsf(a[0] - prevA[0]) + fabsf(a[1] - prevA[1]) + fabsf(a[2] - prevA[2]);   // variation brusque (en g) d'une image a l'autre
+  for (int i = 0; i < 3; i++) prevA[i] = a[i];
+  if (shakeCool > 0) shakeCool--;
+  else if (jerk > 1.3f) { shakeFlag = true; shakeCool = 30; }
 }
+bool shaken() { bool f = shakeFlag; shakeFlag = false; return f; }
 
 static int mode = 0;                     // 0 = a plat, 1 = debout (paysage, comme une console)
 static void detectMode() { int axZ = 3 - axX - axY; mode = fabsf(sgZ * zeroV[axZ]) > 0.7f ? 0 : 1; }

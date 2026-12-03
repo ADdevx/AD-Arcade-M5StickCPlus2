@@ -26,8 +26,9 @@ static const Def DEFS[T_COUNT] = {
   {"Snake",        "Snake",         "snake",      "best", 150,  400,  800},
   {"Lunar Lander", "Alunissage",    "lander",     "best", 600, 1800, 4000},
   {"Emberwood",    "Emberwood",     "ember",      "best", 5000, 6500, 8000},  // score de fin (golem vaincu)
-  {"Pocket Siege", "Pocket Siege",  "siege",      "tst",    10,   22,   33},  // v1.9.6 : total d'etoiles des 12 niveaux (36 max)
-  {"Ember Pinball","Ember Pinball", "pinball",    "tb",  10000, 30000, 75000},  // v1.9.6 : score d'une partie
+  {"Tower Defense","Tower Defense",  "siege",      "tst",    10,   22,   33},  // v1.9.6 : total d'etoiles des 12 niveaux (36 max)
+  {"Flipper",      "Flipper",       "pinball",    "tb",  10000, 30000, 75000},  // v1.9.6 : score d'une partie
+  {"Emberwood 2",  "Emberwood 2",   "ember",      "best2", 5000, 6500, 8000}, // v1.10.0 : score de fin du chapitre 2 (Frost Wyrm vaincu)
 };
 
 static int medalOf(int id, int v) { const Def& d = DEFS[id]; return v >= d.g ? 3 : (v >= d.s ? 2 : (v >= d.b ? 1 : 0)); }
@@ -67,7 +68,7 @@ static uint32_t until = 0, since = 0, lastT = 0; static int bMedal = 0, lastId =
 
 void record(int id, uint32_t value) {
   if (id < 0 || id >= T_COUNT) return;
-  if (id != T_MAZE && id != T_LANDER && id != T_EMBER && id != T_SIEGE && id != T_PINBALL) session::onOver(id, (int)value);     // fin de partie (defi du jour / 2 joueurs)
+  if (id != T_MAZE && id != T_LANDER && id != T_EMBER && id != T_SIEGE && id != T_PINBALL && id != T_EMBER2) session::onOver(id, (int)value);     // fin de partie (defi du jour / 2 joueurs)
   if (g_diff == 0) return;                                                // facile = entrainement, pas de medailles
   int m = medalOf(id, (int)value), pm = medalOf(id, stored(id, g_diff));
   if (m <= 0) return;

@@ -160,7 +160,7 @@ R0.obj(O_NPC,166,60,NAMES['NPC_MARCHAND'],a=0,b=2)
 R0.obj(O_NPC,52,66,NAMES['NPC_VIEILLE'],a=2,b=3)
 R0.obj(O_NPC,30,96,NAMES['NPC_ENFANT'],a=3,b=4)
 R0.block(0,0,240,30)                                # maisons du fond
-R0.ex=[-1,1,-1,-1]
+R0.ex=[-1,1,-1,10]                                  # ouest : le col enneige (chapitre 2)
 R1=Room(Z_VILLAGE,'village gate')
 village_ground(R1,lambda r,c: r==4 or (c==3 and r>=4))
 R1.prop(forge(),20,26-6,(2,18,28,18)); R1.prop(house(Tc,Tc),60,20,(2,18,28,18)); R1.prop(thatch_house(),100,20,(3,21,26,15))
@@ -340,6 +340,172 @@ for r in range(7):
 R9.prop([rune_circle(k) for k in range(4)],88,62,None,anim=6,typ=O_DECAL)
 R9.obj(O_BOSS,78,-10)
 R9.ex=[-1,-1,-1,-1]
+
+
+# ---------------- CHAPITRE 2 : LE COL ENNEIGE (3 salles), art : frost.py
+import frost as FR
+Z_FROST=4; O_ICEWALL=15; O_BLOCK=16; E_SLIME=6; E_FBAT=7; C_ICE=4
+seq([FR.ice_slime(k) for k in range(4)],'SLIME_W'); reg(FR.ice_slime(1,'attack'),'SLIME_A')
+seq([FR.frost_bat(k) for k in range(4)],'FBAT_F'); reg(FR.frost_bat(0,'dive'),'FBAT_D')
+reg(FR.ice_wall(),'ICEWALL'); reg(FR.push_block(),'ICEBLOCK')
+seq([FR.ice_crystal(k) for k in range(2)],'_crys')
+R0.obj(O_ICEWALL,0,48,NAMES['ICEWALL'],b=1)            # b = drapeau qui le fait fondre (1 = golem vaincu)                     # mur de glace sur le bord ouest du village
+R0.obj(O_SIGN,26,62,reg(signpost()),b=17); R0.block(30,70,8,8)
+def frost_ground(room,IV,TV,cliff_gap=(),seed=0):
+    for r in range(7):
+        for c in range(15):
+            if r<2 and c not in cliff_gap: room.tile(r,c,FR.cliff_snow(r,(c*3+1+seed)%4),C_SOLID); continue
+            im=cmask(IV,r,c) if IV else 0; tm=cmask(TV,r,c) if TV else 0
+            if im:
+                room.tile(r,c,FR.ice_c(im,0))
+                for sr in (0,1):
+                    for sc in (0,1):
+                        n=sum(1 for y in range(sr*8,sr*8+8) for x in range(sc*8,sc*8+8) if cfield(im,x,y,31)>=0.5)
+                        if n>=32: room.c[r*2+sr][c*2+sc]=C_ICE
+            elif tm: room.tile(r,c,FR.trail_c(tm))
+            else: room.tile(r,c,FR.snow_t((r*5+c*7+r*c+seed)%4))
+pine_f=(10,40,10,8); dead_f=(12,36,8,8)
+# salle 10 : le col (entree depuis le village a l'est, sortie nord vers le lac)
+T10=['.......##.......','.......##.......','.......##.......','.......##.......',
+     '.......#########','................','................','................']
+R10=Room(Z_FROST,'frost pass')
+frost_ground(R10,None,vg(T10),cliff_gap=(7,8),seed=1)
+for (x,y) in ((-6,-14),(22,-10),(52,-16)): R10.prop(FR.snow_pine(),x,y,pine_f)
+R10.prop(FR.snow_pine(),164,-12,pine_f); R10.prop(FR.snow_pine(),200,-16,pine_f)
+R10.prop(FR.snow_pine(),-4,60,pine_f); R10.prop(FR.dead_tree(),206,64,dead_f); R10.prop(FR.dead_tree(),70,62,dead_f)
+R10.prop([FR.brazier(k) for k in range(2)],92,10,(2,14,12,8),anim=6); R10.prop([FR.brazier((k+1)%2) for k in range(2)],148,10,(2,14,12,8),anim=6)
+R10.prop(FR.drift(),24,96,None,typ=O_DECAL); R10.prop(FR.drift(24,8),150,100,None,typ=O_DECAL)
+R10.prop([FR.ice_crystal(k) for k in range(2)],170,52,(3,16,16,10),anim=12)
+R10.obj(O_SIGN,150,40,reg(signpost()),b=18); R10.block(154,48,8,8)
+R10.obj(O_ENEMY,60,84,a=E_SLIME); R10.obj(O_ENEMY,190,90,a=E_SLIME); R10.obj(O_ENEMY,120,50,a=E_FBAT)
+R10.block(0,0,112,28); R10.block(144,0,96,28)
+for r in range(14):
+    if not 6<=r<=9: R10.sub(r,0,C_SOLID)              # ouest : entree des grottes de glace
+R10.ex=[11,0,-1,13]
+# salle 11 : le lac gele (glace qui fait glisser, ilot avec le coffre, blocs a pousser)
+I11=['................','................','..############..','..############..','..#####..#####..',
+     '..#####..#####..','..############..','..############..']
+T11=['................','................','................','..............##','..............##',
+     '................','.......##.......','.......##.......']
+R11=Room(Z_FROST,'frozen lake')
+frost_ground(R11,vg(I11),vg(T11),seed=2)
+for (x,y) in ((-8,-16),(26,-12),(176,-14),(208,-10)): R11.prop(FR.snow_pine(),x,y,pine_f)
+R11.prop(FR.ruin_pillar(True),60,-6,(2,34,14,6)); R11.prop(FR.ruin_pillar(),150,-10,(2,34,14,6))
+R11.prop(FR.dead_tree(),-4,60,dead_f); R11.prop(FR.snow_pine(),210,62,pine_f)
+R11.obj(O_CHEST,111,58,reg(chest()),a=3,b=20)               # coffre de l'ilot : 20 gemmes + vie
+R11.block(113,64,14,10)
+R11.obj(O_BLOCK,64,64,NAMES['ICEBLOCK']); R11.obj(O_BLOCK,160,80,NAMES['ICEBLOCK'])
+R11.obj(O_SIGN,94,92,reg(signpost()),b=19); R11.block(98,100,8,8)
+R11.obj(O_ENEMY,48,40,a=E_FBAT); R11.obj(O_ENEMY,200,96,a=E_SLIME)
+R11.block(0,0,240,28)
+for r in range(14): R11.sub(r,0,C_SOLID)
+for c in range(30):
+    if not 14<=c<=17: R11.sub(13,c,C_SOLID)
+R11.ex=[-1,12,10,-1]
+# salle 12 : la porte des ruines (scellee : la suite du chapitre 2 arrive)
+T12=['................','................','.......##.......','.......##.......',
+     '#########.......','................','................','................']
+R12=Room(Z_FROST,'ruins gate')
+frost_ground(R12,None,vg(T12),seed=3)
+R12.obj(O_DOOR,104,0,reg(crypt_door()),a=16,b=21,c=0)        # porte des ruines : le sceau fond a la lumiere de la lanterne
+R12.prop(FR.ruin_pillar(),76,-4,(2,34,14,6)); R12.prop(FR.ruin_pillar(),150,-4,(2,34,14,6))
+R12.prop(FR.ruin_pillar(True),20,40,(2,34,14,6)); R12.prop(FR.ruin_pillar(True),200,50,(2,34,14,6))
+R12.prop([FR.brazier(k) for k in range(2)],60,40,(2,14,12,8),anim=6); R12.prop([FR.brazier((k+1)%2) for k in range(2)],168,40,(2,14,12,8),anim=6)
+R12.prop(FR.snow_pine(),-6,-14,pine_f); R12.prop(FR.snow_pine(),210,-12,pine_f); R12.prop(FR.dead_tree(),206,80,dead_f)
+R12.prop(FR.drift(),40,98,None,typ=O_DECAL); R12.prop([FR.ice_crystal(k) for k in range(2)],120,80,(3,16,16,10),anim=12)
+R12.obj(O_ENEMY,90,80,a=E_SLIME); R12.obj(O_ENEMY,170,90,a=E_SLIME); R12.obj(O_ENEMY,140,60,a=E_FBAT)
+R12.block(0,0,96,30); R12.block(144,0,96,30)
+for r in range(14): R12.sub(r,29,C_SOLID)
+R12.ex=[-1,-1,-1,11]
+
+# ---------------- CHAPITRE 2 : LES GROTTES DE GLACE (3 salles sombres, eclairees par la lanterne), art : icecave.py
+import icecave as IC
+Z_ICECAVE=5; E_KNIGHT=8
+seq([IC.frost_knight(k) for k in range(4)],'KNIGHT_W'); seq([IC.frost_knight(k,'attack') for k in range(2)],'KNIGHT_A')
+def cave_room(name,open_n=False,open_e=False,open_w=False,seed=0):
+    R=Room(Z_ICECAVE,name)
+    grid=[[1]*15]+[[1]+[2]*13+[1]]+[[1]+[0]*13+[1] for _ in range(5)]
+    if open_n:
+        for r in (0,1): grid[r][7]=0
+    if open_e:
+        for r in (3,4): grid[r][14]=0
+    if open_w:
+        for r in (3,4): grid[r][0]=0
+    def wall(r,c): return r<0 or c<0 or c>=15 or (r<7 and grid[r][c]>0)
+    for r in range(7):
+        for c in range(15):
+            g=grid[r][c]
+            if g==1:
+                m=sum(b<<i for i,b in enumerate((wall(r-1,c),wall(r,c+1),wall(r+1,c) if r+1<7 else 1,wall(r,c-1))))
+                R.tile(r,c,IC.ice_wall_top(m),C_SOLID)
+            elif g==2: R.tile(r,c,IC.ice_wall_face((c+seed)%4),C_SOLID)
+            else: R.tile(r,c,IC.ice_slab((r*7+c*3+seed)%5))
+    return R
+def pool(R,x,y,w=48,h=22):
+    R.prop(IC.ice_pool(w,h),x,y,None,typ=O_DECAL); R.block(x+3,y+2,w-6,h-4,C_ICE)
+crys=NAMES['_crys']
+# salle 13 : l'entree de la grotte (lumiere du jour a l'est, coffre de la lanterne)
+R13=cave_room('ice cave mouth',open_n=True,open_e=True,seed=1)
+R13.obj(O_LIGHT,236,64,a=70); R13.obj(O_LIGHT,40,56,a=34); R13.obj(O_LIGHT,200,100,a=30)
+R13.prop(IC.icicles(48,1),20,30,None,typ=O_DECAL); R13.prop(IC.icicles(40,2),150,30,None,typ=O_DECAL)
+R13.prop(IC.frozen_fall(0),56,4,None,typ=O_DECAL)
+R13.obj(O_PROP,30,40,crys,a=2,b=12); R13.block(33,56,16,10)
+R13.obj(O_PROP,190,76,crys,a=2,b=12); R13.block(193,92,16,10)
+R13.prop(FR.drift(),196,52,None,typ=O_DECAL)
+R13.obj(O_CHEST,60,82,reg(chest()),a=5,b=22)                 # coffre : la LANTERNE
+R13.block(62,88,14,10)
+R13.obj(O_SIGN,150,40,reg(signpost()),b=23); R13.block(154,48,8,8)
+R13.obj(O_ENEMY,120,90,a=E_SLIME)
+R13.ex=[14,10,-1,-1]
+# salle 14 : la galerie des cristaux (flaques gelees, bloc, chevalier givre)
+R14=cave_room('crystal gallery',open_e=True,seed=2)
+for (x,y,r) in ((36,44,30),(204,44,30),(120,100,30)): R14.obj(O_LIGHT,x,y,a=r)
+R14.obj(O_PROP,26,24,crys,a=2,b=12); R14.block(29,40,16,10)
+R14.obj(O_PROP,194,24,crys,a=2,b=12); R14.block(197,40,16,10)
+R14.prop(IC.icicles(56,3),70,30,None,typ=O_DECAL); R14.prop(IC.icicles(40,4),150,30,None,typ=O_DECAL)
+pool(R14,40,60,64,24); pool(R14,140,74,56,22)
+R14.obj(O_BLOCK,96,52,NAMES['ICEBLOCK'])
+R14.obj(O_ENEMY,160,60,a=E_KNIGHT); R14.obj(O_ENEMY,70,40,a=E_FBAT); R14.obj(O_ENEMY,190,96,a=E_SLIME)
+R14.ex=[-1,15,13,-1]
+# salle 15 : les profondeurs gelees (recompense : receptacle de coeur)
+R15=cave_room('frozen depths',open_w=True,seed=3)
+for (x,y,r) in ((120,40,34),(30,90,26),(210,90,26)): R15.obj(O_LIGHT,x,y,a=r)
+R15.prop(IC.frozen_fall(1),96,4,None,typ=O_DECAL); R15.prop(IC.frozen_fall(2),122,4,None,typ=O_DECAL)
+R15.prop(IC.icicles(48,5),20,30,None,typ=O_DECAL); R15.prop(IC.icicles(48,6),172,30,None,typ=O_DECAL)
+R15.obj(O_PROP,18,70,crys,a=2,b=12); R15.block(21,86,16,10)
+R15.obj(O_PROP,202,70,crys,a=2,b=12); R15.block(205,86,16,10)
+pool(R15,84,74,72,26)
+R15.obj(O_CHEST,111,44,reg(chest()),a=4,b=24)               # coffre : RECEPTACLE DE COEUR
+R15.block(113,50,14,10)
+R15.obj(O_ENEMY,70,70,a=E_KNIGHT); R15.obj(O_ENEMY,170,70,a=E_KNIGHT); R15.obj(O_ENEMY,120,96,a=E_FBAT)
+R15.ex=[-1,-1,-1,14]
+
+# ---------------- CHAPITRE 2 : LES RUINES GELEES + L'ANTRE DU FROST WYRM, art : wyrm.py
+import wyrm as WY
+O_CRYSTAL=17; O_WYRM=18
+seq([WY.wyrm_head(m) for m in ('shut','open','breath','hurt')],'WYRM_HEAD'); seq([WY.wyrm_seg(9),WY.wyrm_seg(7),WY.wyrm_seg(5)],'WYRM_SEG')
+reg(WY.wyrm_tail(),'WYRM_TAIL'); seq([WY.ice_shard(k) for k in range(2)],'SHARD'); reg(WY.icicle_fall(),'ICICLE')
+seq([WY.rune_crystal(False),WY.rune_crystal(True)],'RCRYSTAL')
+# salle 16 : le hall des ruines (3 cristaux-runes a frapper a temps -> le mur de glace du nord se brise)
+R16=cave_room('frozen ruins hall',open_n=True,seed=4)
+for (x,y,r) in ((40,40,28),(200,40,28),(120,96,30)): R16.obj(O_LIGHT,x,y,a=r)
+R16.prop(WY.ice_statue(),20,0,(2,34,22,12)); R16.prop(WY.ice_statue(),196,0,(2,34,22,12))
+R16.prop(FR.ruin_pillar(),70,10,(2,34,14,6)); R16.prop(FR.ruin_pillar(True),154,10,(2,34,14,6))
+for (x,y) in ((36,64),(111,44),(186,64)): R16.obj(O_CRYSTAL,x,y,NAMES['RCRYSTAL'],b=26); R16.block(x+3,y+20,12,6)
+R16.obj(O_ICEWALL,112,-14,NAMES['ICEWALL'],b=26)              # mur de glace devant l'antre (drapeau 26 = cristaux)
+R16.obj(O_SIGN,80,84,reg(signpost()),b=25); R16.block(84,92,8,8)
+pool(R16,140,88,56,20)
+R16.obj(O_ENEMY,60,96,a=E_KNIGHT); R16.obj(O_ENEMY,190,96,a=E_SLIME)
+R16.obj(O_WARP,104,106,a=12,b=120,c=40,w=32,h=6)               # retour vers la porte des ruines
+R16.ex=[17,-1,-1,-1]
+# salle 17 : l'antre du Frost Wyrm (boss)
+R17=cave_room('wyrm lair',seed=5)
+for (x,y,r) in ((40,90,30),(200,90,30),(120,36,30)): R17.obj(O_LIGHT,x,y,a=r)
+R17.prop(IC.frozen_fall(0),40,4,None,typ=O_DECAL); R17.prop(IC.frozen_fall(2),176,4,None,typ=O_DECAL)
+R17.prop(IC.icicles(48,7),70,30,None,typ=O_DECAL); R17.prop(IC.icicles(48,8),122,30,None,typ=O_DECAL)
+R17.prop(IC.ice_pool(96,30),72,62,None,typ=O_DECAL)
+R17.obj(O_WYRM,120,60)
+R17.ex=[-1,-1,16,-1]
 
 # ------------------------------------------------------------------ ecriture du header
 def palette(p): return [((r>>3)<<11)|((g>>2)<<5)|(b>>3) for (r,g,b) in p]

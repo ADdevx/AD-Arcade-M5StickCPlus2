@@ -108,10 +108,10 @@ static void renderAbout() {
 }
 
 // ----------------------------------------------------------------------------- mode admin (cache : 6 appuis sur M5 dans "A propos")
-enum { A_UNL, A_SKIN, A_NOINTRO, A_FPS, A_MEDALS, A_GAME, A_GMEDAL, A_CLEAR, A_TRIES, A_STREAK, A_SETUP, A_CRT, A_INV, A_RBW, A_CONF, A_BEEP, A_MSG, A_BACK, NADM };
+enum { A_UNL, A_SKIN, A_NOINTRO, A_FPS, A_MEDALS, A_GAME, A_GMEDAL, A_CLEAR, A_TRIES, A_STREAK, A_EMBER2, A_SETUP, A_CRT, A_INV, A_RBW, A_CONF, A_BEEP, A_MSG, A_BACK, NADM };
 static const int A_DEBUG = A_SETUP;                          // rows <= A_SETUP = debug, ensuite = fun
-static const char* ADM_EN[NADM] = {"Unlock skins", "Pick any skin", "Skip intro", "FPS counter", "Set all medals", "Game", "Its medal", "Clear records", "Daily: new tries", "Daily: streak 7", "Redo setup", "CRT lines", "Invert colors", "Rainbow menu", "Confetti!", "Beep party", "Secret message", "Back"};
-static const char* ADM_FR[NADM] = {"Debloquer skins", "Choisir un skin", "Sauter l'intro", "Compteur FPS", "Toutes medailles", "Jeu", "Sa medaille", "Effacer records", "Defi: essais a 0", "Defi: serie 7", "Refaire config", "Lignes CRT", "Couleurs inv.", "Menu arc-en-ciel", "Confettis !", "Fete sonore", "Message secret", "Retour"};
+static const char* ADM_EN[NADM] = {"Unlock skins", "Pick any skin", "Skip intro", "FPS counter", "Set all medals", "Game", "Its medal", "Clear records", "Daily: new tries", "Daily: streak 7", "Emberwood ch.2", "Redo setup", "CRT lines", "Invert colors", "Rainbow menu", "Confetti!", "Beep party", "Secret message", "Back"};
+static const char* ADM_FR[NADM] = {"Debloquer skins", "Choisir un skin", "Sauter l'intro", "Compteur FPS", "Toutes medailles", "Jeu", "Sa medaille", "Effacer records", "Defi: essais a 0", "Defi: serie 7", "Emberwood ch.2", "Refaire config", "Lignes CRT", "Couleurs inv.", "Menu arc-en-ciel", "Confettis !", "Fete sonore", "Message secret", "Retour"};
 static const char* LVL_EN[4] = {"NONE", "BRONZE", "SILVER", "GOLD"}, *LVL_FR[4] = {"AUCUNE", "BRONZE", "ARGENT", "OR"};
 static const char* SECRETS_EN[6] = {"ADdev was here!", "Mind the cactus!", "Git gud, human.", "Thanks for testing!", "Tetris loves you.", "Stay hydrated!"};
 static const char* SECRETS_FR[6] = {"ADdev etait la !", "Attention au cactus !", "Courage, humain.", "Merci d'avoir teste !", "Tetris t'aime.", "Pense a boire !"};
@@ -167,6 +167,12 @@ static void adminLoop() {
       case A_CLEAR: if (!confirmClear) { confirmClear = true; sfx(500, 60); } else { trophy::adminClear(); g_skin = g_unlockAll ? g_skin : 0; skView = g_skin; saveSettings(); confirmClear = false; adminNote(L("Records cleared", "Records effaces")); sfx(300, 120); } ok = 0; break;
       case A_TRIES: daily::adminReset(-1); adminNote(L("Tries reset", "Essais remis a 0")); break;
       case A_STREAK: daily::adminReset(7); adminNote(L("Streak = 7", "Serie = 7")); break;
+      case A_EMBER2: {                                    // test : sauvegarde Emberwood au debut du chapitre 2 (golem vaincu, epee, col enneige)
+        Preferences z; z.begin("zelda", false);
+        z.putUInt("fl", z.getUInt("fl", 0) | 0x80000007u);    // epee + golem + receptacle + partie commencee
+        if (z.getInt("mh", 10) < 12) z.putInt("mh", 12);
+        z.putInt("cp", 10); z.end();                          // point de depart : le col enneige
+        adminNote(L("Ch.2 unlocked", "Chap. 2 debloque")); sfx(784, 70); sfx(1175, 120, false); } break;
       case A_SETUP: admin = false; wizard::begin(); ok = 0; break;
       case A_CRT: g_crt = !g_crt; saveSettings(); break;
       case A_INV: g_invert = !g_invert; applyFx(); saveSettings(); break;

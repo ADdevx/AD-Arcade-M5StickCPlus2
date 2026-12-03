@@ -9,7 +9,7 @@ namespace flap {
 
 static const uint32_t STEP_US = 20000;          // 50 Hz
 static const float GRAV = 0.20f, FLAP_V = -3.0f, MAX_FALL = 4.2f;
-static const int   BIRD_X = 56, BALL_R = 6;
+static const int   BIRD_X = 56, BALL_R = 5;   // oiseau plus petit (v1.10.0)
 static const int   PIPE_W = 26, PIPE_SPACING = 108;
 static const int   GROUND_Y = 120;
 
@@ -150,7 +150,9 @@ static void drawPipe(int x, int top, int bottom, bool isCap) {
   if (isCap) { canvas.drawFastHLine(x + 1, top + 1, w - 2, g3); canvas.drawFastHLine(x + 1, bottom - 2, w - 2, mixc(g2, 0, 100)); }
 }
 
-static void rp(float cx, float cy, float a, float px, float py, int &ox, int &oy) { float c = cosf(a), s = sinf(a); ox = (int)floorf(cx + px * c - py * s + 0.5f); oy = (int)floorf(cy + px * s + py * c + 0.5f); }
+static const float BSC = 0.8f;                                     // taille de l'oiseau (avant 1.0 : trop gros)
+static inline int birdR(int r) { int v = (int)(r * BSC + 0.5f); return v < 1 ? 1 : v; }
+static void rp(float cx, float cy, float a, float px, float py, int &ox, int &oy) { px *= BSC; py *= BSC; float c = cosf(a), s = sinf(a); ox = (int)floorf(cx + px * c - py * s + 0.5f); oy = (int)floorf(cy + px * s + py * c + 0.5f); }
 static void drawBird(int cx, int cy, float a, bool alive) {
   // oiseau violet (original) : huppe rose, ventre creme, aile arrondie qui bat, grand oeil brillant
   const uint16_t OUT = skin::c(1, rgb(52, 24, 96)), body = skin::c(0, rgb(150, 96, 236)), bodyD = skin::c(1, rgb(112, 64, 196)), belly = rgb(255, 238, 214), crest = skin::c(3, rgb(255, 110, 170)),
@@ -171,16 +173,16 @@ static void drawBird(int cx, int cy, float a, bool alive) {
   // corps : deux disques decales pour faire un ovale, avec contour
   int bx, by_, bx2, by2;
   rp(cx, cy, a, -2, 0, bx, by_); rp(cx, cy, a, 2, 0, bx2, by2);
-  canvas.fillCircle(bx, by_, 8, OUT); canvas.fillCircle(bx2, by2, 8, OUT);
-  canvas.fillCircle(bx, by_, 7, body); canvas.fillCircle(bx2, by2, 7, body);
-  rp(cx, cy, a, 0, -4, x, y); canvas.fillCircle(x, y, 2, skin::c(2, rgb(176, 130, 250)));                         // reflet
+  canvas.fillCircle(bx, by_, birdR(8), OUT); canvas.fillCircle(bx2, by2, birdR(8), OUT);
+  canvas.fillCircle(bx, by_, birdR(7), body); canvas.fillCircle(bx2, by2, birdR(7), body);
+  rp(cx, cy, a, 0, -4, x, y); canvas.fillCircle(x, y, birdR(2), skin::c(2, rgb(176, 130, 250)));                         // reflet
   rp(cx, cy, a, 1, 4, x, y); rp(cx, cy, a, -3, 4, x2, y2);
-  canvas.fillCircle(x, y, 4, belly); canvas.fillCircle(x2, y2, 3, belly);                             // ventre
-  rp(cx, cy, a, 6, 2, x, y); canvas.fillCircle(x, y, 2, cheek);                                       // joue
+  canvas.fillCircle(x, y, birdR(4), belly); canvas.fillCircle(x2, y2, birdR(3), belly);                             // ventre
+  rp(cx, cy, a, 6, 2, x, y); canvas.fillCircle(x, y, birdR(2), cheek);                                       // joue
   // oeil
   int ex, ey; rp(cx, cy, a, 4, -3, ex, ey);
-  canvas.fillCircle(ex, ey, 4, OUT); canvas.fillCircle(ex, ey, 3, TFT_WHITE);
-  if (alive) { canvas.fillCircle(ex + 1, ey, 2, TFT_BLACK); canvas.drawPixel(ex + 1, ey - 1, TFT_WHITE); }
+  canvas.fillCircle(ex, ey, birdR(4), OUT); canvas.fillCircle(ex, ey, birdR(3), TFT_WHITE);
+  if (alive) { canvas.fillCircle(ex + 1, ey, birdR(2), TFT_BLACK); canvas.drawPixel(ex + 1, ey - 1, TFT_WHITE); }
   else { canvas.drawLine(ex - 2, ey - 2, ex + 2, ey + 2, TFT_BLACK); canvas.drawLine(ex - 2, ey + 2, ex + 2, ey - 2, TFT_BLACK); }
   // bec : deux parties
   rp(cx, cy, a, 8, -1, x, y); rp(cx, cy, a, 15, 1, x2, y2); rp(cx, cy, a, 8, 2, x3, y3);
@@ -195,9 +197,9 @@ static void drawBird(int cx, int cy, float a, bool alive) {
   int wy_ = f == 0 ? -8 : (f == 1 ? -1 : 6);
   int wx0, wy0, wx1, wy1, wx2, wy2;
   rp(cx, cy, a, -1, 1, wx0, wy0); rp(cx, cy, a, -11, wy_, wx1, wy1); rp(cx, cy, a, -6, wy_ + (f == 0 ? 6 : -2) + 6, wx2, wy2);
-  canvas.fillCircle(wx0, wy0, 4, OUT);
+  canvas.fillCircle(wx0, wy0, birdR(4), OUT);
   canvas.fillTriangle(wx0, wy0 - 3, wx1, wy1, wx2, wy2, OUT);
-  canvas.fillCircle(wx0, wy0, 3, wing);
+  canvas.fillCircle(wx0, wy0, birdR(3), wing);
   canvas.fillTriangle(wx0, wy0 - 2, wx1 + (wx1 < wx0 ? 1 : -1), wy1 + (f == 2 ? -1 : 1), wx2, wy2 - 1, wing);
   canvas.drawLine(wx0, wy0 - 1, wx1 + 1, wy1, wingL);                                                  // plume claire
 }

@@ -98,13 +98,16 @@ def ic_music():
         d.line([(x-3,y),(x+3,y)],fill=(255,214,72),width=1); d.line([(x,y-3),(x,y+3)],fill=(255,214,72),width=1)
     return im
 def ic_skins():
+    """palette de peintre + pinceau (v1.10.0 : trou du pouce propre, pinceau entierement dans l'icone)"""
     im,d=canvas_((236,228,210),(222,212,192))
-    d.ellipse((4,8,58,56),fill=K); d.ellipse((6,10,56,54),fill=(190,130,70)); d.ellipse((36,36,46,46),fill=K); d.ellipse((38,38,44,44),fill=(222,212,192))
-    d.ellipse((8,12,52,44),fill=(210,150,86))
-    for (x,y,c) in ((16,20,(230,80,70)),(28,15,(255,196,60)),(41,20,(90,190,90)),(14,33,(70,140,230)),(26,40,(255,255,255))):
+    d.ellipse((3,10,57,58),fill=K); d.ellipse((5,12,55,56),fill=(190,130,70))
+    d.ellipse((8,14,50,46),fill=(210,150,86))                                   # reflet (avant le trou)
+    d.ellipse((35,37,47,49),fill=K); d.ellipse((37,39,45,47),fill=(222,212,192))   # trou du pouce
+    for (x,y,c) in ((15,24,(230,80,70)),(26,18,(255,196,60)),(39,21,(90,190,90)),(13,37,(70,140,230)),(24,45,(255,255,255))):
         d.ellipse((x-6,y-5,x+6,y+5),fill=K); d.ellipse((x-4,y-3,x+4,y+3),fill=c); d.point((x-2,y-1),fill=(255,255,255))
-    d.line([(36,62),(60,38)],fill=K,width=6); d.line([(37,61),(59,39)],fill=(150,96,50),width=3)
-    d.polygon([(30,62),(35,55),(40,60)],fill=(70,140,230))
+    d.line([(60,4),(44,26)],fill=K,width=6); d.line([(59,5),(45,25)],fill=(150,96,50),width=3)      # manche
+    d.polygon([(41,25),(46,29),(43,32),(38,28)],fill=K); d.polygon([(42,26),(45,28),(43,30),(40,28)],fill=(200,200,210))   # virole
+    d.polygon([(38,28),(43,32),(35,38)],fill=K); d.polygon([(39,29),(42,31),(37,35)],fill=(230,80,70))                     # pointe rouge
     return im
 def ic_settings():
     im,d=canvas_((54,60,78),(44,48,64))

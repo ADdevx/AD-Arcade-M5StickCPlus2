@@ -16,11 +16,12 @@ static const int OY = 23;                       // hauteur du HUD : la salle com
 enum { RG = 0, RF, RE, RW, RP, RT, RB, RS, RK };   // rampes : herbe feuillage terre bois platre terre-cuite bleu pierre peau
 enum { TO = 0, TS, TB, TL, TH };                   // tons : contour ombre base clair reflet
 static const uint8_t CWHITE = 45, CBLACK = 46, CGOLD = 47;
-enum { O_PROP, O_DECAL, O_FG, O_NPC, O_SIGN, O_CHEST, O_DOOR, O_WARP, O_ENEMY, O_GRASS, O_POT, O_SPIKES, O_BOSS, O_LIGHT, O_GATE };
-enum { E_SPORE, E_BOAR, E_BAT, E_BONE, E_SHROUD, E_SPIDER };
-enum { Z_VILLAGE, Z_FOREST, Z_CRYPT, Z_ARENA };
+enum { O_PROP, O_DECAL, O_FG, O_NPC, O_SIGN, O_CHEST, O_DOOR, O_WARP, O_ENEMY, O_GRASS, O_POT, O_SPIKES, O_BOSS, O_LIGHT, O_GATE, O_ICEWALL, O_BLOCK, O_CRYSTAL, O_WYRM };
+enum { E_SPORE, E_BOAR, E_BAT, E_BONE, E_SHROUD, E_SPIDER, E_SLIME, E_FBAT, E_KNIGHT };   // + chapitre 2 : slime de glace, chauve-souris givree
+enum { Z_VILLAGE, Z_FOREST, Z_CRYPT, Z_ARENA, Z_FROST, Z_ICECAVE };
+static const uint8_t C_ICE = 4;                  // sol de glace : on glisse (chapitre 2)
 // drapeaux sauvegardes
-enum { F_SWORD = 0, F_BOSS = 1, F_HEART = 2, F_STARTED = 31 };
+enum { F_SWORD = 0, F_BOSS = 1, F_HEART = 2, F_LANTERN = 22, F_WYRM = 25, F_STARTED = 31 };   // 25 = Frost Wyrm vaincu   // 22 = coffre de la lanterne (grottes de glace)
 
 // ------------------------------------------------------------------ etat global
 enum Mode { TITLE, PLAY, DIALOG, PAUSED, GAMEOVER, ENDING };
@@ -169,6 +170,16 @@ static const char* const DLG_EN[] = {
   "MY BEST SWORD IS YOURS.\nCOME BACK SAFE, KIRI!",
   "A SWORD! VERY WELL.\nSTAY ON THE PATH.",
   "THE KEY TURNS...\nTHE CRYPT IS OPEN.",
+  "YOU FOUND 20 GEMS\nAND YOUR HEALTH IS RESTORED!",
+  "THE NORTH PASS IS FROZEN SHUT.\nONLY THE GOLEM'S FIRE COULD\nMELT THIS ICE...",
+  "FROSTPEAK PASS\nNORTH : THE FROZEN LAKE",
+  "THE LAKE IS FROZEN. YOU WILL\nSLIDE ON THE ICE!|STONE BLOCKS CAN BE PUSHED.\nTHEY SLIDE UNTIL THEY HIT\nSOMETHING.",
+  "THE GATE OF THE FROZEN RUINS.\nAN OLD SEAL OF ICE HOLDS IT.|ONLY A WARM LIGHT COULD\nMELT THIS SEAL...",
+  "YOU FOUND THE LANTERN!\nITS WARM LIGHT PIERCES\nTHE DARKNESS OF THE CAVES.",
+  "IT IS TOO DARK TO GO ON.\nYOU NEED A LIGHT...",
+  "THE ICE CAVES.\nBEWARE OF THE FROST KNIGHTS:\nROLL AWAY FROM THEIR SWORD!",
+  "THE LANTERN GLOWS...\nTHE SEAL OF ICE MELTS AWAY!",
+  "STRIKE THE THREE RUNE CRYSTALS\nBEFORE THEIR LIGHT FADES.",
 };
 static const char* const DLG_FR[] = {
   "",
@@ -187,6 +198,16 @@ static const char* const DLG_FR[] = {
   "MA MEILLEURE EPEE EST A TOI.\nREVIENS SAIN ET SAUF, KIRI !",
   "UNE EPEE ! TRES BIEN.\nRESTE SUR LE CHEMIN.",
   "LA CLE TOURNE...\nLA CRYPTE EST OUVERTE.",
+  "TU AS TROUVE 20 GEMMES\nET TA VIE EST RESTAUREE !",
+  "LE COL DU NORD EST BLOQUE PAR\nLA GLACE. SEUL LE FEU DU GOLEM\nPOURRAIT LA FAIRE FONDRE...",
+  "COL DE FROSTPEAK\nNORD : LE LAC GELE",
+  "LE LAC EST GELE. TU VAS\nGLISSER SUR LA GLACE !|LES BLOCS DE PIERRE SE POUSSENT.\nILS GLISSENT JUSQU'A TOUCHER\nUN OBSTACLE.",
+  "LA PORTE DES RUINES GELEES.\nUN VIEUX SCEAU DE GLACE LA RETIENT.|SEULE UNE LUMIERE CHAUDE POURRAIT\nFAIRE FONDRE CE SCEAU...",
+  "TU AS TROUVE LA LANTERNE !\nSA LUMIERE CHAUDE PERCE\nL'OBSCURITE DES GROTTES.",
+  "IL FAIT TROP NOIR POUR AVANCER.\nIL TE FAUT UNE LUMIERE...",
+  "LES GROTTES DE GLACE.\nATTENTION AUX CHEVALIERS GIVRES :\nROULE LOIN DE LEUR EPEE !",
+  "LA LANTERNE BRILLE...\nLE SCEAU DE GLACE FOND !",
+  "FRAPPE LES TROIS CRISTAUX-RUNES\nAVANT QUE LEUR LUMIERE S'ETEIGNE.",
 };
 static const char* const WHO_EN[] = {"MERCHANT", "BLACKSMITH", "OLD MAGDA", "PIP", "GUARD", "SIGN", ""};
 static const char* const WHO_FR[] = {"MARCHAND", "FORGERON", "VIEILLE MAGDA", "PIP", "GARDE", "PANNEAU", ""};
@@ -199,7 +220,7 @@ static const char* pageStart(int page) { const char* s = dlg.text; for (int p = 
 static int pageLen(const char* s) { const char* e = strchr(s, '|'); return e ? (int)(e - s) : (int)strlen(s); }
 
 // ------------------------------------------------------------------ entites
-enum Kind { K_NONE, K_NPC, K_GATE, K_SIGN, K_CHEST, K_DOOR, K_WARP, K_ENEMY, K_GRASS, K_POT, K_SPIKES, K_LIGHT, K_PICK, K_WEB, K_BOULDER, K_ERUPT };
+enum Kind { K_NONE, K_NPC, K_GATE, K_SIGN, K_CHEST, K_DOOR, K_WARP, K_ENEMY, K_GRASS, K_POT, K_SPIKES, K_LIGHT, K_PICK, K_WEB, K_BOULDER, K_ERUPT, K_ICEWALL, K_BLOCK, K_CRYSTAL, K_SHARD, K_ICICLE };
 struct Ent {
   uint8_t kind, type, st, dir; float x, y, vx, vy, hx, hy;
   int hp, t, cool, hurt, kb; float kbx, kby; int a, b, c; uint16_t spr; bool flip; uint32_t hitSwing;
@@ -210,7 +231,7 @@ static uint32_t swingId = 1;
 
 // heros
 enum HSt { H_WALK, H_ATK, H_ROLL, H_HURT, H_DEAD, H_WIN };
-static struct { float x, y; int dir, st, t, hp, inv, rollCool, slowT, kb; float kbx, kby, rdx, rdy; bool moving, endAfter; int animT; } hero;
+static struct { float x, y; int dir, st, t, hp, inv, rollCool, slowT, kb; float kbx, kby, rdx, rdy; bool moving, endAfter; int animT; float ivx, ivy; } hero;   // ivx/ivy : elan sur la glace
 static const int DX[4] = {0, 0, 1, -1}, DY[4] = {1, -1, 0, 0};
 
 // boss
@@ -218,6 +239,10 @@ static struct { bool on, dead; int st, t, hp, hpMax, inv, phase, pose, attackN; 
 enum { GB_SLEEP, GB_WAKE, GB_IDLE, GB_WALK, GB_WIND, GB_SLAM, GB_STUN, GB_ERUPT, GB_THROW0, GB_THROW1, GB_DYING, GB_RUBBLE };
 enum { P_IDLE, P_WALK, P_WINDUP, P_SLAM, P_THROW0, P_THROW1, P_STAGGER, P_HURT };
 static struct { bool on; float x, y, r; } shock;
+// Frost Wyrm (chapitre 2) : tete qui serpente, corps = historique des positions de la tete
+enum { W_MOVE, W_WIND, W_CHARGE, W_STUN, W_BREATH, W_DYING };
+static const int WH = 72, WSEG = 10, WSP = 6;
+static struct { bool on, dead, started; int st, t, hp, hpMax, inv, phase, cool, hidx, die; uint32_t hitSwing; float x, y, vx, vy, tx, ty; int16_t hx[WH], hy[WH]; } wy;
 
 // lumieres de la crypte
 struct Light { int16_t x, y; int32_t t2[2][16]; };
@@ -244,6 +269,9 @@ static bool dynSolid(int px, int py, const Ent* self) {
       case K_CHEST: if (px >= e.a && px < e.a + 18 && py >= e.b + 6 && py < e.b + 16) return true; break;
       case K_POT: if (!e.st && px >= e.a + 1 && px < e.a + 13 && py >= e.b + 10 && py < e.b + 18) return true; break;
       case K_DOOR: if (px >= e.a && px < e.a + 32 && py < e.b + 34) return true; break;
+      case K_ICEWALL: if (px >= e.a && px < e.a + 16 && py >= e.b + 4 && py < e.b + 46) return true; break;
+      case K_CRYSTAL: if (px >= e.a + 3 && px < e.a + 15 && py >= e.b + 16 && py < e.b + 26) return true; break;
+      case K_BLOCK: if (px >= e.x - 8 && px < e.x + 8 && py >= e.y - 14 && py < e.y) return true; break;
       default: break;
     }
   }
@@ -254,9 +282,11 @@ static bool solidAt(int px, int py, bool fly, const Ent* self, bool hero_) {
   if (px < 0 || px >= 240 || py < 0 || py >= 112) {
     if (!hero_) return true;
     int d = px < 0 ? 3 : (px >= 240 ? 1 : (py < 0 ? 0 : 2));
+    if (wy.on && !wy.dead && wy.started) return true;              // combat du wyrm : l'antre est fermee
     return curRoom().ex[d] < 0;
   }
   uint8_t c = coll[py >> 3][px >> 3];
+  if (c == C_ICE) c = 0;                                          // la glace se traverse (on y glisse)
   if (c && !(fly && c != 1)) return true;
   return dynSolid(px, py, self);
 }
@@ -266,6 +296,7 @@ static bool boxFree(float x, float y, int hw, int hh, bool fly, const Ent* self,
     for (int py = y0; py <= y1; py += hh > 0 ? hh : 1) if (solidAt(px, py, fly, self, hero_)) return false;
   return true;
 }
+static bool noNudge = false;                                      // bloc juste devant : pas de glissement de coin (on pousse)
 static bool moveBox(float& x, float& y, float dx, float dy, int hw, int hh, bool fly, const Ent* self, bool hero_) {
   bool hit = false;
   if (hero_ && !boxFree(x, y, hw, hh, fly, self, true)) {         // deja dans un obstacle : on laisse sortir (anti-blocage)
@@ -274,12 +305,12 @@ static bool moveBox(float& x, float& y, float dx, float dy, int hw, int hh, bool
   if (dx != 0) {
     if (boxFree(x + dx, y, hw, hh, fly, self, hero_)) x += dx;
     else { hit = true;
-      if (hero_) { for (int s = 1; s <= 3; s++) { if (boxFree(x + dx, y - s, hw, hh, fly, self, hero_)) { y -= 0.6f; break; } if (boxFree(x + dx, y + s, hw, hh, fly, self, hero_)) { y += 0.6f; break; } } } }
+      if (hero_ && !noNudge) { for (int s = 1; s <= 3; s++) { if (boxFree(x + dx, y - s, hw, hh, fly, self, hero_)) { y -= 0.6f; break; } if (boxFree(x + dx, y + s, hw, hh, fly, self, hero_)) { y += 0.6f; break; } } } }
   }
   if (dy != 0) {
     if (boxFree(x, y + dy, hw, hh, fly, self, hero_)) y += dy;
     else { hit = true;
-      if (hero_) { for (int s = 1; s <= 3; s++) { if (boxFree(x - s, y + dy, hw, hh, fly, self, hero_)) { x -= 0.6f; break; } if (boxFree(x + s, y + dy, hw, hh, fly, self, hero_)) { x += 0.6f; break; } } } }
+      if (hero_ && !noNudge) { for (int s = 1; s <= 3; s++) { if (boxFree(x - s, y + dy, hw, hh, fly, self, hero_)) { x -= 0.6f; break; } if (boxFree(x + s, y + dy, hw, hh, fly, self, hero_)) { x += 0.6f; break; } } } }
   }
   return hit;
 }
@@ -288,7 +319,7 @@ static bool moveBox(float& x, float& y, float dx, float dy, int hw, int hh, bool
 static void spawnEnemy(int type, int x, int y) {
   Ent* e = newEnt(K_ENEMY); if (!e) return;
   e->type = type; e->x = e->hx = x; e->y = e->hy = y; e->t = rnd(0, 60);
-  static const int HP[6] = {2, 4, 1, 3, 3, 2};
+  static const int HP[9] = {2, 4, 1, 3, 3, 2, 3, 1, 4};
   e->hp = HP[type] + (g_diff == 2 ? 1 : 0); e->cool = rnd(30, 90);
 }
 static void loadRoom(int id, float hx, float hy) {
@@ -296,11 +327,22 @@ static void loadRoom(int id, float hx, float hy) {
   memcpy(coll, r.coll, sizeof coll);
   for (int i = 0; i < NENT; i++) ents[i].kind = K_NONE;
   for (int i = 0; i < NPART; i++) parts[i].life = 0;
-  nLights = 0; gb.on = false; shock.on = false;
+  nLights = 0; gb.on = false; shock.on = false; wy.on = false;
   for (int i = 0; i < r.nobj; i++) {
     const Obj& o = r.objs[i]; Ent* e = nullptr;
     switch (o.type) {
       case O_NPC: e = newEnt(K_NPC); if (e) { e->x = e->hx = o.x + 8; e->y = e->hy = o.y + 23; e->a = o.a; e->b = o.b; e->spr = o.spr; e->t = rnd(0, 100); } break;
+      case O_ICEWALL: if (!flag(o.b ? o.b : F_BOSS)) { e = newEnt(K_ICEWALL); if (e) { e->a = o.x; e->b = o.y; e->c = o.b ? o.b : F_BOSS; e->spr = o.spr; e->x = o.x + 8; e->y = o.y + 46; } } break;   // fond quand le drapeau o.b est pose
+      case O_CRYSTAL: e = newEnt(K_CRYSTAL); if (e) { e->a = o.x; e->b = o.y; e->c = o.b; e->spr = o.spr; e->x = o.x + 9; e->y = o.y + 24; e->st = flag(o.b) ? 2 : 0; } break;
+      case O_WYRM:
+        wy.on = true; wy.dead = flag(F_WYRM); wy.started = false; wy.hpMax = wy.hp = difi(20, 26, 32); wy.st = W_MOVE; wy.t = 0; wy.phase = 1; wy.inv = 0; wy.cool = 120; wy.die = 0;
+        wy.x = o.x; wy.y = o.y; wy.vx = 1; wy.vy = 0; wy.tx = 200; wy.ty = 40;
+        for (int k = 0; k < WH; k++) { wy.hx[k] = (int16_t)(o.x - k); wy.hy[k] = (int16_t)o.y; } wy.hidx = 0;
+#ifdef ZTEST
+        if (getenv("ZWHP")) wy.hp = atoi(getenv("ZWHP"));
+#endif
+        break;
+      case O_BLOCK: e = newEnt(K_BLOCK); if (e) { e->a = o.x; e->b = o.y; e->spr = o.spr; e->x = o.x + 8; e->y = o.y + 16; } break;
       case O_GATE: e = newEnt(K_GATE); if (e) { e->x = o.x + 8; e->y = o.y + 23; e->a = o.a; e->b = o.b; e->spr = o.spr; } break;
       case O_SIGN: e = newEnt(K_SIGN); if (e) { e->a = o.x; e->b = o.y; e->c = o.b; e->spr = o.spr; e->x = o.x + 8; e->y = o.y + 15; } break;
       case O_CHEST: e = newEnt(K_CHEST); if (e) { e->a = o.x; e->b = o.y; e->c = o.b; e->type = o.a; e->st = flag(o.b); e->x = o.x + 9; e->y = o.y + 15; } break;
@@ -317,7 +359,7 @@ static void loadRoom(int id, float hx, float hy) {
       default: break;
     }
   }
-  hero.x = hx; hero.y = hy; hero.st = H_WALK; hero.kb = 0;
+  hero.x = hx; hero.y = hy; hero.st = H_WALK; hero.kb = 0; hero.ivx = hero.ivy = 0;
   if (!boxFree(hero.x, hero.y, 5, 4, false, nullptr, true)) {        // arrivee dans un arbre / un mur : place libre la plus proche
     bool done = false;
     for (int rr = 2; rr <= 80 && !done; rr += 2)
@@ -327,12 +369,12 @@ static void loadRoom(int id, float hx, float hy) {
         if (boxFree(nx, ny, 5, 4, false, nullptr, true)) { hero.x = nx; hero.y = ny; done = true; }
       }
   }
-  if (id == 0 || id == 2 || id == 6 || id == 8) { checkpoint = id; save(); }
+  if (id == 0 || id == 2 || id == 6 || id == 8 || id == 10 || id == 13) { checkpoint = id; save(); }
   sfx(330, 20);
 }
 static void goRoom(int id, float x, float y) { nextRoom = id; nextX = x; nextY = y; fadeT = 0; fadeDir = 1; }
 static void spawnPoint(int id, float& x, float& y) {
-  switch (id) { case 0: x = 120; y = 108; break; case 2: x = 12; y = 70; break; case 6: x = 120; y = 96; break; case 8: x = 20; y = 70; break; default: x = 120; y = 80; }
+  switch (id) { case 0: x = 120; y = 108; break; case 2: x = 12; y = 70; break; case 6: x = 120; y = 96; break; case 8: x = 20; y = 70; break; case 10: x = 228; y = 72; break; case 13: x = 220; y = 64; break; default: x = 120; y = 80; }
 }
 
 // ------------------------------------------------------------------ degats
@@ -350,8 +392,8 @@ static void dropLoot(float x, float y, int chance) {
   e->x = x; e->y = y; e->type = (hero.hp < maxhp && rnd(0, 2) == 0) ? 1 : 0; e->t = 0; e->vy = -1.6f;
 }
 static void enemyFoot(int type, int& w, int& fy) {
-  static const int FY[6] = {22, 22, 22, 33, 24, 17};
-  w = SPR[type == E_SPORE ? SPORE_W : type == E_BOAR ? BOAR_W : type == E_BAT ? BAT_F : type == E_BONE ? BONE_W : type == E_SHROUD ? SHROUD_F : SPIDER_W].w;
+  static const int FY[9] = {22, 22, 22, 33, 24, 17, 15, 18, 29};
+  w = SPR[type == E_SPORE ? SPORE_W : type == E_BOAR ? BOAR_W : type == E_BAT ? BAT_F : type == E_BONE ? BONE_W : type == E_SHROUD ? SHROUD_F : type == E_SLIME ? SLIME_W : type == E_FBAT ? FBAT_F : type == E_KNIGHT ? KNIGHT_W : SPIDER_W].w;
   fy = FY[type];
 }
 static uint16_t enemySpr(const Ent& e) {
@@ -362,12 +404,15 @@ static uint16_t enemySpr(const Ent& e) {
     case E_BAT: return e.st == 1 ? BAT_D : BAT_F + ((tick / 4) & 3);
     case E_BONE: return e.st == 1 ? BONE_A + (e.t > 20 ? 1 : 0) : BONE_W + k;
     case E_SHROUD: return e.st == 1 ? SHROUD_A + (e.t > 10 ? 1 : 0) : SHROUD_F + ((tick / 9) & 3);
+    case E_SLIME: return e.st == 1 ? SLIME_A : SLIME_W + ((tick / 6 + e.c) & 3);
+    case E_FBAT: return e.st == 1 ? FBAT_D : FBAT_F + ((tick / 4) & 3);
+    case E_KNIGHT: return e.st == 1 ? KNIGHT_A + (e.t > 20 ? 1 : 0) : KNIGHT_W + k;
     default: return e.st == 1 ? SPIDER_A : SPIDER_W + (e.st == 2 ? ((tick / 3) & 3) : 0);
   }
 }
 static void killEnemy(Ent& e) {
   int w, fy; enemyFoot(e.type, w, fy);
-  burstSprite(enemySpr(e), (int)e.x - w / 2, (int)e.y - fy + (e.type == E_BAT ? -6 : 0), e.flip);
+  burstSprite(enemySpr(e), (int)e.x - w / 2, (int)e.y - fy + ((e.type == E_BAT || e.type == E_FBAT) ? -6 : 0), e.flip);
   sfx(520, 40); sfx(300, 90, false);
   dropLoot(e.x, e.y, 45); e.kind = K_NONE;
 }
@@ -383,7 +428,7 @@ static void hitEnemy(Ent& e, float fx, float fy, int dmg) {
 // ------------------------------------------------------------------ IA des ennemis
 static void enemyStep(Ent& e) {
   float dx = hero.x - e.x, dy = hero.y - e.y, dist = sqrtf(dx * dx + dy * dy) + 0.01f;
-  const bool fly = (e.type == E_BAT || e.type == E_SHROUD);
+  const bool fly = (e.type == E_BAT || e.type == E_SHROUD || e.type == E_FBAT);
   if (e.hurt > 0) e.hurt--;
   if (e.kb > 0) { e.kb--; moveBox(e.x, e.y, e.kbx, e.kby, 5, 4, fly, &e, false); return; }
   e.t++; if (e.cool > 0) e.cool--;
@@ -416,7 +461,18 @@ static void enemyStep(Ent& e) {
         if (e.t > 80) { e.st = 2; e.t = 0; }
       } else { if (e.t > 45) { e.st = 0; e.t = 0; e.cool = 60; } }
       break;
-    case E_BAT:
+    case E_SLIME:                                            // slime de glace : saute vers le heros
+      if (e.st == 0) {
+        if (e.t % 40 == 0) { e.vx = (rnd(0, 2) - 1) * 0.25f; e.vy = (rnd(0, 2) - 1) * 0.25f; }
+        mvx = e.vx; mvy = e.vy;
+        if (!e.cool && dist < 70) { e.st = 1; e.t = 0; e.vx = dx / dist * 1.7f; e.vy = dy / dist * 1.7f; sfx(700, 25); }
+      } else {
+        if (e.t < 16) { mvx = e.vx * spdK; mvy = e.vy * spdK; }
+        if (e.t == 16) { puff(e.x, e.y - 2, IX(RB, TH), CWHITE, 6); sfx(300, 30); }
+        if (e.t > 34) { e.st = 0; e.t = 0; e.cool = 60; }
+      }
+      break;
+    case E_BAT: case E_FBAT:
       if (e.st == 0) {
         mvx = cosf(e.t * 0.05f) * 0.7f + (dx > 0 ? 0.15f : -0.15f); mvy = sinf(e.t * 0.08f) * 0.5f + (dy > 0 ? 0.1f : -0.1f);
         if (!e.cool && dist < 80) { e.st = 1; e.t = 0; e.vx = dx / dist * 2.1f; e.vy = dy / dist * 2.1f; sfx(1400, 30); }
@@ -429,6 +485,15 @@ static void enemyStep(Ent& e) {
       } else {
         if (e.t == 22) { sfx(300, 40); if (dist < 26) hurtHero(2, e.x, e.y); }
         if (e.t > 34) { e.st = 0; e.cool = 50; }
+      }
+      break;
+    case E_KNIGHT:                                           // chevalier givre : avance lentement, grand coup d'epee
+      if (e.st == 0) {
+        if (dist < 120) { mvx = dx / dist * 0.42f * spdK; mvy = dy / dist * 0.42f * spdK; }
+        if (dist < 26 && !e.cool) { e.st = 1; e.t = 0; sfx(500, 30); }
+      } else {
+        if (e.t == 22) { sfx(260, 60); puff(e.x + (e.flip ? -14 : 14), e.y - 8, IX(RB, TH), CWHITE, 6); if (dist < 28) hurtHero(2, e.x, e.y); }
+        if (e.t > 36) { e.st = 0; e.cool = 55; }
       }
       break;
     case E_SHROUD:
@@ -453,9 +518,9 @@ static void enemyStep(Ent& e) {
     bool hit = moveBox(e.x, e.y, mvx, mvy, 5, 4, fly, &e, false);
     if (hit) { e.vx = -e.vx; e.vy = -e.vy; if (e.type == E_BOAR && e.st == 1) { e.st = 2; e.t = 0; shakeT = 8; sfx(120, 80); } }
     if (mvx > 0.05f) e.flip = false; else if (mvx < -0.05f) e.flip = true;
-  } else if (e.type != E_BAT) e.flip = dx < 0;
+  } else if (e.type != E_BAT && e.type != E_FBAT) e.flip = dx < 0;
   // contact
-  float cy = e.type == E_BAT ? e.y - 12 : e.y;
+  float cy = (e.type == E_BAT || e.type == E_FBAT) ? e.y - 12 : e.y;
   if (fabsf(hero.x - e.x) < 9 && fabsf(hero.y - cy) < 9) hurtHero(e.type == E_BOAR && e.st == 1 ? 2 : 1, e.x, cy);
 }
 
@@ -599,11 +664,19 @@ static bool interact() {
       case K_CHEST:
         if (!e.st && frontHit(e, e.a - 2, e.b - 2, 22, 22)) {
           e.st = 1; setFlag(e.c); sfx(523, 80); sfx(659, 80, false); sfx(784, 160, false);
-          if (e.type == 1) { keys++; say(8, 6); } else { gems += 10; hero.hp = maxhp; say(11, 6); }
+          if (e.type == 1) { keys++; say(8, 6); }
+          else if (e.type == 4) { maxhp = maxhp + 2 > 16 ? 16 : maxhp + 2; hero.hp = maxhp; say(12, 6); }   // receptacle de coeur (sans fin de partie)
+          else if (e.type == 5) { say(21, 6); }                                                           // lanterne (drapeau F_LANTERN = e.c)
+          else if (e.type == 3) { gems += 20; hero.hp = maxhp; say(16, 6); } else { gems += 10; hero.hp = maxhp; say(11, 6); }
           puff(e.x, e.y - 10, CGOLD, CWHITE, 10); save(); return true;
         } break;
       case K_DOOR:
         if (frontHit(e, e.a, e.b, 32, 40)) {
+          if (curRoom().zone == Z_FROST && !e.st) {                    // porte des ruines : la lanterne fait fondre le sceau
+            if (flag(F_LANTERN)) { e.st = 1; setFlag(e.c); save(); say(24, 6); puff(e.x, e.y - 16, IX(RB, TH), CWHITE, 14); sfx(392, 100); sfx(523, 200, false); }
+            else say(20, 6);
+            return true;
+          }
           if (e.st) { goRoom(e.type, 120, 96); return true; }
           if (keys > 0) { keys--; e.st = 1; setFlag(e.c); save(); say(15, 6); sfx(392, 100); sfx(523, 200, false); }
           else say(9, 6);
@@ -614,12 +687,83 @@ static bool interact() {
   }
   return false;
 }
+// ------------------------------------------------------------------ Frost Wyrm (boss du chapitre 2)
+static void wyrmHit() {
+  if (wy.inv > 0 || wy.hitSwing == swingId) return;
+  wy.hitSwing = swingId;
+  if (wy.st != W_STUN && wy.st != W_BREATH) { sfx(2400, 20); sfx(1800, 30, false); puff(wy.x, wy.y - 4, CWHITE, IX(RB, TH), 4); return; }   // ecailles : ca rebondit
+  wy.hp--; wy.inv = 18; sfx(300, 60); sfx(180, 90, false); shakeT = 6; puff(wy.x, wy.y - 6, CWHITE, IX(RB, TH), 10);
+  if (wy.hp * 3 <= wy.hpMax * 2 && wy.phase == 1) { wy.phase = 2; sfx(140, 300); shakeT = 12; }   // phase 2 : souffle de glace
+  if (wy.hp * 3 <= wy.hpMax && wy.phase == 2) wy.phase = 3;
+  if (wy.hp <= 0) { wy.st = W_DYING; wy.t = 0; wy.die = 0; sfx(200, 300); shakeT = 30; }
+}
+static void wyrmPos(int i, float& x, float& y) { int k = (wy.hidx - (i + 1) * WSP + WH * 4) % WH; x = wy.hx[k]; y = wy.hy[k]; }
+static void wyrmStep() {
+  if (!wy.on || wy.dead) return;
+  if (!wy.started) { if (hero.y < 100) { wy.started = true; shakeT = 20; sfx(110, 400); } else return; }
+  if (wy.inv > 0) wy.inv--;
+  wy.t++;
+  float dx = hero.x - wy.x, dy = hero.y - wy.y, dist = sqrtf(dx * dx + dy * dy) + 0.01f;
+  float spd = wy.phase == 1 ? 1.0f : (wy.phase == 2 ? 1.25f : 1.5f); spd *= dif(0.85f, 1.0f, 1.15f);
+  switch (wy.st) {
+    case W_MOVE: {
+      float ex = wy.tx - wy.x, ey = wy.ty - wy.y, ed = sqrtf(ex * ex + ey * ey) + 0.01f;
+      if (ed < 10 || wy.t % 150 == 0) { wy.tx = rnd(30, 210); wy.ty = rnd(26, 100); }
+      wy.vx += (ex / ed * spd - wy.vx) * 0.06f; wy.vy += (ey / ed * spd - wy.vy) * 0.06f;
+      if (--wy.cool <= 0) { wy.t = 0; if (wy.phase >= 2 && rnd(0, 1)) { wy.st = W_BREATH; wy.vx = wy.vy = 0; } else { wy.st = W_WIND; } }
+    } break;
+    case W_WIND: wy.vx *= 0.85f; wy.vy *= 0.85f; if (wy.t > 30) { wy.st = W_CHARGE; wy.t = 0; wy.vx = dx / dist * 2.8f; wy.vy = dy / dist * 2.8f; sfx(160, 120); } break;
+    case W_CHARGE:
+      if (wy.x < 18 || wy.x > 222 || wy.y < 22 || wy.y > 104) { wy.st = W_STUN; wy.t = 0; wy.vx = wy.vy = 0; shakeT = 14; sfx(90, 200); puff(wy.x, wy.y, IX(RS, TL), CWHITE, 14); }
+      else if (wy.t > 60) { wy.st = W_MOVE; wy.t = 0; wy.cool = 120; }
+      break;
+    case W_STUN: if (wy.t > 110) { wy.st = W_MOVE; wy.t = 0; wy.cool = 140 - wy.phase * 20; } break;
+    case W_BREATH:
+      if (wy.t == 30 || wy.t == 55 || (wy.phase == 3 && wy.t == 80)) {
+        float a0 = atan2f(dy, dx); sfx(900, 60);
+        for (int k = -2; k <= 2; k++) { Ent* sh = newEnt(K_SHARD); if (!sh) break; float a = a0 + k * 0.22f; sh->x = wy.x + cosf(a0) * 16; sh->y = wy.y - 6; sh->vx = cosf(a) * 1.9f; sh->vy = sinf(a) * 1.9f; sh->t = 0; }
+      }
+      if (wy.t > 100) { wy.st = W_MOVE; wy.t = 0; wy.cool = 150; }
+      break;
+    case W_DYING:
+      if (wy.t % 8 == 0 && wy.die <= WSEG) { float sx_, sy_; wyrmPos(WSEG - wy.die, sx_, sy_); puff(sx_, sy_ - 4, CWHITE, IX(RB, TH), 14); sfx(400 + wy.die * 60, 50); wy.die++; }
+      if (wy.t > 110) {
+        wy.dead = true; setFlag(F_WYRM); save(); puff(wy.x, wy.y - 6, CWHITE, CGOLD, 24);
+        Ent* e = newEnt(K_PICK); if (e) { e->x = 120; e->y = 70; e->type = 2; e->t = 0; e->vy = -1.6f; }   // receptacle : declenche la fin du chapitre 2
+      }
+      return;
+  }
+  if (wy.phase == 3 && wy.t % 70 == 35) {                                   // glacons qui tombent du plafond
+    for (int k = 0; k < 2; k++) { Ent* ic = newEnt(K_ICICLE); if (!ic) break; ic->x = k ? hero.x + rnd(0, 16) - 8 : rnd(24, 216); ic->y = k ? hero.y : rnd(30, 104); ic->t = 0; }
+  }
+  if (wy.st != W_STUN) { wy.x = clampf(wy.x + wy.vx, 10, 230); wy.y = clampf(wy.y + wy.vy, 18, 108); }
+  wy.hidx = (wy.hidx + 1) % WH; wy.hx[wy.hidx] = (int16_t)wy.x; wy.hy[wy.hidx] = (int16_t)wy.y;
+  // contact
+  if (wy.st != W_STUN && fabsf(hero.x - wy.x) < 13 && fabsf(hero.y - wy.y) < 10) hurtHero(wy.st == W_CHARGE ? 2 : 1, wy.x, wy.y);
+  for (int i = 0; i < WSEG; i++) { float sx_, sy_; wyrmPos(i, sx_, sy_); if (fabsf(hero.x - sx_) < 8 && fabsf(hero.y - sy_) < 7) { hurtHero(1, sx_, sy_); break; } }
+}
+static void wyrmDraw() {
+  if (!wy.on || wy.dead || !wy.started) return;
+  for (int i = WSEG - 1; i >= 0; i--) {
+    if (wy.st == W_DYING && WSEG - i <= wy.die) continue;
+    float sx_, sy_; wyrmPos(i, sx_, sy_); int x = (int)sx_, y = (int)sy_ + OY;
+    shade(x, y + 2, i < 3 ? 9 : (i < 7 ? 7 : 5), 2);
+    if (i == WSEG - 1) { float px, py; wyrmPos(i - 1, px, py); blit(WYRM_TAIL, x - 10, y - 9, px < sx_ ? BF_FLIP : 0); }
+    else { int k = i < 3 ? 0 : (i < 7 ? 1 : 2); blit(WYRM_SEG + k, x - SPR[WYRM_SEG + k].w / 2, y - SPR[WYRM_SEG + k].h + 4, (wy.inv > 8) ? BF_FLASH : 0); }
+  }
+  bool left = (wy.st == W_BREATH || wy.st == W_WIND || wy.st == W_STUN) ? hero.x < wy.x : wy.vx < 0;
+  int f = wy.inv > 8 ? 3 : (wy.st == W_BREATH ? (wy.t > 22 ? 2 : 1) : (wy.st == W_WIND || wy.st == W_CHARGE ? 1 : 0));
+  int x = (int)wy.x, y = (int)wy.y + OY + (wy.st == W_WIND ? (int)(rnd(0, 2) - 1) : 0);
+  shade(x, y + 3, 12, 3);
+  blit(WYRM_HEAD + f, left ? x - 30 : x - 14, y - 22, left ? BF_FLIP : 0);
+  if (wy.st == W_STUN) for (int k = 0; k < 3; k++) { float a = tick * 0.15f + k * 2.1f; pset(x + (int)(cosf(a) * 10), y - 26 + (int)(sinf(a) * 3), k == 1 ? CGOLD : CWHITE); }
+}
 static void swordHits() {
   float cx = hero.x + DX[hero.dir] * 13, cy = hero.y - 9 + DY[hero.dir] * 11;
   for (int i = 0; i < NENT; i++) {
     Ent& e = ents[i];
     if (e.kind == K_ENEMY) {
-      float ey = e.type == E_BAT ? e.y - 14 : e.y - 8;
+      float ey = (e.type == E_BAT || e.type == E_FBAT) ? e.y - 14 : e.y - 8;
       if (fabsf(e.x - cx) < 15 && fabsf(ey - cy) < 14 && e.hitSwing != swingId) { e.hitSwing = swingId; hitEnemy(e, hero.x, hero.y, 1); }
     } else if (e.kind == K_GRASS && fabsf(e.x - cx) < 13 && fabsf(e.y - 6 - cy) < 12) {
       puff(e.x, e.y - 6, IX(RG, TL), IX(RG, TB), 10); sfx(1500, 15); dropLoot(e.x, e.y, 30); e.kind = K_NONE;
@@ -628,6 +772,9 @@ static void swordHits() {
     }
   }
   if (gb.on && fabsf(gb.x - cx) < 30 && cy > gb.y - 64 && cy < gb.y + 4) bossHit(1);
+  for (int i = 0; i < NENT; i++) { Ent& e = ents[i];
+    if (e.kind == K_CRYSTAL && e.st == 0 && fabsf(e.x - cx) < 13 && fabsf(e.y - 14 - cy) < 16) { e.st = 1; e.t = 0; sfx(1568, 40); sfx(2093, 60, false); puff(e.x, e.y - 18, CWHITE, IX(RB, TH), 8); } }
+  if (wy.on && !wy.dead && wy.st != W_DYING && fabsf(wy.x - cx) < 18 && fabsf(wy.y - 6 - cy) < 16) wyrmHit();
 }
 static void heroStep() {
   if (hero.inv > 0) hero.inv--;
@@ -644,7 +791,36 @@ static void heroStep() {
       hero.moving = mx || my;
       if (hero.moving) {
         if (fabsf(mx) > fabsf(my) * 1.1f) hero.dir = mx > 0 ? 2 : 3; else if (fabsf(my) > fabsf(mx) * 1.1f) hero.dir = my > 0 ? 0 : 1;
-        moveBox(hero.x, hero.y, mx * sp, my * sp, 5, 4, false, nullptr, true); hero.animT++;
+        hero.animT++;
+      }
+      noNudge = false;
+      for (int i = 0; i < NENT; i++) {                     // un bloc devant ? on le pousse au lieu de le contourner
+        const Ent& b = ents[i]; if (b.kind != K_BLOCK || b.st) continue;
+        float ddx = b.x - hero.x, ddy = b.y - hero.y;
+        if (DX[hero.dir] ? (ddx * DX[hero.dir] > 4 && ddx * DX[hero.dir] < 16 && fabsf(ddy) < 10) : (ddy * DY[hero.dir] > 2 && ddy * DY[hero.dir] < 21 && fabsf(ddx) < 10)) noNudge = true;
+      }
+      {
+        int fx_ = (int)hero.x, fy_ = (int)hero.y;
+        bool ice = fx_ >= 0 && fx_ < 240 && fy_ >= 0 && fy_ < 112 && coll[fy_ >> 3][fx_ >> 3] == C_ICE;
+        if (ice) {                                         // glace : l'inclinaison accelere a peine, l'elan continue
+          hero.ivx = clampf(hero.ivx * 0.995f + mx * 0.05f, -1.9f, 1.9f); hero.ivy = clampf(hero.ivy * 0.995f + my * 0.05f, -1.9f, 1.9f);
+          moveBox(hero.x, hero.y, hero.ivx, hero.ivy, 5, 4, false, nullptr, true);
+          if (hero.ivx != 0 && !boxFree(hero.x + (hero.ivx > 0 ? 1 : -1), hero.y, 5, 4, false, nullptr, true)) hero.ivx = 0;
+          if (hero.ivy != 0 && !boxFree(hero.x, hero.y + (hero.ivy > 0 ? 1 : -1), 5, 4, false, nullptr, true)) hero.ivy = 0;
+          if ((fabsf(hero.ivx) > 0.8f || fabsf(hero.ivy) > 0.8f) && tick % 4 == 0) addPart(hero.x, hero.y, -hero.ivx * 0.2f, -0.2f, CWHITE, 10);
+        } else {
+          if (hero.moving) moveBox(hero.x, hero.y, mx * sp, my * sp, 5, 4, false, nullptr, true);
+          hero.ivx = hero.moving ? mx * sp : 0; hero.ivy = hero.moving ? my * sp : 0;     // on arrive sur la glace avec son elan
+        }
+      }
+      noNudge = false;
+      for (int i = 0; i < NENT; i++) {                     // pousser un bloc de pierre (on marche contre pendant ~0,4 s)
+        Ent& b = ents[i]; if (b.kind != K_BLOCK || b.st) continue;
+        float ddx = b.x - hero.x, ddy = b.y - hero.y; bool against = false;
+        if (DX[hero.dir]) against = ddx * DX[hero.dir] > 6 && ddx * DX[hero.dir] < 15 && fabsf(ddy) < 9;
+        else against = ddy * DY[hero.dir] > 4 && ddy * DY[hero.dir] < 20 && fabsf(ddx) < 9;
+        if (against && hero.moving) { if (++b.t > 20) { b.st = 1; b.t = 0; b.c = 0; b.vx = DX[hero.dir] * 1.6f; b.vy = DY[hero.dir] * 1.6f; sfx(160, 80); } }
+        else b.t = 0;
       }
       if (aPress && !interact() && flag(F_SWORD)) { hero.st = H_ATK; hero.t = 0; swingId++; sfx(1200, 20); sfx(800, 30, false); }
       if (bPress && !hero.rollCool) {
@@ -665,18 +841,24 @@ static void heroStep() {
     case H_DEAD: if (hero.t > 70) mode = GAMEOVER; break;
     case H_WIN: if (hero.t > 150) {
         if (hero.endAfter) {                            // fin : score + medaille (bronze = golem vaincu, puis selon le temps)
-          finalScore = 5000 + (playSecs < 1800 ? (1800 - playSecs) * 2 : 0) + gems * 10 + hero.hp * 50;
-          trophy::record(trophy::T_EMBER, finalScore);
-          Preferences q; q.begin(dns("ember"), false); if (finalScore > q.getInt("best", 0)) q.putInt("best", finalScore); q.end();
+          const bool ch2 = flag(F_WYRM);                // v1.10.0 : fin du chapitre 2 (Frost Wyrm) = medaille a part
+          const int lim = ch2 ? 3600 : 1800;            // le temps du chapitre 2 inclut celui du chapitre 1
+          finalScore = 5000 + (playSecs < lim ? (lim - playSecs) * (ch2 ? 1 : 2) : 0) + gems * 10 + hero.hp * 50;
+          trophy::record(ch2 ? trophy::T_EMBER2 : trophy::T_EMBER, finalScore);
+          Preferences q; q.begin(dns("ember"), false); const char* bk = ch2 ? "best2" : "best"; if (finalScore > q.getInt(bk, 0)) q.putInt(bk, finalScore); q.end();
           mode = ENDING;
         } else hero.st = H_WALK;
       } break;
   }
-  // sorties de salle
+  // sorties de salle (fermees pendant le combat du wyrm)
+  if (wy.on && !wy.dead && wy.started) return;
   const Room& r = curRoom();
   if (hero.x < 1 && r.ex[3] >= 0) goRoom(r.ex[3], 236, hero.y);
   else if (hero.x > 239 && r.ex[1] >= 0) goRoom(r.ex[1], 4, hero.y);
-  else if (hero.y < 5 && r.ex[0] >= 0) goRoom(r.ex[0], hero.x, 108);
+  else if (hero.y < 5 && r.ex[0] >= 0) {
+    if (ROOMS[r.ex[0]].zone == Z_ICECAVE && r.zone == Z_ICECAVE && !flag(F_LANTERN)) { hero.y = 12; hero.ivx = hero.ivy = 0; say(22, 6); }   // trop noir sans lanterne
+    else goRoom(r.ex[0], hero.x, 108);
+  }
   else if (hero.y > 111 && r.ex[2] >= 0) goRoom(r.ex[2], hero.x, 30);
 }
 
@@ -725,6 +907,38 @@ static void entsStep() {
           e.kind = K_NONE;
         }
       } break;
+      case K_CRYSTAL:
+        if (e.st == 1) {                                     // allume quelques secondes ; tous allumes = le mur de glace se brise
+          if (++e.t > 330) { e.st = 0; sfx(300, 40); }
+          bool all = true; for (int j = 0; j < NENT; j++) if (ents[j].kind == K_CRYSTAL && ents[j].c == e.c && ents[j].st == 0) all = false;
+          if (all && !flag(e.c)) {
+            setFlag(e.c); save(); shakeT = 16; sfx(523, 80); sfx(784, 80, false); sfx(1047, 200, false);
+            for (int j = 0; j < NENT; j++) { if (ents[j].kind == K_CRYSTAL && ents[j].c == e.c) ents[j].st = 2;
+              if (ents[j].kind == K_ICEWALL && ents[j].c == e.c) { burstSprite(ents[j].spr, ents[j].a, ents[j].b, false, 2); ents[j].kind = K_NONE; } }
+          }
+        }
+        break;
+      case K_SHARD:
+        e.t++; e.x += e.vx; e.y += e.vy;
+        if (fabsf(hero.x - e.x) < 7 && fabsf(hero.y - 6 - e.y) < 8 && hero.st != H_ROLL) { hurtHero(1, e.x, e.y); e.kind = K_NONE; break; }
+        if (e.t > 120 || e.x < 0 || e.x >= 240 || e.y < 0 || e.y >= 112 || (coll[(int)e.y >> 3][(int)e.x >> 3] == 1)) { puff(e.x, e.y, CWHITE, IX(RB, TH), 3); e.kind = K_NONE; }
+        break;
+      case K_ICICLE:
+        e.t++;
+        if (e.t == 52) { shakeT = 4; sfx(1200, 30); sfx(300, 60, false); puff(e.x, e.y - 2, CWHITE, IX(RB, TH), 10);
+          float hx = hero.x - e.x, hy = hero.y - e.y; if (hx * hx + hy * hy < 11 * 11) hurtHero(2, e.x, e.y); }
+        if (e.t > 56) e.kind = K_NONE;
+        break;
+      case K_BLOCK:
+        if (e.st) {                                       // glisse jusqu'a l'obstacle sur la glace, sinon d'une case
+          float ox = e.x, oy = e.y; bool hit = moveBox(e.x, e.y, e.vx, e.vy, 7, 13, false, &e, false);
+          e.c += (int)(fabsf(e.x - ox) + fabsf(e.y - oy) + 0.5f);
+          int fx_ = (int)e.x, fy_ = (int)e.y - 1; bool ice = fx_ >= 0 && fx_ < 240 && fy_ >= 0 && fy_ < 112 && coll[fy_ >> 3][fx_ >> 3] == C_ICE;
+          if (fabsf(hero.x - e.x) < 9 && hero.y > e.y - 16 && hero.y < e.y + 2) { e.x = ox; e.y = oy; hit = true; }
+          if (hit || (!ice && e.c >= 16)) { e.st = 0; e.vx = e.vy = 0; shakeT = 4; sfx(110, 90); puff(e.x, e.y - 4, IX(RS, TL), CWHITE, 6); }
+          else if (tick % 3 == 0) addPart(e.x, e.y, 0, -0.2f, CWHITE, 8);
+        }
+        break;
       case K_ERUPT:
         e.t++;
         if (e.t > 40 && e.t < 70) { float hx = hero.x - e.x, hy = hero.y - e.y; if (hx * hx + hy * hy < 11 * 11) hurtHero(2, e.x, e.y); if (e.t % 4 == 0) addPart(e.x + rnd(0, 8) - 4, e.y - 30, 0, -0.6f, CGOLD, 16); }
@@ -745,7 +959,7 @@ static void partsStep() {
 struct DrawItem { int16_t key; uint8_t kind; uint8_t idx; };
 static DrawItem items[96]; static int nItems;
 static void addItem(int key, uint8_t kind, int idx) { if (nItems < 96) items[nItems++] = {(int16_t)key, kind, (uint8_t)idx}; }
-enum { D_OBJ, D_ENT, D_HERO, D_BOSS };
+enum { D_OBJ, D_ENT, D_HERO, D_BOSS, D_WYRM };
 static void drawObj(const Obj& o) {
   int f = o.a > 1 ? (int)((tick / (o.b ? o.b : 4)) % o.a) : 0;
   blit(o.spr + f, o.x, o.y + OY);
@@ -779,7 +993,7 @@ static void drawEnt(const Ent& e) {
     case K_GRASS: blit(e.spr + ((tick / 18 + e.a) & 1), e.a, e.b + OY); break;
     case K_ENEMY: {
       int w, fy; enemyFoot(e.type, w, fy);
-      bool fly = e.type == E_BAT || e.type == E_SHROUD;
+      bool fly = e.type == E_BAT || e.type == E_SHROUD || e.type == E_FBAT;
       shade(x, y, e.type == E_BOAR ? 10 : 6, 2);
       if (e.type == E_SHROUD && e.st == 0 && ((tick / 3) % 9) == 0) break;              // le linceul vacille
       int lift = fly ? 6 + (int)(2 * sinf(tick * 0.15f + e.c)) : 0;
@@ -792,6 +1006,14 @@ static void drawEnt(const Ent& e) {
       if (e.type == 0) blit(ICON_GEM, x - 4, y - 10 + bob); else if (e.type == 1) blit(HUD_HEART, x - 6, y - 12 + bob); else blit(FX_HEARTC + ((tick / 10) & 1), x - 8, y - 20 + bob);
     } break;
     case K_WEB: blit(WEB + ((e.t / 5) % 3), x - 7, y - 7); break;
+    case K_ICEWALL: blit(e.spr, e.a, e.b + OY); break;
+    case K_CRYSTAL: shade(x, y, 7, 2); blit(e.spr + (e.st ? 1 : 0), e.a, e.b + OY); if (e.st == 1 && e.t > 250 && (tick & 4)) blit(e.spr, e.a, e.b + OY); break;
+    case K_SHARD: blit(SHARD + ((tick / 3) & 1), x - 4, y - 4); break;
+    case K_ICICLE: {
+      int r = e.t < 52 ? 2 + e.t / 10 : 6; shade(x, y, r + 2, r / 2 + 1);
+      if (e.t >= 40 && e.t < 52) blit(ICICLE, x - 4, y - 18 - (52 - e.t) * 6);
+    } break;
+    case K_BLOCK: shade(x, y, 8, 2); blit(e.spr, x - 8, y - 16); break;
     case K_BOULDER: shade(x, (int)e.hy + OY, 6, 2); blit(FX_TRAIL + ((tick / 3) & 1), x - (e.vx > 0 ? 24 : -4), y - 10, e.vx < 0 ? BF_FLIP : 0); blit(FX_BOULDER + ((tick / 3) & 3), x - 8, y - 12); break;
     case K_ERUPT: { int k = e.t < 40 ? 0 : (e.t < 50 ? 1 : (e.t < 64 ? 2 : 3)); if (e.t >= 0) blit(FX_ERUPT + k, x - 8, y - 38); } break;
     default: break;
@@ -815,11 +1037,13 @@ static void convert() {
   uint16_t* out = (uint16_t*)canvas.getBuffer();
   int fade = 256; if (fadeDir) fade = 256 - fadeT * 25; if (fade < 0) fade = 0;
   auto mk = [&](const uint16_t* P, uint16_t* lut) { for (int i = 0; i < 48; i++) lut[i] = sw(fade >= 256 ? P[i] : mixc(0, P[i], fade)); };
-  if (curRoom().zone == Z_CRYPT) {
+  if (curRoom().zone == Z_CRYPT || curRoom().zone == Z_ICECAVE) {
     uint16_t lD[48], lM[48], lL[48]; mk(PAL_DARK, lD); mk(PAL_MID, lM); mk(PAL_LIT, lL);
     const uint16_t* luts[3] = {lD, lM, lL};
-    addLight((int)hero.x, (int)hero.y - 10, 34, 0.75f);
+    if (flag(F_LANTERN) && curRoom().zone == Z_ICECAVE) addLight((int)hero.x, (int)hero.y - 10, 54, 0.9f); else addLight((int)hero.x, (int)hero.y - 10, 34, 0.75f);
     for (int i = 0; i < NENT; i++) if (ents[i].kind == K_ENEMY && ents[i].type == E_BONE) addLight((int)ents[i].x + 1, (int)ents[i].y - 30, 22, 0.8f);
+    for (int i = 0; i < NENT; i++) if (ents[i].kind == K_ENEMY && ents[i].type == E_KNIGHT) addLight((int)ents[i].x, (int)ents[i].y - 24, 16, 0.7f);   // yeux de glace
+    if (wy.on && !wy.dead && wy.started) { addLight((int)wy.x, (int)wy.y - 8, 34, 0.85f); float sx_, sy_; wyrmPos(WSEG / 2, sx_, sy_); addLight((int)sx_, (int)sy_ - 4, 24, 0.7f); }   // le wyrm luit (lisible dans le noir)
     for (int y = OY; y < 135; y++) {
       const uint8_t* src = fb + y * 240; uint16_t* dst = out + y * 240; const uint8_t* by = BAYER[y & 3];
       for (int x = 0; x < 240; x++) {
@@ -856,6 +1080,11 @@ static void drawHud() {
     blit565(HUD_BOSSBAR, 80, 3, PAL_DAY);
     int w = 98 * gb.hp / gb.hpMax; canvas.fillRect(83 + w, 5, 98 - w, 5, rgb(20, 16, 31));
     txt(L("EMBER GOLEM", "GOLEM DE BRAISE"), 82, 14, &fonts::Font0, rgb(255, 214, 120));
+  }
+  if (wy.on && !wy.dead && wy.started) {
+    blit565(HUD_BOSSBAR, 80, 3, PAL_DAY);
+    int w = 98 * (wy.hp > 0 ? wy.hp : 0) / wy.hpMax; canvas.fillRect(83 + w, 5, 98 - w, 5, rgb(20, 16, 31));
+    txt("FROST WYRM", 82, 14, &fonts::Font0, rgb(180, 230, 255));
   }
 }
 static void drawDialog() {
@@ -908,22 +1137,27 @@ static void render() {
   nItems = 0;
   for (int i = 0; i < r.nobj; i++) if (r.objs[i].type == O_PROP) addItem(r.objs[i].y + SPR[r.objs[i].spr].h, D_OBJ, i);
   for (int i = 0; i < NENT; i++) { const Ent& e = ents[i];
-    if (e.kind == K_NPC || e.kind == K_GATE || e.kind == K_SIGN || e.kind == K_CHEST || e.kind == K_POT || e.kind == K_GRASS || e.kind == K_ENEMY || e.kind == K_PICK || e.kind == K_ERUPT)
+    if (e.kind == K_NPC || e.kind == K_GATE || e.kind == K_SIGN || e.kind == K_CHEST || e.kind == K_POT || e.kind == K_GRASS || e.kind == K_ENEMY || e.kind == K_PICK || e.kind == K_ERUPT || e.kind == K_ICEWALL || e.kind == K_BLOCK || e.kind == K_CRYSTAL || e.kind == K_ICICLE)
       addItem((int)e.y + (e.kind == K_GATE && flag(F_SWORD) ? -26 : 0), D_ENT, i);
-    else if (e.kind == K_WEB || e.kind == K_BOULDER) addItem(200, D_ENT, i); }
+    else if (e.kind == K_WEB || e.kind == K_BOULDER || e.kind == K_SHARD) addItem(200, D_ENT, i); }
   addItem((int)hero.y, D_HERO, 0);
   if (gb.on) addItem((int)gb.y - (gb.st == GB_RUBBLE ? 10 : 0), D_BOSS, 0);
+  if (wy.on) addItem((int)wy.y, D_WYRM, 0);
   for (int i = 1; i < nItems; i++) { DrawItem t = items[i]; int j = i - 1; while (j >= 0 && items[j].key > t.key) { items[j + 1] = items[j]; j--; } items[j + 1] = t; }
   for (int i = 0; i < nItems; i++) {
     const DrawItem& it = items[i];
     if (it.kind == D_OBJ) drawObj(r.objs[it.idx]); else if (it.kind == D_ENT) drawEnt(ents[it.idx]);
-    else if (it.kind == D_HERO) drawHero(); else bossDraw();
+    else if (it.kind == D_HERO) drawHero(); else if (it.kind == D_WYRM) wyrmDraw(); else bossDraw();
   }
   for (int i = 0; i < r.nobj; i++) if (r.objs[i].type == O_FG) drawObj(r.objs[i]);
   // feuilles qui tombent (foret, de jour)
   if (r.zone == Z_FOREST && !isNight()) for (int i = 0; i < 5; i++) {
     int lx = (40 + i * 47 + (int)(10 * sinf((tick + i * 40) * 0.03f))) % 240, ly = ((tick / 2 + i * 37) % 130) - 10;
     blit(FX_LEAF + ((tick / 8 + i) & 3), lx, ly + OY);
+  }
+  if (r.zone == Z_FROST) for (int i = 0; i < 18; i++) {           // neige qui tombe
+    int sx_ = (i * 37 + (int)(tick / 2) + (int)(6 * sinf((tick + i * 7) * 0.03f))) % 240, sy_ = (int)((tick * (1 + (i & 1)) / 2 + i * 23) % 112);
+    pset(sx_, sy_ + OY, CWHITE); if (i % 3 == 0) { pset(sx_ + 1, sy_ + OY, IX(RB, TH)); pset(sx_, sy_ + 1 + OY, IX(RB, TH)); }
   }
   if (r.zone == Z_ARENA && (tick & 3) == 0) addPart(rnd(16, 224), 112, (rnd(0, 10) - 5) / 20.0f, -0.6f, rnd(0, 1) ? CGOLD : IX(RT, TH), 40);
   for (int i = 0; i < NPART; i++) { const Part& p = parts[i]; if (p.life) pset((int)p.x, (int)p.y + OY, p.c); }
@@ -981,7 +1215,8 @@ static void overScreen(bool win) {
     char b[48]; snprintf(b, sizeof b, L("TIME %d:%02d   GEMS %d", "TEMPS %d:%02d   GEMMES %d"), playSecs / 60, playSecs % 60, gems);
     txt(b, 120, 64, &fonts::Font0, rgb(255, 248, 232), textdatum_t::top_center);
     snprintf(b, sizeof b, "SCORE %d", finalScore); txt(b, 120, 73, &fonts::Font0, rgb(255, 214, 120), textdatum_t::top_center);
-    txt(L("EMBERWOOD IS SAVED. A: MENU", "EMBERWOOD EST SAUVE. A : MENU"), 120, 84, &fonts::Font0, rgb(180, 220, 255), textdatum_t::top_center);
+    if (curRoom().zone == Z_ICECAVE) txt(L("THE FROZEN RUINS ARE FREE! A: MENU", "LES RUINES SONT LIBRES ! A : MENU"), 120, 84, &fonts::Font0, rgb(180, 220, 255), textdatum_t::top_center);
+    else txt(L("EMBERWOOD IS SAVED. A: MENU", "EMBERWOOD EST SAUVE. A : MENU"), 120, 84, &fonts::Font0, rgb(180, 220, 255), textdatum_t::top_center);
   }
 }
 
@@ -990,6 +1225,7 @@ static void step() {
   tick++;
 #ifdef ZTEST
   if (getenv("ZLOG") && tick % 25 == 0) fprintf(stderr, "t=%u mode=%d room=%d hero=%.0f,%.0f dir=%d st=%d hp=%d gems=%d keys=%d fl=%u boss=%d/%d st%d%c", (unsigned)tick, (int)mode, room, hero.x, hero.y, hero.dir, hero.st, hero.hp, gems, keys, (unsigned)flags, gb.hp, gb.hpMax, gb.st, 10);
+  if (getenv("ZLOG") && tick % 25 == 0 && wy.on) fprintf(stderr, "wyrm hp=%d st=%d ph=%d x=%.0f y=%.0f dead=%d\n", wy.hp, wy.st, wy.phase, wy.x, wy.y, (int)wy.dead);
 #endif
   if (mode == TITLE) {
     if (aPress) { if (!hasSave) newGame(); startPlay(); sfx(660, 60); sfx(990, 120, false); }
@@ -1023,7 +1259,7 @@ static void step() {
     return;
   }
   if (pPress) { mode = PAUSED; sfx(600, 40); return; }
-  heroStep(); entsStep(); bossStep(); partsStep();
+  heroStep(); entsStep(); bossStep(); wyrmStep(); partsStep();
 }
 
 void begin() {
@@ -1045,7 +1281,7 @@ void loop() {
   }
   {                                                     // musique (boucles originales de bgm.cpp)
     int z = mode == TITLE ? Z_FOREST : curRoom().zone;
-    int id = z == Z_CRYPT ? 16 : (z == Z_ARENA ? ((gb.on && !gb.dead && gb.st != GB_SLEEP) ? 17 : 16) : 15);
+    int id = (wy.on && !wy.dead && wy.started) ? 17 : (z == Z_CRYPT || z == Z_ICECAVE) ? 16 : (z == Z_ARENA ? ((gb.on && !gb.dead && gb.st != GB_SLEEP) ? 17 : 16) : 15);
     bgm::run(id, mode == TITLE || mode == PLAY || mode == DIALOG);
   }
   if (mode == TITLE) titleScreen();

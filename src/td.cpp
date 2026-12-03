@@ -543,7 +543,7 @@ static void renderMap() {
   convert(0);
   uint16_t* out = (uint16_t*)canvas.getBuffer(); (void)out;
   canvas.fillRect(0, 0, 240, 13, rgb(40, 24, 16)); canvas.fillRect(0, 12, 240, 2, rgb(242, 184, 58));
-  txt(L("POCKET SIEGE", "POCKET SIEGE"), 4, 3, &fonts::Font0, rgb(255, 248, 232));
+  txt(L("TOWER DEFENSE", "TOWER DEFENSE"), 4, 3, &fonts::Font0, rgb(255, 248, 232));
   int tot = 0; for (auto s : stars) tot += s;
   char b[32]; snprintf(b, sizeof b, "%d/36", tot); blit565(ICON_STAR + 1, 96, 2); txt(b, 108, 3, &fonts::Font0, rgb(255, 214, 120));
   blit565(FX_COIN, 150, 2); snprintf(b, sizeof b, "%d", coins); txt(b, 162, 3, &fonts::Font0, rgb(255, 214, 120));

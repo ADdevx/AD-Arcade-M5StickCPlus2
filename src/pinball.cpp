@@ -49,6 +49,7 @@ static Preferences pr; static uint32_t best = 0;
 static float bx, by, vx, vy, camY = 165;
 static float flA[2], flW[2];                                           // angle + vitesse angulaire des flippers
 static const float REST[2] = {0.4887f, 2.6529f}, UP[2] = {-0.384f, 3.5256f};   // 28 / 152 deg ; -22 / 202 deg
+static bool saveUsed = false;                               // une seule bille sauvee par bille (avant : a chaque relance)
 static uint32_t score; static int balls, mult, ballSave, saucerT, bumpLit[3], tgtT, msgT, nudges, nudgeT, plunge, launchedT;
 static bool inLane, tilted, targetUp[3], lane[3]; static int saucerCd = 0;
 static const char* msg = "";
@@ -61,7 +62,7 @@ static void newBall() {
 }
 static void newGame() {
   score = 0; balls = 3; mult = 1; for (int i = 0; i < 3; i++) { targetUp[i] = true; lane[i] = false; bumpLit[i] = 0; }
-  tgtT = 0; msgT = 0; flA[0] = REST[0]; flA[1] = REST[1]; newBall(); state = PLAY;
+  tgtT = 0; msgT = 0; flA[0] = REST[0]; flA[1] = REST[1]; newBall(); saveUsed = false; state = PLAY;
 }
 static void gameOver() {
   state = OVER; sfx(220, 200); sfx(165, 400, false);
@@ -158,7 +159,7 @@ static void step(bool r, bool l, bool rP, bool lP) {   // r / l = boutons des fl
     vx = vy = 0; bx = SHOOT[0]; by = SHOOT[1];
     if (r) { if (plunge < 60) plunge++; }
     else if (plunge > 0) {                                  // meme un appui bref atteint le haut du plateau
-      vy = -(2.45f + plunge / 60.0f * 0.45f); plunge = 0; inLane = false; ballSave = 420; launchedT = 0; sfx(160, 60); sfx(240, 80, false);
+      vy = -(2.45f + plunge / 60.0f * 0.45f); plunge = 0; inLane = false; ballSave = saveUsed ? 0 : 200; launchedT = 0; sfx(160, 60); sfx(240, 80, false);
     }
   } else if (!inLane && bx > 113 && by > 268 && vy >= 0) { inLane = true; plunge = 0; }   // retombee dans le couloir : retour au lanceur
   else inLane = false;
@@ -175,10 +176,10 @@ static void step(bool r, bool l, bool rP, bool lP) {   // r / l = boutons des fl
   for (int i = 0; i < NSUB; i++) physicsStep(l, r && !(inLane && bx > 112));
   // vidange
   if (by > TH + 6) {
-    if (ballSave > 0) { say(L("BALL SAVED!", "BILLE SAUVEE !")); newBall(); sfx(880, 60); return; }
+    if (ballSave > 0) { say(L("BALL SAVED!", "BILLE SAUVEE !")); newBall(); saveUsed = true; sfx(880, 60); return; }
     balls--; sfx(200, 150);
     if (balls <= 0) { gameOver(); return; }
-    say(L("NEXT BALL", "BILLE SUIVANTE")); newBall();
+    say(L("NEXT BALL", "BILLE SUIVANTE")); newBall(); saveUsed = false;
   }
   float target = by - 78; if (target < 0) target = 0; if (target > TH - 135) target = TH - 135;
   camY += (target - camY) * 0.18f;
@@ -234,8 +235,7 @@ static void titleScreen() {
   camY += ((float)(TH - 135) * (0.5f + 0.5f * sinf(tick * 0.01f)) - camY) * 0.05f;
   render();
   canvas.fillRoundRect(64, 34, 112, 58, 6, rgb(30, 18, 12)); canvas.drawRoundRect(64, 34, 112, 58, 6, rgb(242, 184, 58));
-  txtO("EMBER", 120, 40, &fonts::Font4, rgb(255, 160, 60), rgb(60, 14, 10), textdatum_t::top_center);
-  txt("PINBALL", 120, 58, &fonts::Font2, rgb(255, 214, 120), textdatum_t::top_center);
+  txtO("FLIPPER", 120, 46, &fonts::Font4, rgb(255, 160, 60), rgb(60, 14, 10), textdatum_t::top_center);   // nom du jeu : FLIPPER (avant : EMBER PINBALL)
   char b[32]; if (best) { snprintf(b, sizeof b, L("BEST %lu", "RECORD %lu"), (unsigned long)best); txt(b, 120, 76, &fonts::Font0, rgb(200, 190, 170), textdatum_t::top_center); }
   if ((tick / 25) & 1) txt(L("PRESS A", "APPUIE SUR A"), 120, 100, &fonts::Font0, rgb(255, 248, 232), textdatum_t::top_center);
 }
