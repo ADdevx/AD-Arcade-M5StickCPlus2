@@ -401,3 +401,18 @@ Bugs and ideas welcome in the Issues tab.
 Flash with [M5Burner](https://burner.m5stack.com/Q5BB26), or flash `AD-Arcade-M5StickCPlus2-v1.3.bin` at address `0x0`.
 
 Bugs and ideas welcome in the Issues tab.
+
+## v1.1 (2026-11-11)
+
+- A real arcade menu.
+- The title is now "AD Arcade" instead of "M5 Arcade".
+- English added (v1.0 was French only).
+- Race: fewer cars. Other game bugs fixed.
+
+## v1.0 (2026-11-09)
+
+First public release, for the M5StickC Plus2.
+
+- 12 very simple games.
+- French only.
+- Plain text intro.
