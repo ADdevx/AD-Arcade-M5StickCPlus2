@@ -25,6 +25,12 @@ void star(int x, int y, int sc) { art(x, y, STAR, 9, sc); }
 void heart(int x, int y, int sc) { art(x, y, HEART, 8, sc); }
 void coin(int x, int y, int sc) { art(x, y, COIN, 8, sc); }
 
+// barre claire (vert spectral, or...) : titre sombre, sinon le texte clair ne se lit pas (issue #31, lecteur de musique)
+static bool lightBar(uint16_t c) { int r = (c >> 11) << 3, g = ((c >> 5) & 63) << 2, b = (c & 31) << 3; return r * 299 + g * 587 + b * 114 > 150000; }
+static void barTitle(const char* t, int cx, int y, uint16_t bar) {
+  if (lightBar(bar)) { txt(t, cx + 1, y + 1, &fonts::Font2, P_B, textdatum_t::top_center); txt(t, cx, y, &fonts::Font2, P_K, textdatum_t::top_center); }
+  else { txt(t, cx + 1, y + 1, &fonts::Font2, P_K, textdatum_t::top_center); txt(t, cx, y, &fonts::Font2, P_B, textdatum_t::top_center); }
+}
 void window(int x, int y, int w, int h, uint16_t bar, const char* title) {
   canvas.fillRect(x + 3, y + 3, w, h, P_K);                                 // ombre portee
   canvas.fillRect(x, y, w, h, P_K);
@@ -35,7 +41,7 @@ void window(int x, int y, int w, int h, uint16_t bar, const char* title) {
   canvas.fillRect(x + 3, y + 18, w - 6, 1, P_K);
   canvas.fillRect(x + 3, y + 19, w - 6, h - 22, P_B);                       // corps clair : fort contraste
   canvas.fillRect(x + 3, y + h - 4, w - 6, 1, P_L);
-  if (title && *title) { txt(title, x + w / 2 + 1, y + 3, &fonts::Font2, P_K, textdatum_t::top_center); txt(title, x + w / 2, y + 2, &fonts::Font2, P_B, textdatum_t::top_center); }
+  if (title && *title) barTitle(title, x + w / 2, y + 2, bar);
 }
 void button(int cx, int y, int w, const char* label, uint16_t col) {
   int x = cx - w / 2;
@@ -99,7 +105,7 @@ void night(int h) {                                        // ciel de nuit viole
 }
 void header(const char* title, uint16_t bar) {
   canvas.fillRect(0, 0, SCR_W, 18, P_K); canvas.fillRect(0, 0, SCR_W, 16, bar); canvas.fillRect(0, 0, SCR_W, 1, P_B); canvas.fillRect(0, 16, SCR_W, 1, P_D);
-  txt(title, SCR_W / 2 + 1, 1, &fonts::Font2, P_K, textdatum_t::top_center); txt(title, SCR_W / 2, 0, &fonts::Font2, P_B, textdatum_t::top_center);
+  barTitle(title, SCR_W / 2, 0, bar);
 }
 void footer(const char* hint) {
   canvas.fillRect(0, SCR_H - 14, SCR_W, 14, P_K); canvas.fillRect(0, SCR_H - 14, SCR_W, 1, P_L);

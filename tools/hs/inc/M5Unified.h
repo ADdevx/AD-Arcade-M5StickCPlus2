@@ -58,7 +58,8 @@ struct Btn { bool wp=false, wr=false, held=false, clk=false, hld=false; int dur=
   void tick(){ bool was=prevDur>0; clk=hld=wr=false; if (held) { dur=was?prevDur+1:1; if (dur==25) hld=true; } else { if (was) { wr=true; if (prevDur<25) clk=true; } else if (wp) clk=true; dur=0; } prevDur=dur; } };
 struct Ser_ { template<class... T> void printf(const char*, T...) {} void println(const char*) {} };
 extern Ser_ Serial;
-struct Spk { void tone(float,int,int=-1,bool=true) {} void stop(int=0) {} void setVolume(int) {} void setChannelVolume(int,int) {} };
+struct SpkCfg { unsigned sample_rate = 22050; };
+struct Spk { void tone(float,int,int=-1,bool=true) {} void tone(float,int,int,bool,const uint8_t*,size_t,bool=false) {} SpkCfg config() { return {}; } void stop(int=0) {} void setVolume(int) {} void setChannelVolume(int,int) {} };
 struct Imu_ { bool isEnabled(){return true;} void getAccel(float* x,float* y,float* z); };
 struct M5Cfg { int serial_baudrate = 0; };
 namespace m5 { struct Power_Class { enum { is_discharging=0, is_charging=1, charge_unknown=2 }; }; }

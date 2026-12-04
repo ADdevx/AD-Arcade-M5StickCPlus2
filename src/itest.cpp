@@ -51,7 +51,7 @@ void loop() {
     auto &kb = M5Cardputer.Keyboard;
     auto &ks = kb.keysState();
     bool go = !m5gfx::gpio_in(GPIO_NUM_0);
-    snprintf(b, sizeof b, "Go(G0): %s   keys: %d", go ? "DOWN" : "up", (int)kb.keyList().size());
+    snprintf(b, sizeof b, "G0: %s   keys: %d", go ? "DOWN" : "up", (int)kb.keyList().size());
     txt(b, 8, y, &fonts::Font0, P_B); y += 11;
     int n = 0; char list[40] = "";
     for (const auto &p : kb.keyList()) {

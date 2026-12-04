@@ -3,6 +3,7 @@
 
 namespace skins {
 static int sel = 0;
+static uint32_t hintUntil = 0;   // A sur un skin verrouille : explique comment le debloquer (issue #31)
 
 void begin() { sel = g_skin; }
 
@@ -22,7 +23,7 @@ void loop() {
   if (nav < 0) { sel = (sel + n - 1) % n; sfx(1000, 20); }
   bool ok = skin::unlocked(sel);
   if (M5.BtnA.wasPressed()) {
-    if (ok) { g_skin = sel; saveSettings(); sfx(988, 50); sfx(1318, 80, false); } else sfx(300, 90);
+    if (ok) { g_skin = sel; saveSettings(); sfx(988, 50); sfx(1318, 80, false); } else { sfx(300, 90); hintUntil = millis() + 2500; }
   }
   uint32_t t = millis();
   ui::bg((int)(t / 60));
@@ -59,7 +60,9 @@ void loop() {
   }
   g_skin = sv;
   if (!ok) {
-    char b[32]; snprintf(b, sizeof b, L("LOCKED  %d/%d medals", "VERROUILLE  %d/%d med."), trophy::total(), skin::need(sel));
+    char b[32];
+    if (millis() < hintUntil) snprintf(b, sizeof b, "%s", (hintUntil - millis() > 1250) ? L("Win medals in games", "Gagne des medailles") : L("(not in EASY mode)", "(pas en mode FACILE)"));   // 2 messages de 1,25 s
+    else snprintf(b, sizeof b, L("LOCKED  %d/%d medals", "VERROUILLE  %d/%d med."), trophy::total(), skin::need(sel));
     canvas.fillRect(WX + 5, WY + WH - 13, WW - 10, 10, P_K); canvas.fillRect(WX + 6, WY + WH - 12, WW - 12, 8, P_R);
     txt(b, WX + WW / 2, WY + WH - 11, &fonts::Font0, P_B, textdatum_t::top_center);
   } else if (sel == g_skin) {
