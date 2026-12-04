@@ -332,7 +332,7 @@ static void loadRoom(int id, float hx, float hy) {
     const Obj& o = r.objs[i]; Ent* e = nullptr;
     switch (o.type) {
       case O_NPC: e = newEnt(K_NPC); if (e) { e->x = e->hx = o.x + 8; e->y = e->hy = o.y + 23; e->a = o.a; e->b = o.b; e->spr = o.spr; e->t = rnd(0, 100); } break;
-      case O_ICEWALL: if (!flag(o.b ? o.b : F_BOSS)) { e = newEnt(K_ICEWALL); if (e) { e->a = o.x; e->b = o.y; e->c = o.b ? o.b : F_BOSS; e->spr = o.spr; e->x = o.x + 8; e->y = o.y + 46; } } break;   // fond quand le drapeau o.b est pose
+      case O_ICEWALL: if (!flag(o.b ? o.b : (uint8_t)F_BOSS)) { e = newEnt(K_ICEWALL); if (e) { e->a = o.x; e->b = o.y; e->c = o.b ? o.b : (uint8_t)F_BOSS; e->spr = o.spr; e->x = o.x + 8; e->y = o.y + 46; } } break;   // fond quand le drapeau o.b est pose
       case O_CRYSTAL: e = newEnt(K_CRYSTAL); if (e) { e->a = o.x; e->b = o.y; e->c = o.b; e->spr = o.spr; e->x = o.x + 9; e->y = o.y + 24; e->st = flag(o.b) ? 2 : 0; } break;
       case O_WYRM:
         wy.on = true; wy.dead = flag(F_WYRM); wy.started = false; wy.hpMax = wy.hp = difi(20, 26, 32); wy.st = W_MOVE; wy.t = 0; wy.phase = 1; wy.inv = 0; wy.cool = 120; wy.die = 0;
@@ -1280,7 +1280,7 @@ void loop() {
     step(); acc -= STEP_US;
   }
   {                                                     // musique (boucles originales de bgm.cpp)
-    int z = mode == TITLE ? Z_FOREST : curRoom().zone;
+    int z = mode == TITLE ? (int)Z_FOREST : (int)curRoom().zone;   // casts : warning -Wextra (issue #30)
     int id = (wy.on && !wy.dead && wy.started) ? 17 : (z == Z_CRYPT || z == Z_ICECAVE) ? 16 : (z == Z_ARENA ? ((gb.on && !gb.dead && gb.st != GB_SLEEP) ? 17 : 16) : 15);
     bgm::run(id, mode == TITLE || mode == PLAY || mode == DIALOG);
   }

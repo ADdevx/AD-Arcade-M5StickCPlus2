@@ -180,7 +180,7 @@ static void step() {
 // Ciel, sol, zones et tableau de bord : indices de palette dans idxBuffer() puis conversion RGB565.
 // Module (tourne au plus proche voisin), particules et textes : sur le canvas ensuite.
 using namespace lnart;
-enum { IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35 };
+static constexpr uint8_t IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35;   // uint8_t (pas enum) comme CBK : evite le warning -Wextra (issue #30)
 static const uint8_t CWH = 45, CBK = 46, CGD = 47;
 static inline uint32_t hash(uint32_t v) { v ^= v >> 15; v *= 0x2c1b3c6dU; v ^= v >> 12; v *= 0x297a2d39U; v ^= v >> 15; return v; }
 static inline uint32_t hsh(int x, int y, int sd) { return (((uint32_t)x * 73856093u) ^ ((uint32_t)y * 19349663u) ^ ((uint32_t)sd * 83492791u)) & 0xffff; }

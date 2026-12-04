@@ -106,19 +106,21 @@ Also included: **Chrome Dino, Maze, Slalom, Stack**.
 
 Buttons mode: **Tetris** (held upright) PWR = left, B = right, A = rotate, hold A+B or shake = drop. **Snake** A = turn right, B = turn left.
 
-**Cardputer keys:** Enter / Space (or the Go button) = A, Tab or Ctrl = B, Del or `` ` `` = PWR, `,` `/` `;` `.` = tilt on models without a motion sensor.
+**Cardputer keys:** Enter / Space (or the G0 button) = A, Tab or Ctrl = B, Del or `` ` `` = PWR, `,` `/` `;` `.` = tilt on models without a motion sensor.
 
 If tilting feels wrong, recalibrate in **Settings > Calibrate**.
 
 ## Supported devices
 
-| Device | File | Status |
-|---|---|---|
-| M5StickC Plus2 | `AD-Arcade-M5StickCPlus2-v1.10.0.bin` | main device, tested |
-| M5StickC Plus | `AD-Arcade-M5StickCPlus-v1.10.0.bin` | community testing needed |
-| M5StickS3 | `AD-Arcade-M5StickS3-v1.10.0.bin` | earlier versions confirmed working by a tester |
-| M5Cardputer / Cardputer-ADV | `AD-Arcade-M5Cardputer-v1.10.0.bin` | community testing needed |
-| M5Stack Grey / Fire (experimental) | `AD-Arcade-M5StackCore-v1.10.0.bin` | earlier versions reported working on a Grey |
+| Device | File | Supported since | Status |
+|---|---|---|---|
+| M5StickC Plus2 | `AD-Arcade-M5StickCPlus2-v1.10.1.bin` | v1.3 (2026-11-17) | main device, tested |
+| M5StickC Plus | `AD-Arcade-M5StickCPlus-v1.10.1.bin` | v1.8.0 (2026-11-25) | community testing needed |
+| M5StickS3 | `AD-Arcade-M5StickS3-v1.10.1.bin` | v1.8.0 (2026-11-25) | earlier versions confirmed working by a tester |
+| M5Cardputer / Cardputer-ADV | `AD-Arcade-M5Cardputer-v1.10.1.bin` | v1.8.0 (2026-11-25) | community testing needed |
+| M5Stack Grey / Fire (experimental) | `AD-Arcade-M5StackCore-v1.10.1.bin` | v1.9.1 (2026-11-27) | earlier versions reported working on a Grey |
+
+The `release/` folder keeps the two latest versions. Older versions are on the [Releases](../../releases) page, and all release notes are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
 ## Install
 
@@ -127,7 +129,7 @@ If tilting feels wrong, recalibrate in **Settings > Calibrate**.
 **Manual:** download the `.bin` for your device from the [Releases](../../releases) page and flash it at address `0x0`:
 
 ```
-esptool.py --chip esp32 --port <your port> write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.10.0.bin
+esptool.py --chip esp32 --port <your port> write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.10.1.bin
 ```
 for example, port `COM3`. Use `--chip esp32s3` for the StickS3 and the Cardputer.
 

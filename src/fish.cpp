@@ -187,7 +187,7 @@ static void step() {
 // Eau, recif, sable, decor et bandeau : indices de palette dans idxBuffer(). Poissons dessines colonne par colonne
 // (meme silhouette que fish_sprite() de fishart.py : tete ronde, pedoncule, queue, dorsale a rayons, ouie, oeil).
 using namespace fsart;
-enum { IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35, IK = 40 };
+static constexpr uint8_t IG = 0, IF_ = 5, IE = 10, IW = 15, IP = 20, IT = 25, IB = 30, IS = 35, IK = 40;   // uint8_t (pas enum) comme CBK : evite le warning -Wextra "enumerated and non-enumerated type" (issue #30)
 static const uint8_t CWH = 45, CBK = 46, CGD = 47;
 static uint8_t* fb = nullptr; static bool swap16 = true;
 static inline uint16_t sw(uint16_t c) { return swap16 ? (uint16_t)((c >> 8) | (c << 8)) : c; }

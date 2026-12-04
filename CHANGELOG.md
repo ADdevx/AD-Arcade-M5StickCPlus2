@@ -1,5 +1,14 @@
 # Changelog
 
+Short summary of each version. Full release notes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
+
+## v1.10.1
+- **Music player**: readable song title (dark text on light title bars) (#31).
+- **Skins**: A on a locked skin explains how to unlock it (win medals, not in Easy mode) (#31).
+- **M5StickS3**: sound effects use a square wave, like the buzzer of the other sticks (#32).
+- No more `-Wextra` warnings in `fish.cpp`, `lander.cpp`, `zelda.cpp` (#30). Cardputer Input test shows "G0" (#29).
+- Repository: `release/` keeps the two latest versions, release notes in one file, device support table in the README (#29).
+
 ## v1.10.0
 - **Legend of Emberwood, chapter 2 "The Frozen Ruins"**: snowy pass, frozen lake (ice sliding, push blocks), dark ice caves with the lantern, frozen ruins with rune crystals, Frost Wyrm boss (3 phases). New enemies: ice slime, frost bat, frost knight. New heart container and a new medal (Emberwood 2).
 - **16-bit remaster** of Snake, Lunar Lander, Fish, River and Tetris (Emberwood palette, skin colors kept).
@@ -36,12 +45,12 @@
 - M5GFX and M5Unified updated to 0.3.1 for all builds (#17).
 
 ## v1.9.3
-- **Input test screen** (Settings > Input test): shows live the raw state of A, B and PWR, the Go button and the keyboard keys (Cardputer) and the motion sensor. On the first-boot language screen, hold B (Tab on the Cardputer) for 2 seconds to open it, even if A does not work. Exit: hold A+B or PWR. The firmware also prints its version and detected board on the serial port (115200) at boot. This helps to report button problems like #8.
+- **Input test screen** (Settings > Input test): shows live the raw state of A, B and PWR, the G0 button and the keyboard keys (Cardputer) and the motion sensor. On the first-boot language screen, hold B (Tab on the Cardputer) for 2 seconds to open it, even if A does not work. Exit: hold A+B or PWR. The firmware also prints its version and detected board on the serial port (115200) at boot. This helps to report button problems like #8.
 - **Go back in lists without PWR** (#12, idea by @Senshu-hiro2): short press B = next, hold B = previous (repeats while held). PWR still goes back. Works in the main menu, Settings, Skins, Trophies, Stats and the 2 Players game choice. Useful on the StickS3, where PWR cannot be read.
 - **Cardputer**: the language screen now shows "Tab:change Enter:OK".
 
 ## v1.9.2
-- **Cardputer / Cardputer-ADV**: Enter, Space and the Go button work again as A (the language screen could not be validated). The Go button was read with `digitalRead(0)`, which always returns LOW with Arduino-ESP32 3.x, so A stayed pressed forever (#8).
+- **Cardputer / Cardputer-ADV**: Enter, Space and the G0 button work again as A (the language screen could not be validated). The G0 button was read with `digitalRead(0)`, which always returns LOW with Arduino-ESP32 3.x, so A stayed pressed forever (#8).
 - **M5Stack Core (Basic / Grey / Fire / Core2)**: normal landscape orientation, buttons below the screen (#9, patch by @Senshu-hiro2).
 
 ## v1.9.1

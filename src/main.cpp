@@ -229,7 +229,19 @@ const char* boardName() {
   static char b[16]; snprintf(b, sizeof b, "board %d", (int)M5.getBoard()); return b;
 }
 
-void sfx(int freq, int ms, bool stopPrev) { if (g_sound) { bgm::onSfx(ms); M5.Speaker.tone(freq, ms, -1, stopPrev); } }
+// StickS3 (issue #32) : vrai haut-parleur (codec ES8311, 22050 Hz) alors que les autres sticks ont un buzzer.
+// Speaker.tone() y joue un sinus de 16 points : son different (et sous-echantillonne au-dela de 1378 Hz).
+// On y joue une onde carree comme M5.Buzzer.tone() (M5Unified 0.3.1), mais via Speaker.tone() pour garder
+// la file d'attente de stopPrev = false (Buzzer.tone() remplace la note en cours : les petites melodies sautaient).
+static const uint8_t SQ16[16] = {0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255};
+void sfx(int freq, int ms, bool stopPrev) {
+  if (!g_sound) return;
+  bgm::onSfx(ms);
+  if (M5.getBoard() == m5::board_t::board_M5StickS3 && freq > 0) {
+    size_t n = 16; while (n > 4 && (uint32_t)freq * n > M5.Speaker.config().sample_rate) n >>= 1;   // meme regle que Buzzer.tone
+    M5.Speaker.tone(freq, ms, -1, stopPrev, &SQ16[(16 - n) / 2], n);
+  } else M5.Speaker.tone(freq, ms, -1, stopPrev);
+}
 
 struct GameDef { const char* en; const char* fr; void (*begin)(); void (*loop)(); void (*icon)(int, int); };
 static const GameDef GAMES[] = {
