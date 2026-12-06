@@ -53,6 +53,8 @@ static int gravT = 0, lockT = 0, lockResets = 0, dasT = 0, lastDir = 0;
 static int clearT = 0, clearN = 0, clearRows[4], overT = 0, animT = 0, shake = 0, bannerT = 0, lvlT = 0;
 static const char* banner = "";
 static int appear = 0, hintT = 0;
+// issue #36 : le bouton PWR du StickS3 n'est pas lisible (voir itest.cpp) -> autre jeu de commandes en mode boutons
+static bool noPwr() { return M5.getBoard() == m5::board_t::board_M5StickS3; }
 // rampe de palette de chaque piece (1..7 = I O T S Z J L, 8 = pierre de fin de partie)
 static const uint8_t PR[9] = {7, 6, 3, 5, 0, 8, 7, 2, 7};
 static inline uint8_t PI_(int k, int t) { return PR[k] * 5 + t; }
@@ -217,12 +219,30 @@ static void step() {
   // portrait (appareil tenu debout, bouton M5 en bas) : l'axe gauche/droite de l'ecran = l'axe haut/bas du mode paysage
   bool imu = M5.Imu.isEnabled();
   float tx = imu ? -tilt::y() : tilt::x(), ty = imu ? -tilt::x() : tilt::y();
+#ifndef AD_CARDPUTER
+  // issue #36 / #11 : Tetris garde le bouton A en bas meme avec l'ecran retourne (convert() annule le retournement),
+  // donc l'inclinaison ne doit pas etre inversee non plus (tilt::x/y l'inversent quand g_flip)
+  if (imu && g_flip) { tx = -tx; ty = -ty; }
+#endif
   if (g_btnCtrl) {                                   // boutons : PWR (cote gauche) = gauche, B (cote droit) = droite, A = tourner, A+B tenus = chute
     static int bothT = 0;
     bool ba = M5.BtnA.isPressed(), bb = M5.BtnB.isPressed(), bp = BTN_PWR.isPressed();
+    if (noPwr()) {
+      // issue #36 : StickS3, PWR illisible (M5Unified ne lit le M5PM1 que par un "clic" que l'appareil n'envoie pas)
+      // -> la fleche gauche ne marchait jamais. A (en bas) = gauche, B (cote droit) = droite,
+      // A+B tapes ensemble = tourner, A+B tenus = chute. Un bouton seul n'agit qu'apres 3 images (60 ms) pour laisser le temps
+      // d'appuyer sur le 2e bouton d'un accord sans faire un pas de cote.
+      static int winT = 0; static bool chord = false;
+      if (ba && bb) { chord = true; winT = 0; if (++bothT == 18) { hardDrop(); return; } tx = 0; }
+      else if (!ba && !bb) { if (chord && bothT < 18 && rotate()) sfx(1100, 12); chord = false; bothT = 0; winT = 0; tx = 0; }
+      else if (chord) tx = 0;                                                  // un bouton relache apres un accord : on attend l'autre
+      else { tx = ++winT < 3 ? 0.f : (ba ? -1.f : 1.f); }
+      ty = 0;
+    } else {
     if (ba && bb) { if (++bothT == 18) { hardDrop(); return; } tx = 0; }
     else { bothT = 0; tx = bb ? 1.f : (bp ? -1.f : 0.f); }
     ty = 0;
+    }
   }
   // inclinaison moins nerveuse : seuil plus haut pour partir, hysteresis pour s'arreter,
   // un petit delai avant le 1er pas, puis une longue pause avant la repetition (1 inclinaison = 1 case)
@@ -262,6 +282,12 @@ static inline uint16_t sw(uint16_t c) { return swap16 ? (uint16_t)((c >> 8) | (c
 static void convert() {                                  // portrait (px, py) -> paysage (239 - py, px)
   uint16_t* out = (uint16_t*)canvas.getBuffer(); uint16_t lut[48];
   for (int i = 0; i < 48; i++) lut[i] = sw(PAL[i]);
+#ifndef AD_CARDPUTER
+  if (g_flip) {   // issue #36 / #11 (idee de Senshu-hiro2) : ecran retourne -> image tournee de 180 deg ici aussi, A reste en bas
+    for (int py = 0; py < PH; py++) { const uint8_t* src = fb + py * PW; for (int px = 0; px < PW; px++) out[(134 - px) * 240 + py] = lut[src[px]]; }
+    return;
+  }
+#endif
   for (int py = 0; py < PH; py++) { const uint8_t* src = fb + py * PW; int X = 239 - py; for (int px = 0; px < PW; px++) out[px * 240 + X] = lut[src[px]]; }
 }
 // police pixel 3x5 (A-Z, 0-9, ponctuation utile)
@@ -410,7 +436,7 @@ void loop() {
   switch (state) {
     case TITLE: if (a || bb) { reset(); state = PLAY; hintT = 150; sfx(660, 40); } break;
     case PLAY:
-      if (g_btnCtrl) { if (a && rotate()) sfx(1100, 12); }                     // mode boutons : A = tourner, PWR / B = deplacer (dans step)
+      if (g_btnCtrl) { if (a && !noPwr() && rotate()) sfx(1100, 12); }        // mode boutons : A = tourner, PWR / B = deplacer (dans step) ; StickS3 : voir step()
       else if (p) { state = PAUSED; sfx(440, 50); } else { if (a && rotate()) sfx(1100, 12); if (bb) hardDrop(); }
       break;
     case PAUSED: if (p || a || bb) { state = PLAY; sfx(660, 50); } break;

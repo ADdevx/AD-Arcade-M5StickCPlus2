@@ -1,3 +1,4 @@
+#include <cstdlib>
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
@@ -64,5 +65,5 @@ struct Imu_ { bool isEnabled(){return true;} void getAccel(float* x,float* y,flo
 struct M5Cfg { int serial_baudrate = 0; };
 namespace m5 { struct Power_Class { enum { is_discharging=0, is_charging=1, charge_unknown=2 }; }; }
 struct Pwr_ { int getBatteryLevel(){return 63;} int isCharging(){return 1;} };
-struct M5_ { Rtc_ Rtc; Pwr_ Power; M5Display_ Display; Touch_ Touch; m5::board_t getBoard(){return m5::board_t::board_M5StickCPlus2;} Spk Speaker; Imu_ Imu; Btn BtnA, BtnB, BtnC, BtnPWR; M5Cfg config(){return {};} void begin(M5Cfg){} void update(){} };
+struct M5_ { Rtc_ Rtc; Pwr_ Power; M5Display_ Display; Touch_ Touch; m5::board_t getBoard(){return getenv("S3") ? m5::board_t::board_M5StickS3 : m5::board_t::board_M5StickCPlus2;} Spk Speaker; Imu_ Imu; Btn BtnA, BtnB, BtnC, BtnPWR; M5Cfg config(){return {};} void begin(M5Cfg){} void update(){} };
 extern M5_ M5;

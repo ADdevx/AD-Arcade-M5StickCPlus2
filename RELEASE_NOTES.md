@@ -2,6 +2,21 @@
 
 All versions, newest first. The `.bin` files of every version are on the [Releases](https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases) page.
 
+## v1.10.2 (2026-12-06)
+
+Bug fix release for the M5StickS3. Thanks to @Senshu-hiro2 for the reports and the tests on a real StickS3 (#16, #36, #37, #11).
+
+### Fixes
+- **Tetris on M5StickS3, button mode** (#36): moving left never worked. The StickS3 power button is read through its M5PM1 power chip, and M5Unified only reports a "click" from it, so `BtnPWR.isPressed()` is always false. On the StickS3, the button mode now uses only A and B: **A = move left, B = move right, tap A+B together = rotate, hold A+B (or shake) = drop**. Other devices keep PWR = left, B = right, A = rotate.
+- **Tetris with the screen flipped** (#36, idea from #11): Tetris now keeps the A button at the bottom when Settings > Screen is "Flipped", so the buttons and the tilt stay on the same side.
+- **Flipper (pinball) and Snake on M5StickS3** (#16): the flippers (and the Snake turns) were swapped. In landscape, the StickS3 A button is on the left of the screen, like on the StickC Plus2. The code assumed it was on the right.
+- **Tetris help text** in the game menu: it still said "PWR: rotate". It now says "PWR/B: move, A: rotate, hold A+B: drop" (StickS3: "A/B: move, tap A+B: rotate, hold: drop").
+- **CHANGELOG**: the v1.7.3 section is back in its place, between v1.8.0 and v1.7.2 (#37).
+
+### Tested
+- StickC Plus2: boots and runs (flashed on a real device).
+- StickS3 controls: checked in the PC test harness only. Feedback from StickS3 owners is welcome.
+
 ## v1.10.1 (2026-12-04)
 
 Bug fix release. Thanks to @Senshu-hiro2 for the reports (#29 to #32).
