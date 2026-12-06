@@ -187,7 +187,8 @@ int navStep() { int s = navRaw(); return g_pwrIsC ? -s : s; }
 
 // Ou est le bouton A par rapport a l'image ? (issue #16 : sur M5Stack, A a gauche pilotait le flipper droit)
 //  - StickC / Plus / Plus2 (rotation 3) : bouton M5 (A) a gauche, B en bas, PWR en haut
-//  - StickS3 (rotation 3) : A a droite, B en haut (photos de Senshu-hiro2)
+//  - StickS3 (rotation 3) : A a gauche aussi (issue #16, v1.10.2 : teste par Senshu-hiro2 sur son StickS3, flippers inverses ;
+//    photo #36 : Tetris portrait, A en bas = a gauche en paysage). Avant on supposait A a droite.
 //  - M5Stack Core : A B C en ligne sous l'ecran, A a gauche
 //  - Cardputer : A = Entree (a droite du clavier), B = Tab / Ctrl (a gauche)
 // L'ecran retourne (Reglages > Screen) inverse gauche et droite.
@@ -199,7 +200,7 @@ bool aIsLeft() {
 #if defined(AD_CARDPUTER)
   bool left = false; int ref = 0;
 #elif defined(CONFIG_IDF_TARGET_ESP32S3)
-  bool left = g_pwrIsC; int ref = g_pwrIsC ? 0 : 3;   // CoreS3 : A a gauche ; StickS3 : A a droite
+  bool left = true; int ref = g_pwrIsC ? 0 : 3;       // CoreS3 et StickS3 : A a gauche (issue #16)
 #else
   bool left = true; int ref = g_pwrIsC ? 0 : 3;       // Stick (rotation 3) / M5Stack Core (rotation 0) : A a gauche
 #endif
@@ -305,8 +306,9 @@ const char* hint(int g) {
   switch (g) {
     case 8:  return L("A: right  B: left  A+B: nitro", "A : droite  B : gauche  A+B : nitro");
     case 5:  return L("A: right  B: left  (auto fire)", "A : droite  B : gauche  (tir auto)");
-    case 12: return aIsLeft() ? L("A/B: move  PWR: rotate  hold A+B: drop", "A/B : bouger  PWR : tourner  A+B : chute")
-                              : L("B/A: move  PWR: rotate  hold A+B: drop", "B/A : bouger  PWR : tourner  A+B : chute");
+    case 12: if (M5.getBoard() == m5::board_t::board_M5StickS3) return L("A/B: move  tap A+B: rotate  hold: drop", "A/B : bouger  A+B : tourner  tenir : chute");   // issue #36
+             // v1.10.2 : l'aide disait encore "PWR : tourner" (v1.8.2) alors que Tetris fait PWR = gauche, B = droite, A = tourner
+             return L("PWR/B: move  A: rotate  hold A+B: drop", "PWR/B : bouger  A : tourner  A+B : chute");
     case 13: return aIsLeft() ? L("A: turn left  B: turn right", "A : tourne a gauche  B : a droite")
                               : L("A: turn right  B: turn left", "A : tourne a droite  B : a gauche");
     case 14: return L("A/B: rotate  A+B: thrust", "A/B : pivoter  A+B : poussee");

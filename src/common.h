@@ -19,7 +19,7 @@
 extern bool g_pwrIsC;
 #define BTN_PWR (g_pwrIsC ? M5.BtnC : M5.BtnPWR)
 // Vrai si le bouton A est physiquement a GAUCHE de l'image (selon l'appareil et le reglage "ecran retourne").
-// Sert aux jeux ou gauche/droite comptent (flippers du Pinball, issue #16). StickC Plus2 : A a gauche ; StickS3 / Cardputer : A a droite.
+// Sert aux jeux ou gauche/droite comptent (flippers du Pinball, issue #16). StickC Plus2 / StickS3 : A a gauche ; Cardputer : A a droite.
 bool aIsLeft();
 // nom lisible de l'appareil detecte (issue #11) : intro, Input test, journal serie
 const char* boardName();
@@ -27,7 +27,7 @@ const char* boardName();
 #ifndef SCR_ROT
 #define SCR_ROT 3          // 1 ou 3 : change le sens de l'ecran (donc haut/bas physiques)
 #endif
-#define AD_VERSION "1.10.1"   // version affichee dans les reglages
+#define AD_VERSION "1.10.2"   // version affichee dans les reglages
 #define SCR_W   240
 #define SCR_H   135
 

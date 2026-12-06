@@ -2,6 +2,12 @@
 
 Short summary of each version. Full release notes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
+## v1.10.2
+- **M5StickS3 Tetris** (button mode): A = left, B = right, tap A+B = rotate, hold A+B = drop. The StickS3 power button cannot be held, so left never worked (#36).
+- **Tetris**: keeps A at the bottom when the screen is flipped (#36, #11). Menu help text fixed.
+- **M5StickS3**: Flipper (pinball) flippers and Snake turns were swapped (#16).
+- CHANGELOG: v1.7.3 section moved to its place (#37).
+
 ## v1.10.1
 - **Music player**: readable song title (dark text on light title bars) (#31).
 - **Skins**: A on a locked skin explains how to unlock it (win medals, not in Easy mode) (#31).
@@ -87,6 +93,10 @@ Short summary of each version. Full release notes: [RELEASE_NOTES.md](RELEASE_NO
 - Tilt to walk, A = sword / talk / open, B = roll (dodge), PWR = pause. Hearts, gems, keys, chests, breakable urns, cuttable tall grass, day/night cycle with fireflies in the forest, dynamic torch lighting in the crypt, auto-save (NVS) with Continue / New game.
 - Hand-made 48-colour pixel art (16x24 hero with walk/attack/roll/hurt/victory, 6 animated enemies with particle deaths, articulated 64x64 golem). Art stored as 4-bit / RLE data (~95 KB).
 
+## v1.7.3
+- Code cleanup: compiles with no `-Wall` warnings (unused variables, switch defaults, misleading indentation, buffer sizes). Thanks to hiroyukisenshu-commits for the report and patch (#2).
+- New ports (first release, simulation-tested): M5StickC Plus, M5StickS3, M5Cardputer.
+
 ## v1.7.2
 - Meteors: new rocky asteroids (lit from top-left, craters) with a fiery tapered trail; violet/blue night sky in Meteors, Invaders and Breakout.
 
@@ -141,7 +151,3 @@ Short summary of each version. Full release notes: [RELEASE_NOTES.md](RELEASE_NO
 
 ## Earlier versions
 - First releases with 13 games and apps, tilt controls, saved high scores, battery indicator, brightness and sound settings, English and French
-
-## 1.7.3
-- Code cleanup: compiles with no `-Wall` warnings (unused variables, switch defaults, misleading indentation, buffer sizes). Thanks to hiroyukisenshu-commits for the report and patch (#2).
-- New ports (first release, simulation-tested): M5StickC Plus, M5StickS3, M5Cardputer.
