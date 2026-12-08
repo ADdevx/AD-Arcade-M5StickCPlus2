@@ -66,6 +66,15 @@ void confetti() { static const uint16_t C[5] = {P_R, P_G, P_S, P_B, P_L}; for (a
 
 static uint32_t g_volToast = 0;   // heure du dernier changement de volume au clavier (Cardputer, issue #22) : jauge affichee 1,2 s
 
+// issue #36 (Senshu-hiro2) : sur un grand ecran (M5Stack Grey/Core2/CoreS3, 320x240) l'appareil ne se tient pas debout.
+// Un jeu portrait (Tetris) peut alors remplir le tampon comme une image DEBOUT de 135 x 240 et l'envoyer telle quelle, centree.
+static bool g_upShown = false;
+bool bigUpright() { int w = M5.Display.width(), h = M5.Display.height(); if (w < h) { int t = w; w = h; h = t; } return h >= SCR_W && w >= SCR_H; }
+void presentUpright() {   // pas de bandeaux (medaille, volume) : ils sont dessines en paysage dans le tampon
+  if (!g_upShown) { M5.Display.fillScreen(0); g_upShown = true; }
+  M5.Display.pushImage((M5.Display.width() - SCR_H) / 2, (M5.Display.height() - SCR_W) / 2, SCR_H, SCR_W, (const lgfx::swap565_t*)canvas.getBuffer());
+}
+
 void present(int ox, int oy) {
   trophy::banner(); session::overlay();
   if (g_volToast && millis() - g_volToast < 1200) {                    // jauge de volume (= / - au clavier)
@@ -82,6 +91,7 @@ void present(int ox, int oy) {
   if (z < 0) { int w = M5.Display.width(), h = M5.Display.height(); if (w < h) { int t = w; w = h; h = t; } z = (w >= SCR_W && h >= SCR_H) ? 0 : fminf((float)w / SCR_W, (float)h / SCR_H);
     if (z == 0) { cx = (w - SCR_W) / 2; cy = (h - SCR_H) / 2; } }                               // grand ecran (ex. M5Stack 320x240) : image centree, bord noir
   if (z == 0) {
+    if (g_upShown) { M5.Display.fillScreen(0); g_upShown = false; }                               // issue #36 : on sort d'une image debout (Tetris) -> effacer les bords
     static int lox = 0, loy = 0;
     if ((cx || cy) && (ox != lox || oy != loy)) {                                              // secousse sur grand ecran : effacer les traces au bord
       const int m = 4; M5.Display.fillRect(cx - m, cy - m, SCR_W + 2 * m, m, 0); M5.Display.fillRect(cx - m, cy + SCR_H, SCR_W + 2 * m, m, 0);
@@ -306,7 +316,8 @@ const char* hint(int g) {
   switch (g) {
     case 8:  return L("A: right  B: left  A+B: nitro", "A : droite  B : gauche  A+B : nitro");
     case 5:  return L("A: right  B: left  (auto fire)", "A : droite  B : gauche  (tir auto)");
-    case 12: if (M5.getBoard() == m5::board_t::board_M5StickS3) return L("A/B: move  tap A+B: rotate  hold: drop", "A/B : bouger  A+B : tourner  tenir : chute");   // issue #36
+    case 12: if (bigUpright()) return L("A/C: move  B: rotate  hold A+C: drop", "A/C : bouger  B : tourner  A+C : chute");   // issue #36 : M5Stack, image debout
+             if (M5.getBoard() == m5::board_t::board_M5StickS3) return L("A/B: move  tap A+B: rotate  hold: drop", "A/B : bouger  A+B : tourner  tenir : chute");   // issue #36
              // v1.10.2 : l'aide disait encore "PWR : tourner" (v1.8.2) alors que Tetris fait PWR = gauche, B = droite, A = tourner
              return L("PWR/B: move  A: rotate  hold A+B: drop", "PWR/B : bouger  A : tourner  A+B : chute");
     case 13: return aIsLeft() ? L("A: turn left  B: turn right", "A : tourne a gauche  B : a droite")

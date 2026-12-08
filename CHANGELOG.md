@@ -2,6 +2,9 @@
 
 Short summary of each version. Full release notes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
+## v1.10.3
+- **M5Stack (320x240) Tetris**: shown upright and centered instead of sideways. Button mode: A = left, C = right, B = rotate, hold A+C = drop (#36).
+
 ## v1.10.2
 - **M5StickS3 Tetris** (button mode): A = left, B = right, tap A+B = rotate, hold A+B = drop. The StickS3 power button cannot be held, so left never worked (#36).
 - **Tetris**: keeps A at the bottom when the screen is flipped (#36, #11). Menu help text fixed.

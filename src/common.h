@@ -27,7 +27,7 @@ const char* boardName();
 #ifndef SCR_ROT
 #define SCR_ROT 3          // 1 ou 3 : change le sens de l'ecran (donc haut/bas physiques)
 #endif
-#define AD_VERSION "1.10.2"   // version affichee dans les reglages
+#define AD_VERSION "1.10.3"   // version affichee dans les reglages
 #define SCR_W   240
 #define SCR_H   135
 
@@ -63,6 +63,8 @@ static inline void pxDisc(int cx, int cy, int r, uint16_t c, uint16_t lt, uint16
 static inline float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 void present(int ox = 0, int oy = 0);   // envoie le tampon a l'ecran (mis a l'echelle sur les petits ecrans, ex. StickC 160x80)
+bool bigUpright();                      // issue #36 : grand ecran (320x240) -> un jeu portrait s'affiche debout, sans tourner l'appareil
+void presentUpright();                  // envoie le tampon vu comme une image debout 135 x 240 (si bigUpright())
 void btnUpdate();   // M5.update() + bouton PWR de remplacement sur les appareils qui n'en ont pas (Nesso N1 : toucher l'ecran)
 void sfx(int freq, int ms, bool stopPrev = true);   // son (defini dans main.cpp) ; muet si le son est coupe dans les reglages
 // navigation dans les listes (issue #12 : le StickS3 n'a pas de PWR lisible) : B court = suivant (+1),

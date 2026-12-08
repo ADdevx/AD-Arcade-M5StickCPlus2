@@ -10,7 +10,7 @@
 #include <algorithm>
 #define TFT_WHITE 0xFFFF
 #define TFT_BLACK 0x0000
-namespace lgfx { struct IFont { int id; }; }
+namespace lgfx { struct IFont { int id; }; struct swap565_t { uint16_t raw; }; }
 namespace fonts { extern lgfx::IFont Font0, Font2, Font4, Font8, Font8x8C64, AsciiFont8x16; }
 enum class textdatum_t { top_left, top_center, top_right };
 uint32_t micros(); uint32_t millis(); void delay(uint32_t); uint32_t esp_random();
@@ -22,7 +22,7 @@ extern std::vector<TextRec> g_texts;
 namespace m5 { struct rtc_time_t { int8_t hours=0, minutes=0, seconds=0; }; struct rtc_date_t { int16_t year=2000; int8_t month=1, date=1, weekDay=0; }; }
 struct Rtc_ { bool isEnabled(){return getenv("NORTC")==nullptr;} m5::rtc_date_t getDate(); void setDate(const m5::rtc_date_t& d); m5::rtc_time_t getTime(); void setTime(const m5::rtc_time_t& t); };
 namespace m5 { enum class board_t { board_unknown, board_M5StickCPlus2, board_M5StickC, board_M5StickCPlus, board_M5Stack, board_M5StackCore2, board_M5Tough, board_M5StackCoreS3, board_M5StackCoreS3SE, board_M5StickS3, board_M5Cardputer, board_M5CardputerADV, board_ArduinoNessoN1 }; }
-struct M5Display_ { void setRotation(int) {} void setBrightness(int) {} void invertDisplay(bool) {} void fillScreen(uint16_t) {} void fillRect(int, int, int, int, uint16_t) {} int width() { return 240; } int height() { return 135; } };
+struct M5Display_ { void setRotation(int) {} void setBrightness(int) {} void invertDisplay(bool) {} void fillScreen(uint16_t) {} void fillRect(int, int, int, int, uint16_t) {} int width() { return getenv("BIG") ? 320 : 240; } int height() { return getenv("BIG") ? 240 : 135; } int upX=-1, upY=-1, upW=0, upH=0; const lgfx::swap565_t* upBuf=nullptr; void pushImage(int x, int y, int w, int h, const lgfx::swap565_t* d) { upX=x; upY=y; upW=w; upH=h; upBuf=d; } };
 struct Touch_ { int getCount() { return 0; } };
 struct M5Canvas {
   void drawArc(int,int,int,int,float,float,uint16_t){} void setClipRect(int,int,int,int){} void clearClipRect(){}
