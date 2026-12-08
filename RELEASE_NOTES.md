@@ -2,6 +2,21 @@
 
 All versions, newest first. The `.bin` files of every version are on the [Releases](https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases) page.
 
+## v1.10.3 (2026-12-08)
+
+Bug fix release for the M5Stack (Grey, Basic, Core2, CoreS3). Thanks to @Senshu-hiro2 for the report and the photos (#36).
+
+### Fixes
+- **Tetris on M5Stack (320x240 screen)** (#36): Tetris was drawn sideways, as a small picture in the middle of the screen. Since v1.10.0, Tetris turns its picture by a quarter turn because you hold a Stick upright to play it. An M5Stack cannot be held that way, and its screen is 240 pixels high, so the picture now fits without turning it. On 320x240 screens, Tetris is now shown **upright**, centered, and you play with the device held normally:
+  - Tilt: left/right to move, tilt toward you for soft drop (Grey, Core2, CoreS3).
+  - Button mode: **A = move left, C = move right, B = rotate, hold A+C = drop**. The help text in the game menu shows these controls.
+  - Other devices do not change.
+- Known limit: on the M5Stack, the "new medal" banner is not shown during Tetris (you still get the medal).
+
+### Tested
+- All 5 builds compile with 0 warnings.
+- M5Stack Tetris: checked in the PC test harness with a simulated 320x240 screen (picture upright and centered, A/C move, B rotates). Not tested on a real M5Stack yet: feedback is welcome.
+
 ## v1.10.2 (2026-12-06)
 
 Bug fix release for the M5StickS3. Thanks to @Senshu-hiro2 for the reports and the tests on a real StickS3 (#16, #36, #37, #11).
