@@ -2,6 +2,9 @@
 
 Short summary of each version. Full release notes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
+## v1.10.4
+- **All devices**: settings, records and saves are no longer reset by updates (the NVS storage is moved after the game, out of the range covered by the `.bin`). Updating to v1.10.4 resets them one last time.
+
 ## v1.10.3
 - **M5Stack (320x240) Tetris**: shown upright and centered instead of sideways. Button mode: A = left, C = right, B = rotate, hold A+C = drop (#36).
 
