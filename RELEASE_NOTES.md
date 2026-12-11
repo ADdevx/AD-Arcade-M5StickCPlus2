@@ -2,6 +2,19 @@
 
 All versions, newest first. The `.bin` files of every version are on the [Releases](https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases) page.
 
+## v1.10.4 (2026-12-11)
+
+Fix release for every device: your settings and saves now survive updates.
+
+### Fixes
+- **Settings, records and saves were reset by every update.** The `.bin` file is flashed at address `0x0` and covers everything up to the end of the game. The settings storage (NVS, at `0x9000`) was inside that range, so each update overwrote it. The NVS is now placed after the game (`0x660000` on 8 MB devices, `0x300000` on the StickC Plus and M5Stack Core), so the next updates will keep your settings, calibration, records, medals and game saves. New partition tables: `parts_8MB.csv` and `parts_4MB.csv`.
+- **Note:** updating to v1.10.4 still resets everything one last time, because the storage moves to its new place. Songs saved in the music editor are not affected.
+- This does not change issue #21 (settings lost after power off on a Cardputer-ADV started from M5Launcher): M5Launcher keeps its own partition table.
+
+### Tested
+- All 5 builds compile with 0 warnings. The partition table inside each `.bin` was checked.
+- StickC Plus2 and StickC Plus: boot in the M5Stack emulator, the new settings storage is found and written (`nvs used=4/2016 boots=1`). Not tested on a real device for this version: feedback is welcome.
+
 ## v1.10.3 (2026-12-08)
 
 Bug fix release for the M5Stack (Grey, Basic, Core2, CoreS3). Thanks to @Senshu-hiro2 for the report and the photos (#36).
