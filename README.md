@@ -104,7 +104,13 @@ Also included: **Chrome Dino, Maze, Slalom, Stack**.
 | **Hold PWR 1.5 s** or **hold A + B 1.2 s** | Back to the menu |
 | **Tilt** | Steer in the games that use it |
 
-Buttons mode: **Tetris** (held upright) PWR = left, B = right, A = rotate, hold A+B or shake = drop. **Snake** A = turn right, B = turn left.
+Buttons mode: **Snake** A = turn right, B = turn left. **Tetris**, by device:
+
+| Device | Left | Right | Rotate | Drop |
+|---|---|---|---|---|
+| M5StickC Plus2 / Plus, Cardputer (held upright) | PWR | B | A | hold A+B or shake |
+| M5StickS3 (the power button cannot be held) | A | B | tap A+B | hold A+B or shake |
+| M5Stack 320x240 (drawn upright, held normally) | A | C | B | hold A+C |
 
 **Cardputer keys:** Enter / Space (or the G0 button) = A, Tab or Ctrl = B, Del or `` ` `` = PWR, `,` `/` `;` `.` = tilt on models without a motion sensor.
 
@@ -114,11 +120,11 @@ If tilting feels wrong, recalibrate in **Settings > Calibrate**.
 
 | Device | File | Supported since | Status |
 |---|---|---|---|
-| M5StickC Plus2 | `AD-Arcade-M5StickCPlus2-v1.10.1.bin` | v1.0 (2026-11-09) | main device, tested |
-| M5StickC Plus | `AD-Arcade-M5StickCPlus-v1.10.1.bin` | v1.8.0 (2026-11-25) | community testing needed |
-| M5StickS3 | `AD-Arcade-M5StickS3-v1.10.1.bin` | v1.8.0 (2026-11-25) | tested by a tester on v1.10.1 (sound included) |
-| M5Cardputer / Cardputer-ADV | `AD-Arcade-M5Cardputer-v1.10.1.bin` | v1.8.0 (2026-11-25) | tested by a tester on the Cardputer-ADV |
-| M5Stack Grey / Fire (experimental) | `AD-Arcade-M5StackCore-v1.10.1.bin` | v1.9.1 (2026-11-27) | earlier versions reported working on a Grey |
+| M5StickC Plus2 | `AD-Arcade-M5StickCPlus2-v1.10.4.bin` | v1.0 (2026-11-09) | main device, tested |
+| M5StickC Plus | `AD-Arcade-M5StickCPlus-v1.10.4.bin` | v1.8.0 (2026-11-25) | community testing needed |
+| M5StickS3 | `AD-Arcade-M5StickS3-v1.10.4.bin` | v1.8.0 (2026-11-25) | tested by a tester on v1.10.3 (sound and Tetris included) |
+| M5Cardputer / Cardputer-ADV | `AD-Arcade-M5Cardputer-v1.10.4.bin` | v1.8.0 (2026-11-25) | tested by a tester on the Cardputer-ADV |
+| M5Stack Grey / Fire (experimental) | `AD-Arcade-M5StackCore-v1.10.4.bin` | v1.9.1 (2026-11-27) | tested by a tester on a Grey and a Core2 (v1.10.3) |
 
 The `release/` folder keeps the two latest versions. Older versions are on the [Releases](../../releases) page, and all release notes are in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
@@ -129,7 +135,7 @@ The `release/` folder keeps the two latest versions. Older versions are on the [
 **Manual:** download the `.bin` for your device from the [Releases](../../releases) page and flash it at address `0x0`:
 
 ```
-esptool.py --chip esp32 --port <your port> write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.10.1.bin
+esptool.py --chip esp32 --port <your port> write_flash 0x0 AD-Arcade-M5StickCPlus2-v1.10.4.bin
 ```
 for example, port `COM3`. Use `--chip esp32s3` for the StickS3 and the Cardputer.
 
