@@ -116,7 +116,7 @@ If tilting feels wrong, recalibrate in **Settings > Calibrate**.
 |---|---|---|---|
 | M5StickC Plus2 | `AD-Arcade-M5StickCPlus2-v1.10.4.bin` | v1.0 (2026-11-09) | main device, tested |
 | M5StickC Plus | `AD-Arcade-M5StickCPlus-v1.10.4.bin` | v1.8.0 (2026-11-25) | community testing needed |
-| M5StickS3 | `AD-Arcade-M5StickS3-v1.10.4.bin` | v1.8.0 (2026-11-25) | tested by a tester on v1.10.1 (sound included) |
+| M5StickS3 | `AD-Arcade-M5StickS3-v1.10.4.bin` | v1.8.0 (2026-11-25) | tested by a tester up to v1.10.3 (sound and Tetris buttons included) |
 | M5Cardputer / Cardputer-ADV | `AD-Arcade-M5Cardputer-v1.10.4.bin` | v1.8.0 (2026-11-25) | tested by a tester on the Cardputer-ADV |
 | M5Stack Grey / Fire (experimental) | `AD-Arcade-M5StackCore-v1.10.4.bin` | v1.9.1 (2026-11-27) | earlier versions reported working on a Grey |
 
