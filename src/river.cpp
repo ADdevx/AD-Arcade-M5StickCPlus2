@@ -300,6 +300,7 @@ static void render() {
     txt(L("RIVER", "RIVIERE"), SCR_W / 2 + 1, 35, &fonts::Font4, PAL[CBK], textdatum_t::top_center, 1.2f);
     txt(L("RIVER", "RIVIERE"), SCR_W / 2, 34, &fonts::Font4, PAL[CGD], textdatum_t::top_center, 1.2f);
     if (best > 0) { snprintf(b, sizeof b, L("best %lu", "record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 64, &fonts::Font2, PAL[IB + 4], textdatum_t::top_center); }
+    else if ((millis() / 500) & 1) txt(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 67, &fonts::Font0, PAL[CWH], textdatum_t::top_center);
   }
   if (state == PAUSED) ui::pause();
   if (state == OVER) ui::gameOver(L("CAPSIZED!", "CHAVIRE !"), score, best, (score) > 0 && (uint32_t)(score) >= (uint32_t)(best));

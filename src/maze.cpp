@@ -3,6 +3,7 @@
 //  M5 (A) = jouer ; B (cote) = recalibrer ; HAUT (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "px16.h"
 
 namespace maze {
 
@@ -77,13 +78,21 @@ static void generate() {
     holes[nHoles++] = {cx, cy};
   }
 }
+static uint8_t wl[120][30];                      // plan des murs, 1 bit par pixel (dessin)
+static inline bool isWall(int x, int y) { return (unsigned)x < 240 && (unsigned)y < 120 && (wl[y][x >> 3] >> (x & 7) & 1); }
+static bool baked = false;                       // decor fixe deja dessine dans le tampon ?
+static void wallMap() {
+  baked = false;
+  memset(wl, 0, sizeof wl);
+  for (int i = 0; i < nWalls; i++) { const Rect& r = walls[i]; for (int y = r.y; y < r.y + r.h; y++) for (int x = r.x; x < r.x + r.w; x++) if (x < 240 && y < 120) wl[y][x >> 3] |= 1 << (x & 7); }
+}
 static void placeBall() { bx = CELL / 2; by = CELL / 2; vx = vy = 0; fallT = 0; }
-static void newLevel() { generate(); placeBall(); levelStart = millis(); elapsed = 0; }
+static void newLevel() { generate(); wallMap(); placeBall(); levelStart = millis(); elapsed = 0; }
 
 void begin() {
   pr.begin(dns("maze"), false); bestLevel = pr.getInt("lvl", 1);
   tilt::load();
-  level = 1; state = TITLE; generate(); placeBall(); last = 0; acc = 0; animT = 0;
+  level = 1; state = TITLE; px16::init(); generate(); wallMap(); placeBall(); last = 0; acc = 0; animT = 0;
 }
 
 static void moveAxis(bool horiz, float d) {
@@ -123,34 +132,80 @@ static void step() {
   }
 }
 
-static void render() {
-  // donjon : dalles sombres, murs de pierre clairs a contour noir
-  canvas.fillScreen(P_K);
-  canvas.fillRect(0, 0, COLS * CELL, ROWS * CELL, P_D);
-  for (int cy = 0; cy < ROWS; cy++) for (int cx = 0; cx < COLS; cx++) { canvas.fillRect(cx * CELL + 1, cy * CELL + 1, CELL - 2, 1, P_M); canvas.fillRect(cx * CELL + 1, cy * CELL + 1, 1, CELL - 2, P_M); if (((cx * 7 + cy * 3 + level) % 5) == 0) canvas.fillRect(cx * CELL + 5, cy * CELL + 6, 4, 1, P_M); }
-  // sortie : portail spectral qui pulse
-  int gx = (COLS - 1) * CELL + CELL / 2, gy = (ROWS - 1) * CELL + CELL / 2; int pr_ = 6 + (animT / 10) % 2;
-  canvas.fillCircle(gx, gy, pr_ + 1, P_K); canvas.fillCircle(gx, gy, pr_, P_S); canvas.fillCircle(gx, gy, 4, P_K); canvas.fillCircle(gx, gy, 3, P_B); canvas.fillRect(gx - 4, gy - 4, 2, 2, P_B);
-  // trous
-  for (int i = 0; i < nHoles; i++) { int hx = holes[i].cx * CELL + CELL / 2, hy = holes[i].cy * CELL + CELL / 2; canvas.fillCircle(hx, hy, 6, P_M); canvas.fillCircle(hx, hy, 5, P_K); canvas.fillRect(hx - 4, hy - 5, 3, 1, P_L); }
-  // murs : ombre portee noire, pierre claire, reflet haut et flanc sombre
-  for (int i = 0; i < nWalls; i++) { const Rect &r = walls[i]; canvas.fillRect(r.x + 2, r.y + 2, r.w, r.h, P_K); }
-  for (int i = 0; i < nWalls; i++) { const Rect &r = walls[i]; canvas.fillRect(r.x, r.y, r.w, r.h, P_L); canvas.drawFastHLine(r.x, r.y, r.w, P_B); canvas.drawFastVLine(r.x + r.w - 1, r.y, r.h, P_M); }
-  // bille : acier, contour noir
-  int ix = (int)bx, iy = (int)by; int rad = fallT > 0 ? (int)(BALL_R * fallT / 40.f) : (int)BALL_R;
-  if (state != TITLE && rad > 0) {
-    canvas.fillCircle(ix + 2, iy + 2, rad + 1, P_K);
-    pxDisc(ix, iy, rad > 1 ? rad : 1, skin::c(0, P_R), skin::c(2, P_B), skin::c(1, P_D));
+// ---------------------------------------------------------------------------- dessin (remaster 16 bits, planche : tools/art/arcade4.py)
+using namespace px16;
+static void drawFloor() {                      // dalles sombres et calmes : seuls les murs sont clairs
+  for (int y = 0; y < 120; y++) {
+    int cy = y / CELL, fy = y % CELL; uint8_t* row = fb + y * 240;
+    for (int cx = 0; cx < COLS; cx++) {
+      uint32_t h = hsh(cx, cy, 7); bool dark = h % 5 < 2, rose = h % 9 == 0, moss = h % 7 == 3;
+      for (int fx = 0; fx < CELL; fx++) {
+        int x = cx * CELL + fx; uint32_t n = hsh(x, y, 3); uint8_t v = IS + 1;
+        if (dark && !(((x + y) & 1) || h % 5)) v = IS;
+        if (fx == 14 || fy == 14) v = ((x + y) & 1) ? IS : IS + 1;
+        else if (rose) { int d = abs(fx - 7) + abs(fy - 7); if (d == 3 || d == 4) v = IB + 1; else if (d == 0) v = IE + 1; else if (n % 23 == 0) v = IS; }
+        else if (n % 23 == 0) v = IS; else if (n % 61 == 0) v = IS + 2;
+        if (moss && fx && fy && fx + fy < 6 + (int)(n & 3)) v = IF_ + 1 + (n & 1);
+        row[x] = v;
+      }
+    }
   }
-  canvas.fillRect(0, ROWS * CELL, SCR_W, SCR_H - ROWS * CELL, P_D); canvas.fillRect(0, ROWS * CELL, SCR_W, 1, P_K); canvas.fillRect(0, ROWS * CELL + 1, SCR_W, 1, P_L);
-  // infos
-  char b[48]; snprintf(b, sizeof b, L("LVL %d","NIV %d"), level); txt(b, 4, ROWS * CELL + 4, &fonts::Font2, P_B);
-  snprintf(b, sizeof b, "%02lu:%02lu", (unsigned long)(elapsed / 60000), (unsigned long)((elapsed / 1000) % 60)); txt(b, SCR_W / 2, ROWS * CELL + 4, &fonts::Font2, P_G, textdatum_t::top_center);
-  snprintf(b, sizeof b, "max %d", bestLevel); txt(b, SCR_W - 4, ROWS * CELL + 4, &fonts::Font2, P_S, textdatum_t::top_right);
+}
+static void drawTorch(int tx, int ty) {
+  glow(tx, ty, 13.5f + sinf(animT * 0.25f + tx), IS, IE);
+  static const int8_t WD[5] = {0, 1, 1, 2, 1};
+  for (int j = 0; j < 5; j++) for (int x = -WD[j]; x <= WD[j]; x++)
+    pset(tx + x + ((animT / 6 + j) % 4 == 0 && j < 2 ? 1 : 0), ty + j, j == 3 && x == 0 ? CWH : (abs(x) < WD[j] || j == 1) ? CGD : IT + 3);
+}
+// Le decor ne bouge pas : dessine une seule fois par niveau (bake), puis seules les zones animees sont refaites a chaque image.
+static const int TX[4] = {60, 180, 1, 238}, TY[4] = {0, 0, 62, 40};
+static const int TW_ = 31, TH_ = 31; static uint8_t under[4][TH_ * TW_];      // decor sous chaque torche (halo compris)
+static uint8_t shU[12 * 12]; static int shX, shY; static bool shOn = false;   // decor sous l'ombre de la bille
+static void grab(uint8_t* d, int x0, int y0, int w, int h, bool put) {
+  for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int a = x0 + x, b = y0 + y; if ((unsigned)a < 240 && (unsigned)b < 120) { uint8_t& v = fb[b * 240 + a]; if (put) v = d[y * w + x]; else d[y * w + x] = v; } }
+}
+static void bake() {
+  drawFloor();
+  for (int i = 0; i < nHoles; i++) {           // puits : rebord eclaire, eau noire
+    int cx = holes[i].cx * CELL + 7, cy = holes[i].cy * CELL + 7;
+    for (int y = -6; y <= 6; y++) for (int x = -6; x <= 6; x++) { int d = x * x + y * y; if (d > 39) continue; pset(cx + x, cy + y, d > 25 ? (y > 1 ? IS + 3 : IS) : (d < 14 || y < 0) ? CBK : IB); }
+  }
+  for (int y = 0; y < 120; y++) for (int x = 0; x < 240; x++) if (isWall(x, y) && !isWall(x, y + 1)) {        // ombre portee sous les murs
+    for (int k = 3; k <= 4; k++) if (y + k < 120 && !isWall(x, y + k) && (k < 4 || ((x + y) & 1))) shade(x, y + k); }
+  for (int y = 0; y < 120; y++) for (int x = 0; x < 240; x++) if (isWall(x, y)) {                              // dessus clair + face sombre de 2 px
+    pset(x, y, !isWall(x, y - 1) ? IE + 4 : (hsh(x, y, 5) & 3) ? IE + 3 : IE + 2);
+    if (!isWall(x, y + 1)) for (int k = 1; k <= 2; k++) if (y + k < 120) pset(x, y + k, k == 1 && x % 5 ? IW + 1 : IW); }
+  for (int i = 0; i < 4; i++) grab(under[i], TX[i] - 15, TY[i] - 15, TW_, TH_, false);
+  shOn = false; baked = true;
+}
+static void render() {
+  if (!fb) { canvas.fillScreen(P_K); return; }
+  if (!baked) bake();
+  if (shOn) { grab(shU, shX, shY, 12, 12, true); shOn = false; }
+  for (int i = 0; i < nHoles; i++) { int cx = holes[i].cx * CELL + 7, cy = holes[i].cy * CELL + 7; uint8_t v = (animT / 16 + i) % 3 == 0 ? IB + 2 : CBK; pset(cx - 1, cy + 3, v); pset(cx, cy + 3, v); }
+  int gx = (COLS - 1) * CELL + 7, gy = (ROWS - 1) * CELL + 7;                       // sortie : portail en spirale
+  for (int y = -6; y <= 6; y++) for (int x = -6; x <= 6; x++) {
+    float d = sqrtf((float)(x * x + y * y)); if (d > 6.4f || isWall(gx + x, gy + y) || isWall(gx + x, gy + y - 1) || isWall(gx + x, gy + y - 2)) continue;
+    float k = sinf((atan2f((float)y, (float)x) + d * 0.9f - animT * 0.11f) * 2);
+    pset(gx + x, gy + y, d > 5.6f ? IF_ : d < 1.3f ? CWH : k > 0.55f ? IG + 4 : k > 0 ? IG + 3 : k > -0.5f ? IF_ + 3 : IF_ + 1);
+  }
+  for (int i = 0; i < 4; i++) { grab(under[i], TX[i] - 15, TY[i] - 15, TW_, TH_, true); drawTorch(TX[i], TY[i]); }
+  // bandeau bois
+  for (int y = 0; y < 15; y++) for (int x = 0; x < 240; x++) {
+    uint8_t v = y == 0 ? IW + 2 : y == 14 ? IW : IW + 1; if (y > 0 && y < 14 && (x + y * 3 + hsh(x / 9, y, 2) % 3) % 9 == 0) v = IW; pset(x, 120 + y, v); }
+  char b[48]; snprintf(b, sizeof b, L("LEVEL %d", "NIVEAU %d"), level); text(b, 6, 125, CWH);
+  snprintf(b, sizeof b, "%02lu:%02lu", (unsigned long)(elapsed / 60000), (unsigned long)((elapsed / 1000) % 60)); text(b, 110, 125, CGD);
+  snprintf(b, sizeof b, "MAX %d", bestLevel); text(b, 234 - textW((int)strlen(b)), 125, IG + 4);
+  int ix = (int)bx, iy = (int)by, rad = fallT > 0 ? (int)(BALL_R * fallT / 40.f) : (int)BALL_R; bool show = state != TITLE && rad > 0;
+  if (show) { shX = ix - 4; shY = iy - 4; grab(shU, shX, shY, 12, 12, false); shOn = true; }
+  if (show) for (int y = -rad; y <= rad; y++) for (int x = -rad; x <= rad; x++) if (x * x + y * y <= rad * rad) shade(ix + x + 2, iy + y + 2);
+  convert();
+  if (show) ballSkin(ix, iy, rad, IT);
   if (state == TITLE) {
-    ui::window(24, 18, 192, 80, P_G, L("MAZE", "LABYRINTHE"));
-    txt(L("Tilt to roll the ball", "Penche pour rouler"), SCR_W / 2, 46, &fonts::Font2, P_K, textdatum_t::top_center);
-    txt(L("Reach the green portal!", "Atteins le portail vert !"), SCR_W / 2, 66, &fonts::Font0, P_D, textdatum_t::top_center);
+    canvas.fillRoundRect(30, 22, 180, 72, 6, PAL[CBK]); canvas.fillRoundRect(32, 24, 176, 68, 5, PAL[IW + 1]); canvas.drawRoundRect(33, 25, 174, 66, 4, PAL[IE + 3]);
+    txtO(L("MAZE", "LABYRINTHE"), SCR_W / 2, 30, &fonts::Font4, PAL[CGD], PAL[CBK], textdatum_t::top_center, 1.1f);
+    txt(L("Tilt to roll the ball", "Penche pour rouler"), SCR_W / 2, 60, &fonts::Font0, PAL[CWH], textdatum_t::top_center);
+    txt(L("Reach the green portal!", "Atteins le portail vert !"), SCR_W / 2, 75, &fonts::Font0, PAL[IG + 4], textdatum_t::top_center);
   }
   if (state == PAUSED) ui::pause();
   if (state == WIN) { snprintf(b, sizeof b, L("level %d in %lu s","niveau %d en %lu s"), level, (unsigned long)(elapsed / 1000)); ui::notice(L("WELL DONE!", "BRAVO !"), b, nullptr, P_S); }

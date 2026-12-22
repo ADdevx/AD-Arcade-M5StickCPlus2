@@ -443,5 +443,6 @@ void icon(int x0, int y0) {
   drawShip(x0 + 26, y0 + 36, 0.12f, true, 1);
 }
 
-void preview(int cx, int cy) { drawShip((float)cx, (float)cy, sinf(millis() * 0.003f) * 0.15f, true, (int)(millis() / 60)); }
+void preview(int cx, int cy) { static bool d = false; if (!d) { decodeShip(); d = true; }   // ecran Skins ouvert avant le jeu : le module n'etait pas encore decode (apercu vide)
+  drawShip((float)cx, (float)cy, sinf(millis() * 0.003f) * 0.15f, true, (int)(millis() / 60)); }
 }  // namespace lander

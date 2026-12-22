@@ -2,6 +2,12 @@
 
 Short summary of each version. Full release notes: [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
+## v1.10.5
+- **16-bit remaster** of Meteors, Invaders, Maze, Breakout, Stack and Slalom.
+- **Menu**: 13 icons redrawn, side icons darkened instead of striped.
+- **Invaders**: no longer stuck after the first wave (bug since v1.8.0).
+- **Meteors**: background stars move again. **Stack**: the score counts past 220 blocks. **Skins**: Lunar Lander preview fixed.
+
 ## v1.10.4
 - **All devices**: settings, records and saves are no longer reset by updates (the NVS storage is moved after the game, out of the range covered by the `.bin`). Updating to v1.10.4 resets them one last time.
 

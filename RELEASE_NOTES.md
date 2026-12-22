@@ -2,6 +2,31 @@
 
 All versions, newest first. The `.bin` files of every version are on the [Releases](https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases) page.
 
+## v1.10.5 (2026-12-22)
+
+Graphics release: six classic games are redrawn in 16-bit style, and the menu icons are easier to read. It also fixes a bug that blocked Invaders.
+
+### New graphics
+- **Meteors**: rotating rocks with craters and fire tails, ringed planet, banking ship.
+- **Invaders**: new wasps, beetles and jellyfish, mossy stone shields, dusk sky, explosions.
+- **Maze**: stone crypt with torches, dark pits and a spinning green portal.
+- **Breakout**: a forge with lava, gem bricks, steel bricks that crack on the first hit, ember ball.
+- **Stack**: plain colored blocks, and a sky that goes from morning to sunset to night as you climb.
+- **Slalom**: snowy pine forest, a skier who leans into the turns, waving gate flags.
+- **Menu**: 13 icons redrawn, most of them with one big subject. The icons on the sides are now darkened instead of striped.
+
+### Fixes
+- **Invaders was stuck after the first wave**: the "wave clear" screen never ended, since v1.8.0. The next waves now start.
+- **Meteors**: the background stars move again.
+- **Stack**: the score keeps counting after 220 blocks, and the view no longer jumps.
+- **Skins**: the Lunar Lander preview was empty.
+- **River, Fish, Flight**: the title screen shows "PRESS A" when there is no record yet.
+
+### Tested
+- All 5 builds compile with 0 warnings.
+- PC test harness: all 25 menu entries run without a crash, 12 Invaders waves in a row, 500 Stack floors.
+- Not tested on a real device for this version, including the frame rate of the new graphics: feedback is welcome.
+
 ## v1.10.4 (2026-12-11)
 
 Fix release for every device: your settings and saves now survive updates.

@@ -14,10 +14,13 @@ def paste_crop(dst,img,box,at): dst.paste(img.crop(box),at)
 
 def game_icons():
     I={}
-    m=fr('g02_2'); I[2]=stack(band(m,56,38,36),band(m,88,99,28))                       # meteores
+    import meteors as mt                                                              # meteores : vrai art du jeu
+    q=mt.scene(4,[(112,44,14,3,0.25,1.5,0.05,mt.E),(142,34,7,2,-0.3,1.7,0.1,mt.St)],124,0).image(mt.PAL).convert('RGB')
+    I[2]=stack(q.crop((92,24,156,62)),q.crop((92,101,156,127)))
     z=fr('g03_1'); ic=z.crop((0,0,64,64)); paste_crop(ic,z,(225,105,239,119),(46,46)); I[3]=ic   # labyrinthe + portail
     b=fr('g04_1'); I[4]=stack(band(b,60,14,30),band(b,88,99,34))                       # casse-briques
-    v=fr('g05_1'); I[5]=stack(band(v,30,14,43),band(v,82,104,21))                      # invaders
+    import invaders as iv                                                             # invaders : vrai art du jeu
+    v=iv.scene(12,24,32,0,set(),132).image(iv.PAL).convert('RGB'); I[5]=stack(v.crop((44,30,108,77)),v.crop((100,114,164,131)))
     s1=fr('g06_1'); s2=fr('g06_2'); ic=s2.crop((88,8,152,72))
     paste_crop(ic,s1,(90,8,102,24),(2,8)); paste_crop(ic,s1,(130,8,142,24),(50,14)); I[6]=ic   # slalom + portes
     I[7]=fr('st_46').crop((84,36,148,100))                                              # stack
@@ -127,6 +130,7 @@ APPS={18:ic_daily,19:ic_duo,20:ic_trophies,21:ic_stats,22:ic_music,23:ic_skins,2
 def all_icons():
     I=game_icons()
     for k,f in APPS.items(): I[k]=f()
+    import icons3; I.update(icons3.big_icons())                     # v3 : un gros sujet par icone
     for k,im in I.items():                                          # liseré fin commun
         d=ImageDraw.Draw(im); d.rectangle((0,0,63,63),outline=(20,16,31))
     return I

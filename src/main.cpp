@@ -365,7 +365,16 @@ static int saver = 0;                         // 0 = normal, 1 = veille (animati
 static int batLevel = 100; static bool batChg = false; static uint32_t batT = 0;
 
 // ----------------------------------------------------------------------------- menu
-static void dim(int x, int y) { for (int j = 0; j < 64; j += 2) canvas.drawFastHLine(x, y + j, 64, P_K); }      // trame sombre : tuile non selectionnee
+static void dim(int x, int y) {                   // tuile non selectionnee : couleurs a moitie (l'icone reste lisible, plus de rayures)
+  uint16_t* p = (uint16_t*)canvas.getBuffer(); if (!p) return;
+  static int8_t sw = -1;                          // ordre des octets du tampon
+  if (sw < 0) { uint16_t k = p[0]; canvas.drawPixel(0, 0, (uint16_t)0x1234); sw = p[0] != 0x1234; p[0] = k; }
+  int x0 = x < 0 ? 0 : x, x1 = x + 64 > SCR_W ? SCR_W : x + 64, y0 = y < 0 ? 0 : y, y1 = y + 64 > SCR_H ? SCR_H : y + 64;
+  for (int j = y0; j < y1; j++) for (int i = x0; i < x1; i++) {
+    uint16_t v = p[j * SCR_W + i]; if (sw) v = (uint16_t)((v >> 8) | (v << 8));
+    v = (v >> 1) & 0x7BEF; p[j * SCR_W + i] = sw ? (uint16_t)((v >> 8) | (v << 8)) : v;
+  }
+}
 
 static void drawBattery(int x, int y, int lvl, bool chg) {            // pile pixel art : 4 segments + pourcentage
   uint16_t col = lvl <= 15 ? P_R : (lvl <= 35 ? P_G : P_S);
