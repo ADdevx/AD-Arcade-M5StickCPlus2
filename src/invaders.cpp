@@ -3,6 +3,7 @@
 //  B (cote) = recalibrer (ecran titre) ; HAUT (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "invaders_art.h"
 
 namespace invaders {
 
@@ -14,15 +15,9 @@ static State state = TITLE;
 static Preferences pr;
 static uint32_t last = 0, acc = 0;
 
-// 3 sortes d'envahisseurs, 2 images chacun (8 x 7 points, dessines en x2)
-static const uint8_t SPR[3][2][7] = {
-  {{0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x24, 0x42}, {0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x5A, 0xA5}},
-  {{0x24, 0xBD, 0xFF, 0xDB, 0x7E, 0x24, 0x42}, {0x24, 0x3C, 0xFF, 0xDB, 0x7E, 0x42, 0x81}},
-  {{0x3C, 0x7E, 0xFF, 0xE7, 0xFF, 0x3C, 0x66}, {0x3C, 0x7E, 0xFF, 0xE7, 0xFF, 0x66, 0xC3}},
-};
+// rangees : guepe, scarabee, scarabee, meduse (art : tools/art/invaders.py)
 static const uint8_t ROWTYPE[AROWS] = {0, 1, 1, 2};
 static const int ROWPTS[AROWS] = {30, 20, 20, 10};
-static const uint16_t TYPECOL[3] = {P_G, P_S, P_R};
 
 static uint8_t alive[AROWS][ACOLS]; static int nAlive = 0;
 static float gx, gy; static int dir = 1, moveT = 0, frame = 0, noteI = 0;
@@ -31,13 +26,13 @@ static int lives = 3, wave = 1, invul = 0, endT = 0, animT = 0;
 static uint32_t score = 0, best = 0;
 static bool pb = false; static float pbx, pby;
 struct Bomb { float x, y; bool on; }; static Bomb bombs[3]; static int bombT = 60;
-struct Boom { float x, y; int t; uint16_t col; }; static Boom booms[8];
+struct Boom { float x, y; int t; }; static Boom booms[8];
 static bool ufoOn = false; static float ufoX; static int ufoDir = 1, ufoT = 900, ufoPts = 50;
 static uint8_t shield[3][5][12];
 static const int SH_X[3] = {36, 108, 180}, SH_Y = 99;
 static const char* SHAPE[5] = {"011111111110", "111111111111", "111111111111", "111100001111", "111000000111"};
 
-static void boom(float x, float y, uint16_t col) { for (auto &b : booms) if (b.t <= 0) { b = {x, y, 12, col}; return; } }
+static void boom(float x, float y) { for (auto &b : booms) if (b.t <= 0) { b = {x, y, 14}; return; } }
 static void resetShields() { for (int s = 0; s < 3; s++) for (int r = 0; r < 5; r++) for (int c = 0; c < 12; c++) shield[s][r][c] = SHAPE[r][c] == '1'; }
 
 static void startWave() {
@@ -54,7 +49,7 @@ static void reset() {
 }
 void begin() {
   pr.begin(dns("invaders"), false); best = pr.getInt("best", 0);
-  tilt::load();
+  tilt::load(); px16::init();
   reset(); state = TITLE; last = 0; acc = 0;
 }
 
@@ -64,7 +59,7 @@ static void gameOver() {
   sfx(300, 120); sfx(120, 320, false);
 }
 static void playerHit() {
-  boom(padX, SHIP_Y + 3, rgb(255, 200, 80)); boom(padX - 6, SHIP_Y, rgb(255, 120, 60)); boom(padX + 6, SHIP_Y, rgb(255, 120, 60));
+  boom(padX, SHIP_Y + 3); boom(padX - 7, SHIP_Y); boom(padX + 7, SHIP_Y);
   for (auto &b : bombs) b.on = false;
   sfx(220, 120); sfx(110, 220, false);
   if (--lives <= 0) { gameOver(); return; }
@@ -109,7 +104,7 @@ static void moveAliens() {
   static const int NOTES[4] = {131, 117, 104, 98};
   sfx(NOTES[noteI++ & 3], 45);
   eatShields();
-  if (gy + maxR * APY + AH >= SHIP_Y - 1) { boom(padX, SHIP_Y + 3, rgb(255, 200, 80)); gameOver(); }
+  if (gy + maxR * APY + AH >= SHIP_Y - 1) { boom(padX, SHIP_Y + 3); gameOver(); }
 }
 
 static void spawnBomb() {
@@ -126,7 +121,8 @@ static void step() {
   for (auto &b : booms) if (b.t > 0) b.t--;
   if (state == TITLE || state == PAUSED) return;
   if (state == OVER) { endT++; return; }
-  if (state == WAVEUP) ui::notice(L("WAVE CLEAR!", "VAGUE REUSSIE !"), L("GET READY", "PREPARE-TOI"), nullptr, P_S);
+  // vague suivante apres 1,6 s (ligne perdue en v1.8.0 : le jeu restait bloque sur "WAVE CLEAR!" ; le message est dessine par render)
+  if (state == WAVEUP) { if (++endT > 80) { wave++; startWave(); state = PLAY; sfx(660, 40); } return; }
   tilt::update();
   float t = ctrl::x(); if (fabsf(t) < 0.07f) t = 0; else t = t > 0 ? t - 0.07f : t + 0.07f;
   padV += (t * 4.8f - padV) * 0.3f;
@@ -145,11 +141,11 @@ static void step() {
     pby -= 6;
     bool done = false;
     if (pby < HUD_H) done = true;
-    if (!done && ufoOn && pbx >= ufoX && pbx <= ufoX + 16 && pby >= 15 && pby <= 24) { score += ufoPts; boom(ufoX + 8, 19, rgb(255, 80, 80)); ufoOn = false; ufoT = rnd(800, 1500); sfx(1400, 60); sfx(1900, 90, false); done = true; }
+    if (!done && ufoOn && pbx >= ufoX && pbx <= ufoX + 16 && pby >= 15 && pby <= 24) { score += ufoPts; boom(ufoX + 8, 19); ufoOn = false; ufoT = rnd(800, 1500); sfx(1400, 60); sfx(1900, 90, false); done = true; }
     for (int r = 0; r < AROWS && !done; r++) for (int c = 0; c < ACOLS && !done; c++) if (alive[r][c]) {
       float ax = gx + c * APX, ay = gy + r * APY;
       if (pbx >= ax && pbx <= ax + AW && pby >= ay && pby <= ay + AH) {
-        alive[r][c] = 0; nAlive--; score += ROWPTS[r]; boom(ax + AW / 2, ay + AH / 2, TYPECOL[ROWTYPE[r]]); sfx(600, 30); sfx(300, 50, false); done = true;
+        alive[r][c] = 0; nAlive--; score += ROWPTS[r]; boom(ax + AW / 2, ay + AH / 2); sfx(600, 30); sfx(300, 50, false); done = true;
       }
     }
     if (!done && shieldHit(pbx, pby)) done = true;
@@ -165,67 +161,71 @@ static void step() {
   if (nAlive <= 0) { state = WAVEUP; endT = 0; pb = false; sfx(988, 80); sfx(1318, 80, false); sfx(1760, 160, false); }
 }
 
-static const uint16_t TCOL[3] = {P_G, P_S, P_R};
-static void drawSpr(const uint8_t* rows, int x, int y, uint16_t col, int sc = 2) {
-  if (sc >= 2) for (int j = 0; j < 7; j++) for (int i = 0; i < 8; i++) if (rows[j] & (0x80 >> i)) canvas.fillRect(x + i * sc - 1, y + j * sc - 1, sc + 2, sc + 2, P_K);   // contour noir 1 px
-  for (int j = 0; j < 7; j++) for (int i = 0; i < 8; i++) if (rows[j] & (0x80 >> i)) canvas.fillRect(x + i * sc, y + j * sc, sc, sc, j < 1 ? P_B : (j > 4 ? P_M : col));
-  if (sc >= 2) { canvas.fillRect(x + 2 * sc, y + 3 * sc, sc, sc, P_K); canvas.fillRect(x + 5 * sc, y + 3 * sc, sc, sc, P_K); }   // yeux
-}
-static void drawShip(int x, int y, uint16_t col) {
-  canvas.fillRect(x - 10, y + 2, 20, 7, P_K); canvas.fillRect(x - 3, y - 6, 7, 9, P_K); canvas.fillRect(x - 7, y, 15, 4, P_K);       // contour
-  canvas.fillRect(x - 9, y + 3, 18, 5, P_M); canvas.fillRect(x - 9, y + 3, 18, 1, P_L);                                           // ailes
-  canvas.fillRect(x - 6, y + 1, 13, 3, col); canvas.fillRect(x - 2, y - 4, 5, 6, col);                                            // coque
-  canvas.fillRect(x - 2, y - 4, 5, 1, P_B); canvas.fillRect(x - 6, y + 1, 13, 1, P_B);
-  canvas.fillRect(x - 1, y - 2, 3, 3, P_K); canvas.fillRect(x, y - 2, 1, 1, P_S);                                                 // cockpit spectral
-  canvas.fillRect(x - 9, y + 6, 3, 2, P_R); canvas.fillRect(x + 7, y + 6, 3, 2, P_R);
-}
-static void drawUfo(int x, int y) {
-  canvas.fillRect(x, y + 2, 17, 7, P_K); canvas.fillRect(x + 4, y - 1, 9, 4, P_K);
-  canvas.fillRect(x + 5, y, 7, 3, P_L); canvas.fillRect(x + 6, y, 3, 1, P_B);                                                      // dome
-  canvas.fillRect(x + 1, y + 3, 15, 4, P_R); canvas.fillRect(x + 1, y + 3, 15, 1, P_B); canvas.fillRect(x + 1, y + 6, 15, 1, P_D);  // soucoupe
-  for (int i = 0; i < 3; i++) canvas.fillRect(x + 3 + i * 4, y + 4, 2, 2, ((animT / 6 + i) & 1) ? P_G : P_M);
-}
+// ---------------------------------------------------------------------------- dessin (remaster 16 bits)
+using namespace px16;
+static const Sheet ART = {invart::SPR, invart::BLOB};
 
-static void backdrop() {
-  ui::night(96);
-  canvas.fillRect(0, 96, SCR_W, SCR_H - 96, rgb(40, 28, 96)); canvas.fillRect(0, 96, SCR_W, 1, P_K);                                                     // bande d'horizon
-  canvas.fillCircle(198, 38, 17, P_K); canvas.fillCircle(198, 38, 16, P_M); canvas.fillCircle(197, 37, 14, P_L); canvas.fillCircle(193, 34, 5, P_M); canvas.fillCircle(203, 44, 3, P_M); canvas.fillRect(190, 28, 3, 2, P_B);   // lune
-  for (int i = 0; i < 18; i++) { int sx = (i * 97 + 13) % SCR_W, sy = HUD_H + 3 + (i * 53) % 90; bool tw = ((animT / 14 + i) % 6) == 0; canvas.fillRect(sx, sy, tw ? 2 : 1, tw ? 2 : 1, tw ? P_B : P_M); }
+static void backdrop() {                       // fond exporte + etoiles qui scintillent + fenetres du village qui s'eteignent
+  bg(invart::BG);
+  int tw = animT / 14;
+  for (int i = 0; i < 46; i += 3) if ((tw + i) % 11 == 0) {
+    uint32_t h = hsh(i, 17, 9); int x = h % SCR_W, y = 15 + (int)((h >> 6) % 62);
+    if (x > 178 && y > 24 && y < 68) continue;                                  // pas devant la lune
+    pset(x, y, CWH); pset(x + 1, y, IB + 2); pset(x - 1, y, IB + 2); pset(x, y + 1, IB + 2); pset(x, y - 1, IB + 2);
+  }
+  for (int i = 0; i < 11; i++) if (((i * 7 + animT / 90) % 5) == 0) {
+    int x = 6 + i * 22 + (int)(hsh(i, 5, 5) % 7) + 3, y = 118 - (6 + (int)(hsh(i, 6, 5) % 6)) + 3;
+    pset(x, y, CBK); pset(x + 1, y, CBK); pset(x, y + 1, CBK); pset(x + 1, y + 1, CBK);
+  }
 }
+static bool sh(int s, int x, int y) { return x >= 0 && x < 24 && y >= 0 && y < 10 && shield[s][y / 2][x / 2]; }
+static void drawShield(int s) {                // muret moussu, le bord casse passe a l'ombre
+  for (int y = 0; y < 10; y++) for (int x = 0; x < 24; x++) if (sh(s, x, y)) {
+    bool joint = y % 4 == 3 || (x + (y / 4) * 3) % 7 == 6;
+    uint8_t v = joint ? IS + 1 : (hsh(x, y, 4) % 5 == 0 ? IS + 3 : IS + 2);
+    if (y == 0) v = hsh(x, 1, 2) % 3 ? IF_ + 3 : IS + 4;
+    if (y == 1 && hsh(x, 1, 2) % 3 == 1) v = IF_ + 2;
+    if (y > 0 && (!sh(s, x + 1, y) || !sh(s, x, y + 1))) v = IS;
+    pset(SH_X[s] + x, SH_Y + y, v);
+  }
+}
+static void drawAlien(int type, int fr, int x, int y) { blit(ART, (uint8_t)(invart::S_WASP0 + type * 2 + fr), x, y); }
 
 static void render() {
+  if (!fb) { canvas.fillScreen(P_K); return; }
   backdrop();
-  // boucliers
-  for (int s = 0; s < 3; s++) for (int r = 0; r < 5; r++) for (int c = 0; c < 12; c++) if (shield[s][r][c]) { uint16_t sc = (r == 0 || !shield[s][r - 1][c]) ? P_B : (r > 2 ? P_M : P_S); canvas.fillRect(SH_X[s] + c * 2, SH_Y + r * 2, 2, 2, sc); }
-  // envahisseurs
-  for (int r = 0; r < AROWS; r++) for (int c = 0; c < ACOLS; c++) if (alive[r][c]) drawSpr(SPR[ROWTYPE[r]][frame], (int)gx + c * APX, (int)gy + r * APY, TYPECOL[ROWTYPE[r]]);
-  if (ufoOn) drawUfo((int)ufoX, 15);
-  // tirs
-  if (pb) { canvas.fillRect((int)pbx - 1, (int)pby - 3, 4, 9, P_K); canvas.fillRect((int)pbx, (int)pby - 2, 2, 7, P_B); }
-  for (auto &b : bombs) if (b.on) { int o = ((int)b.y >> 2) & 1; canvas.fillRect((int)b.x + o - 1, (int)b.y - 3, 4, 8, P_K); canvas.fillRect((int)b.x + o, (int)b.y - 2, 2, 3, P_R); canvas.fillRect((int)b.x + 1 - o, (int)b.y + 1, 2, 3, P_G); }
-  // canon
-  if (state != OVER && (invul == 0 || (animT & 4))) drawShip((int)padX, SHIP_Y, skin::c(0, P_L));
-  // explosions
-  for (auto &b : booms) if (b.t > 0) {
-    int k = 12 - b.t; int x = (int)b.x, y = (int)b.y;
-    int r1 = k < 4 ? 6 - k : (k < 8 ? 3 + k / 2 : 8 - k / 2);
-    if (k < 4) { canvas.fillCircle(x, y, r1 + 1, P_K); canvas.fillCircle(x, y, r1, P_B); canvas.fillCircle(x, y, r1 - 2, b.col); }
-    else { for (int a = 0; a < 8; a++) { float an = a * 0.7854f; int d = 2 + k; canvas.fillRect(x + (int)(cosf(an) * d) - 1, y + (int)(sinf(an) * d) - 1, 3, 3, P_K); canvas.fillRect(x + (int)(cosf(an) * d), y + (int)(sinf(an) * d), 2, 2, a & 1 ? b.col : P_B); } }
-  }
-  canvas.fillRect(0, GROUND_Y, SCR_W, SCR_H - GROUND_Y, P_D); canvas.fillRect(0, GROUND_Y, SCR_W, 2, P_K); canvas.fillRect(0, GROUND_Y + 2, SCR_W, 1, P_L); canvas.fillRect(0, GROUND_Y + 3, SCR_W, 1, P_M);
-  for (int i = 0; i < 12; i++) canvas.fillRect(8 + i * 20, GROUND_Y + 6, 6, 1, P_M);
-  // HUD
-  canvas.fillRect(0, 0, SCR_W, HUD_H, P_D); canvas.fillRect(0, HUD_H - 1, SCR_W, 1, P_M); canvas.fillRect(0, HUD_H, SCR_W, 1, P_K);
   char b[32];
-  snprintf(b, sizeof b, "%lu", (unsigned long)score); txt(b, 5, 0, &fonts::Font2, P_B);
-  snprintf(b, sizeof b, L("WAVE %d","VAGUE %d"), wave); txt(b, SCR_W / 2, 0, &fonts::Font2, P_G, textdatum_t::top_center);
-  for (int i = 0; i < lives - (state == OVER ? 0 : 1); i++) drawShip(SCR_W - 14 - i * 20, 4, skin::c(0, P_L));
   if (state == TITLE) {
-    backdrop();
-    for (int t = 0; t < 3; t++) drawSpr(SPR[t][(animT / 25) & 1], 62 + t * 46, 24, TYPECOL[t]);
-    txtO("INVADERS", SCR_W / 2, 48, &fonts::Font4, P_S, P_K, textdatum_t::top_center, 1.5f);
-    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 112, &fonts::Font2, P_G, textdatum_t::top_center); }
+    for (int t = 0; t < 3; t++) {              // parade des envahisseurs avec leurs points
+      int x = 46 + t * 58, y = 62 + (int)(sinf(animT * 0.06f + t) * 2.5f);
+      drawAlien(t, (animT / 20) & 1, x, y);
+      snprintf(b, sizeof b, "%d", t == 0 ? 30 : t == 1 ? 20 : 10); text(b, x + 20, y + 5, CGD);
+    }
+    blit(ART, (uint8_t)(invart::S_SAUCER0 + ((animT / 10) & 1)), (int)(animT * 0.8f) % 290 - 25, 14);
+    convert(); blitSkin(ART, invart::S_CANNON, SCR_W / 2 - 10, SHIP_Y - 2);
+    txtO("INVADERS", SCR_W / 2, 26, &fonts::Font4, PAL[CGD], PAL[CBK], textdatum_t::top_center, 1.3f);
+    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txtO(b, SCR_W / 2, 86, &fonts::Font2, PAL[CWH], PAL[CBK], textdatum_t::top_center); }
+    else if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 88, &fonts::Font0, PAL[CWH], PAL[CBK], textdatum_t::top_center);
+    return;
   }
+  for (int s = 0; s < 3; s++) drawShield(s);
+  for (int r = 0; r < AROWS; r++) for (int c = 0; c < ACOLS; c++) if (alive[r][c]) drawAlien(ROWTYPE[r], frame, (int)gx + c * APX, (int)gy + r * APY);
+  if (ufoOn) blit(ART, (uint8_t)(invart::S_SAUCER0 + ((animT / 6) & 1)), (int)ufoX - 2, 14);
+  if (pb) { int x = (int)pbx, y = (int)pby - 2;                                   // tir : eclair bleu
+    for (int j = 0; j < 8; j++) { pset(x, y + j, j < 5 ? CWH : IB + 4); pset(x + 1, y + j, j < 6 ? IB + 4 : IB + 2); }
+    for (int j = 1; j < 8; j += 2) { pset(x - 1, y + j, IB + 2); pset(x + 2, y + j, IB + 2); } }
+  for (auto &q : bombs) if (q.on) for (int j = 0; j < 8; j++) {                    // bombes : acide qui ondule
+    int o = ((j + animT / 2) / 2) & 1, x = (int)q.x + o, y = (int)q.y - 3 + j;
+    pset(x - 1, y, IG); pset(x + 2, y, IG); pset(x, y, j > 4 ? IG + 4 : IG + 3); pset(x + 1, y, j > 4 ? IG + 3 : IG + 2); }
+  // bandeau
+  snprintf(b, sizeof b, "%lu", (unsigned long)score); text(b, 5, 3, CWH);
+  snprintf(b, sizeof b, L("WAVE %d","VAGUE %d"), wave); text(b, SCR_W / 2 - (int)strlen(b) * 2, 3, CGD);
+  for (int i = 0; i < lives - (state == OVER ? 0 : 1); i++) blitHalf(ART, invart::S_CANNON, SCR_W - 14 - i * 14, 3);
+  bool front = false; for (auto &q : booms) if (q.t > 0 && q.y > SHIP_Y - 4) front = true;
+  if (!front) for (auto &q : booms) if (q.t > 0) blit(ART, (uint8_t)(invart::S_BURST0 + (14 - q.t) / 3), (int)q.x - 16, (int)q.y - 16);
+  convert();
+  if (state != OVER && (invul == 0 || (animT & 4))) blitSkin(ART, invart::S_CANNON, (int)padX - 10, SHIP_Y - 2);
+  if (front) for (auto &q : booms) if (q.t > 0) blitSkin(ART, (uint8_t)(invart::S_BURST0 + (14 - q.t) / 3), (int)q.x - 16, (int)q.y - 16, true);   // le canon explose : devant lui
   if (state == PAUSED) ui::pause();
   if (state == WAVEUP) ui::notice(L("WAVE CLEAR!", "VAGUE REUSSIE !"), L("GET READY", "PREPARE-TOI"), nullptr, P_S);
   if (state == OVER) ui::gameOver("GAME OVER", score, best, score > 0 && score >= best);
@@ -254,13 +254,10 @@ void loop() {
   present(0, 0);
 }
 
-void icon(int x, int y) {
-  canvas.fillRoundRect(x, y, 64, 64, 6, P_K);
-  canvas.fillRect(x + 2, y + 44, 60, 18, P_D);
-  for (int r = 0; r < 2; r++) for (int c = 0; c < 3; c++) drawSpr(SPR[r == 0 ? 0 : 1][0], x + 5 + c * 19, y + 5 + r * 16, TYPECOL[r == 0 ? 0 : 1], 2);
-  canvas.fillRect(x + 31, y + 36, 2, 7, P_K); canvas.fillRect(x + 31, y + 37, 2, 5, P_B);
-  drawShip(x + 32, y + 50, P_L);
-  canvas.fillRect(x + 2, y + 60, 60, 2, P_M);
+void icon(int x, int y) {                       // secours : le menu affiche l'icone de icons_art.h
+  canvas.fillRoundRect(x, y, 64, 64, 6, PAL[IB]); canvas.fillRect(x + 2, y + 44, 60, 18, PAL[IT]);
+  for (int r = 0; r < 2; r++) for (int c = 0; c < 3; c++) blitSkin(ART, (uint8_t)(invart::S_WASP0 + r * 4), x + 5 + c * 19, y + 6 + r * 17);
+  blitSkin(ART, invart::S_CANNON, x + 22, y + 46);
 }
 
 }  // namespace invaders

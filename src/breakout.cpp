@@ -3,6 +3,7 @@
 //  M5 (A) = jouer / lancer la balle ; B (cote) = recalibrer ; HAUT (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "breakout_art.h"
 
 namespace breakout {
 
@@ -22,13 +23,13 @@ static bool stuck = true;
 static int lives = 3, level = 1, endT = 0, animT = 0, hits = 0;
 static uint32_t score = 0, best = 0;
 // ---- effets visuels
-struct Part { float x, y, vx, vy; uint8_t life; uint16_t col; };
+struct Part { float x, y, vx, vy; uint8_t life; uint8_t col; };      // col = indice de palette
 static Part parts[48]; static float trx[7], try_[7]; static int flashT = 0, padFlash = 0, shake = 0;
-static void burst(float x, float y, uint16_t col, int n) {
+static void burst(float x, float y, uint8_t col, int n) {
   for (int i = 0; i < n; i++) for (auto& p : parts) if (!p.life) { p.x = x + rnd(0, 16) - 8; p.y = y + rnd(0, 6) - 3; p.vx = ((int)rnd(0, 100) - 50) * 0.03f; p.vy = -((int)rnd(0, 100)) * 0.025f - 0.4f; p.life = 22 + rnd(0, 14); p.col = col; break; }
 }
 
-static const uint16_t ROWCOL[MAXROWS] = {P_R, P_G, P_S, P_L, P_M, P_R, P_G};
+static const uint8_t ROWCOL[MAXROWS] = {px16::IT, px16::IE, px16::IG, px16::IB, px16::IF_, px16::IT, px16::IE};      // rampe de gemme par rangee
 
 static void buildLevel() {
   rows = 4 + (level - 1); if (rows > MAXROWS) rows = MAXROWS;
@@ -48,7 +49,7 @@ static void reset() {
 }
 void begin() {
   pr.begin(dns("breakout"), false); best = pr.getInt("best", 0);
-  tilt::load();
+  tilt::load(); px16::init();
   reset(); state = TITLE; last = 0; acc = 0;
 }
 
@@ -75,8 +76,8 @@ static bool hitBrick() {
     float nx = clampf(bx, x0, x0 + BW), ny = clampf(by, y0, y0 + BH);
     float dx = bx - nx, dy = by - ny;
     if (dx * dx + dy * dy <= BALL_R * BALL_R) {
-      if (--hp[r][c] == 0) { bricksLeft--; score += 10 * (rows - r); hits++; sfx(700 + (MAXROWS - r) * 110, 40); burst(x0 + BW / 2, y0 + BH / 2, ROWCOL[r], 9); }
-      else { sfx(300, 40); burst(x0 + BW / 2, y0 + BH / 2, rgb(220, 224, 240), 4); }
+      if (--hp[r][c] == 0) { bricksLeft--; score += 10 * (rows - r); hits++; sfx(700 + (MAXROWS - r) * 110, 40); burst(x0 + BW / 2, y0 + BH / 2, ROWCOL[r] + 3, 9); }
+      else { sfx(300, 40); burst(x0 + BW / 2, y0 + BH / 2, px16::IS + 4, 4); }
       return true;
     }
   }
@@ -114,7 +115,7 @@ static void step() {
       float a = rel * 1.05f + padV * 0.03f; a = clampf(a, -1.1f, 1.1f);
       float sp = baseSpeed();
       vx = sp * sinf(a); vy = -sp * cosf(a); by = PAD_Y - BALL_R;
-      sfx(440, 25); padFlash = 8; burst(bx, PAD_Y, rgb(200, 220, 255), 3);
+      sfx(440, 25); padFlash = 8; burst(bx, PAD_Y, px16::CGD, 3);
     }
   }
   if (bricksLeft <= 0) { state = LEVELUP; endT = 0; sfx(988, 80); sfx(1318, 80, false); sfx(1760, 160, false); return; }
@@ -124,56 +125,48 @@ static void step() {
   }
 }
 
-static void backdrop() {
-  // pixel art : aplats nets, pas de degrade. Ciel noir, lune, skyline sombre avec fenetres dorees (change de silhouette selon le niveau)
-  ui::night(76);
-  canvas.fillRect(0, 76, SCR_W, 59, rgb(40, 28, 96));
-  int th = (level - 1) & 3;
-  canvas.fillCircle(210, 100, 13, P_K); canvas.fillCircle(210, 100, 12, P_M); canvas.fillCircle(209, 99, 10, P_L); canvas.fillRect(205, 95, 3, 3, P_M); canvas.fillRect(212, 102, 3, 2, P_M); canvas.fillRect(203, 92, 2, 2, P_B);
-  for (int x = 0; x < SCR_W; x += 8) {
-    uint32_t h = (uint32_t)((x / 8) * 2246822519u + th * 31); int hh = th & 1 ? 8 + (h >> 20) % 10 : 10 + (h >> 20) % 24;
-    canvas.fillRect(x, SCR_H - hh - 1, 8, hh + 1, P_K); canvas.fillRect(x + 1, SCR_H - hh, 6, hh, P_M); canvas.fillRect(x + 1, SCR_H - hh, 6, 1, P_L); canvas.fillRect(x + 6, SCR_H - hh + 1, 1, hh - 1, P_D);
-    if (!(th & 1) && ((h >> 12) & 3) == 0) canvas.fillRect(x + 3, SCR_H - hh + 4, 2, 2, P_G);
+// ---------------------------------------------------------------------------- dessin (remaster 16 bits, planche : tools/art/arcade4.py)
+using namespace px16;
+static const Sheet ART = {brkart::SPR, brkart::BLOB};
+static void backdrop() {                       // la forge : fond exporte, lave et etincelles animees
+  bg(brkart::BG);
+  for (int x = 0; x < 240; x++) {
+    float w = 128 + 1.2f * sinf(x * 0.11f + animT * 0.06f) + 0.8f * sinf(x * 0.23f - animT * 0.045f);
+    for (int y = 127; y < 135; y++) { float k = y - w; if (k >= 0) fb[y * 240 + x] = k < 1 ? CGD : k < 2.4f ? IT + 3 : k < 5 ? IT + 2 : IT + 1; }
   }
-}
-static void brick(int x, int y, uint16_t col, uint16_t lt, uint16_t dk, int hpv) {
-  if (hpv == 2) { col = P_L; lt = P_B; dk = P_M; }
-  pxBox(x, y, BW, BH, col, lt, dk);
-  if (hpv == 2) { canvas.drawPixel(x + 2, y + BH - 3, P_K); canvas.drawPixel(x + BW - 3, y + BH - 3, P_K); }
+  for (int i = 0; i < 16; i++) { uint32_t h = hsh(i, 4, 4); int y = 126 - (int)((animT * (1 + h % 3) / 4 + (h >> 4)) % 100); int x = (int)((h >> 2) % 240) + (int)(3 * sinf(y * 0.12f + i)); pset(x, y, y > 90 ? CGD : y > 60 ? IT + 3 : IT + 1); }
 }
 static void render() {
+  if (!fb) { canvas.fillScreen(P_K); return; }
   backdrop();
-  int sx = shake ? (int)rnd(0, 4) - 2 : 0;
-  static const uint16_t BODY[MAXROWS] = {P_R, P_G, P_S, P_L, P_M, P_R, P_G}, DK[MAXROWS] = {P_D, P_R, P_M, P_M, P_D, P_D, P_R};
-  for (int r = 0; r < rows; r++) for (int c = 0; c < COLS; c++) if (hp[r][c]) brick(1 + c * PITCH_X + sx, TOP + r * PITCH_Y, BODY[r], P_B, DK[r], hp[r][c]);
-  for (auto& p : parts) if (p.life) { int sz = p.life > 12 ? 2 : 1; canvas.fillRect((int)p.x, (int)p.y, sz, sz, p.life < 8 ? P_M : p.col); }
-  int px = (int)(padX - PAD_W / 2);
-  uint16_t body = skin::c(0, P_L), acc = skin::c(3, P_R);
-  pxBox(px, PAD_Y - 1, PAD_W, PAD_H + 2, body, P_B, P_M);
-  uint16_t glow = padFlash ? P_B : acc;
-  canvas.fillRect(px + 1, PAD_Y, 6, PAD_H, glow); canvas.fillRect(px + PAD_W - 7, PAD_Y, 6, PAD_H, glow);
-  canvas.fillRect(px + PAD_W / 2 - 4, PAD_Y, 8, PAD_H, P_M);
-  { int fl = 2 + (animT & 1) + (int)fabsf(padV); int yy = PAD_Y + PAD_H + 1;
-    canvas.fillTriangle(px + 11, yy, px + 17, yy, px + 14, yy + fl + 1, P_K); canvas.fillTriangle(px + 12, yy, px + 16, yy, px + 14, yy + fl, P_G);
-    canvas.fillTriangle(px + PAD_W - 17, yy, px + PAD_W - 11, yy, px + PAD_W - 14, yy + fl + 1, P_K); canvas.fillTriangle(px + PAD_W - 16, yy, px + PAD_W - 12, yy, px + PAD_W - 14, yy + fl, P_G); }
-  if (state != TITLE) {
-    uint16_t bc = g_skin ? skin::c(2, P_B) : P_B;
-    if (!stuck) { canvas.fillCircle((int)trx[1], (int)try_[1], 2, P_L); canvas.fillCircle((int)trx[3], (int)try_[3], 1, P_M); canvas.fillCircle((int)trx[5], (int)try_[5], 1, P_D); }
-    pxDisc((int)bx, (int)by, 3, bc, P_B, P_L);
+  int sx = shake ? (int)(esp_random() % 5) - 2 : 0;
+  for (int r = 0; r < rows; r++) for (int c = 0; c < COLS; c++) if (hp[r][c]) {
+    int x = 1 + c * PITCH_X + sx, y = TOP + r * PITCH_Y;
+    for (int i = 1; i <= BW; i++) { pset(x + i, y + BH, CBK); pset(x + i, y + BH + 1, CBK); }                   // ombre
+    if (level >= 3 && r == 0) blit(ART, hp[r][c] == 2 ? brkart::S_STEEL : brkart::S_CRACK, x, y);             // acier : 2 coups, fissure apres le premier
+    else blit(ART, brkart::S_GEM, x, y, IT, ROWCOL[r]);
   }
-  // HUD
-  canvas.fillRect(0, 0, SCR_W, HUD_H, P_D); canvas.fillRect(0, HUD_H, SCR_W, 1, P_K); canvas.fillRect(0, HUD_H - 1, SCR_W, 1, P_M);
+  for (auto& p : parts) if (p.life) { uint8_t c = p.life < 8 && p.col < 45 && p.col % 5 ? p.col - 1 : p.col; pset((int)p.x, (int)p.y, c); if (p.life > 12) { pset((int)p.x + 1, (int)p.y, c); pset((int)p.x, (int)p.y + 1, c); pset((int)p.x + 1, (int)p.y + 1, c); } }
+  if (state != TITLE && !stuck) {                                                                              // trainee de braise
+    static const uint8_t TC[4] = {CGD, IT + 3, IT + 2, IT + 1};
+    for (int i = 3; i >= 0; i--) { int r = i < 1 ? 2 : i < 3 ? 1 : 0, cx = (int)trx[1 + i], cy = (int)try_[1 + i]; for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) if (x * x + y * y <= r * r + 1) pset(cx + x, cy + y, TC[i]); }
+  }
   char b[24];
-  snprintf(b, sizeof b, "%lu", (unsigned long)score); txt(b, 6, 1, &fonts::Font2, P_B);
-  snprintf(b, sizeof b, L("LVL %d","NIV %d"), level); txt(b, SCR_W / 2, 1, &fonts::Font2, P_G, textdatum_t::top_center);
-  for (int i = 0; i < lives; i++) { int hx = SCR_W - 10 - i * 12, hy = 3; canvas.fillRect(hx - 4, hy - 1, 9, 8, P_K); canvas.fillRect(hx - 3, hy, 3, 3, P_R); canvas.fillRect(hx + 1, hy, 3, 3, P_R); canvas.fillRect(hx - 3, hy + 2, 7, 2, P_R); canvas.fillRect(hx - 2, hy + 4, 5, 1, P_R); canvas.fillRect(hx - 1, hy + 5, 3, 1, P_R); canvas.drawPixel(hx - 2, hy + 1, P_B); }
+  snprintf(b, sizeof b, "%lu", (unsigned long)score); text(b, 6, 4, CWH);
+  snprintf(b, sizeof b, L("LEVEL %d","NIVEAU %d"), level); text(b, SCR_W / 2 - (int)strlen(b) * 2, 4, CGD);
+  for (int i = 0; i < lives; i++) blit(ART, brkart::S_HEART, SCR_W - 12 - i * 10, 3);
+  convert();
+  int px = (int)padX - PAD_W / 2;
+  blitSkin(ART, brkart::S_PADDLE, px, PAD_Y - 2);
+  if (padFlash) canvas.drawFastHLine(px + 9, PAD_Y - 1, PAD_W - 18, PAL[CWH]);
+  if (state != TITLE) ballSkin((int)bx, (int)by, 3, IE);
   if (state == TITLE) {
-    canvas.fillRoundRect(16, 70, 208, 52, 6, P_D); canvas.drawRoundRect(16, 70, 208, 52, 6, P_L);
-    txt(L("BREAKOUT","CASSE-BRIQUES"), SCR_W / 2, 74, &fonts::Font4, P_G, textdatum_t::top_center);
-    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txt(b, SCR_W - 4, 124, &fonts::Font0, P_G, textdatum_t::top_right); }
+    txtO(L("BREAKOUT","CASSE-BRIQUES"), SCR_W / 2, 62, &fonts::Font4, PAL[CGD], PAL[CBK], textdatum_t::top_center, 1.1f);
+    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txtO(b, SCR_W / 2, 92, &fonts::Font2, PAL[CWH], PAL[CBK], textdatum_t::top_center); }
+    else if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 95, &fonts::Font0, PAL[CWH], PAL[CBK], textdatum_t::top_center);
   }
   if (state == PAUSED) ui::pause();
-  if (state == LEVELUP) { char b2[24]; snprintf(b2, sizeof b2, "+%lu", (unsigned long)score); ui::notice(L("LEVEL CLEAR!", "NIVEAU REUSSI !"), b2, L("A : next level", "A : niveau suivant"), P_S); }
+  if (state == LEVELUP) { char b2[24]; snprintf(b2, sizeof b2, "score %lu", (unsigned long)score); ui::notice(L("LEVEL CLEAR!", "NIVEAU REUSSI !"), b2, L("A : next level", "A : niveau suivant"), P_S); }
   if (state == OVER) ui::gameOver("GAME OVER", score, best, score > 0 && score >= best);
 }
 
@@ -196,12 +189,10 @@ void loop() {
   present(0, 0);
 }
 
-void icon(int x, int y) {
-  canvas.fillRoundRect(x, y, 64, 64, 6, P_D);
-  for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) if (!(r == 2 && c == 1)) pxBox(x + 3 + c * 15, y + 5 + r * 9, 14, 8, ROWCOL[r], P_B, r == 1 ? P_R : P_M);
-  pxDisc(x + 40, y + 42, 3, P_B, P_B, P_L);
-  canvas.fillRect(x + 36, y + 35, 2, 2, P_M); canvas.fillRect(x + 34, y + 31, 2, 2, P_D);
-  pxBox(x + 18, y + 53, 30, 6, P_L, P_B, P_M); canvas.fillRect(x + 19, y + 54, 5, 4, P_R); canvas.fillRect(x + 42, y + 54, 5, 4, P_R);
+void icon(int x, int y) {                       // secours : le menu affiche l'icone de icons_art.h
+  canvas.fillRoundRect(x, y, 64, 64, 6, PAL[IS]);
+  for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) blitSkin(ART, brkart::S_GEM, x + 4 + c * 19, y + 6 + r * 9);
+  ballSkin(x + 34, y + 42, 3, IE); blitSkin(ART, brkart::S_PADDLE, x + 6, y + 52);
 }
 
 }  // namespace breakout

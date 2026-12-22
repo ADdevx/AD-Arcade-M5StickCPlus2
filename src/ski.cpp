@@ -4,6 +4,7 @@
 //  B (cote) = recalibrer (ecran titre) ; HAUT (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "ski_art.h"
 
 namespace ski {
 
@@ -18,7 +19,6 @@ static uint32_t last = 0, acc = 0;
 struct Obj { float x, y; uint8_t type; bool scored, on; };      // 0 arbre, 1 petit arbre, 2 rocher, 3 porte
 static Obj objs[20];
 struct Deco { float x, y; uint8_t s; }; static Deco deco[14];
-struct Spec { float x, y; }; static Spec specs[28];
 struct Track { float xl, xr, y; }; static Track trk[48]; static int nTrk = 0;
 struct Pop { float x, y; int t; char s[10]; uint16_t col; }; static Pop pops[4];
 
@@ -27,12 +27,12 @@ static int lives = 3, invul = 0, endT = 0, animT = 0, combo = 0, gates = 0, miss
 static float dist = 0, spawnAcc = 0;
 static uint32_t score = 0, best = 0, bonus = 0;
 
-static const uint16_t SNOW = rgb(238, 244, 252), SNOW2 = rgb(214, 226, 242), TRACK = rgb(186, 201, 224);
+static float scroll = 0;                                  // defilement de la neige
 
 static void pop(float x, float y, const char* s, uint16_t col) { for (auto &p : pops) if (p.t <= 0) { p.x = x; p.y = y; p.t = 40; p.col = col; strncpy(p.s, s, 9); p.s[9] = 0; return; } }
 
 static void spawnObj(float x, uint8_t type) {
-  for (auto &o : objs) if (!o.on) { o = {x, (float)SCR_H + 24, type, false, true}; return; }
+  for (auto &o : objs) if (!o.on) { o = {x, (float)SCR_H + 50, type, false, true}; return; }
 }
 static void spawnRow() {
   int r = rnd(0, 99);
@@ -46,16 +46,16 @@ static void spawnRow() {
   else if (r < 85) spawnObj(rnd(50, 190), 3);            // porte
 }
 
+static int8_t SN[256];                                   // table de sinus (neige)
 static void reset() {
   sx = SCR_W / 2; sv = 0; speed = 1.8f * dif(0.88f, 1.0f, 1.1f); lives = difi(5, 3, 2); invul = 0; combo = 0; gates = 0; score = 0; bonus = 0; dist = 0; steps = 0; slowT = 0; spawnAcc = 0; nTrk = 0; endT = 0; missT = 0;
   for (auto &o : objs) o.on = false;
   for (auto &p : pops) p.t = 0;
   for (int i = 0; i < 14; i++) deco[i] = {(float)((i & 1) ? SCR_W - 4 + (int)rnd(0, 8) : 2 - (int)rnd(0, 8)), (float)(i * 13 + rnd(0, 8)), (uint8_t)rnd(0, 1)};
-  for (auto &s : specs) s = {(float)rnd(0, SCR_W), (float)rnd(0, SCR_H)};
 }
 void begin() {
   pr.begin(dns("ski"), false); best = pr.getInt("best", 0);
-  tilt::load();
+  tilt::load(); px16::init(); for (int i = 0; i < 256; i++) SN[i] = (int8_t)(sinf(i * 6.2831853f / 256) * 64);
   reset(); state = TITLE; last = 0; acc = 0;
 }
 
@@ -86,8 +86,8 @@ static void step() {
   float sp = (state == PLAY) ? speed : speed * 0.9f;
   if (state == OVER) { speed *= 0.96f; sp = speed; }
   // defilement du decor
-  for (auto &s : specs) { s.y -= sp * 1.1f; if (s.y < 0) { s.y += SCR_H; s.x = rnd(0, SCR_W); } }
-  for (auto &d : deco) { d.y -= sp; if (d.y < -26) { d.y = SCR_H + 20 + rnd(0, 10); d.x = (rnd(0, 1)) ? SCR_W - 4 + (int)rnd(0, 8) : 2 - (int)rnd(0, 8); d.s = rnd(0, 1); } }
+  scroll += sp;
+  for (auto &d : deco) { d.y -= sp; if (d.y < -26) { d.y = SCR_H + 46 + rnd(0, 10); d.x = (rnd(0, 1)) ? SCR_W - 4 + (int)rnd(0, 8) : 2 - (int)rnd(0, 8); d.s = rnd(0, 1); } }
   for (int i = 0; i < nTrk; i++) trk[i].y -= sp;
   while (nTrk > 0 && trk[0].y < -4) { memmove(&trk[0], &trk[1], sizeof(Track) * (nTrk - 1)); nTrk--; }
   if (state != OVER && nTrk < 48 && !(invul > 0 && (animT & 2))) trk[nTrk++] = {sx - 3, sx + 3, (float)SKY + 9};
@@ -125,79 +125,70 @@ static void step() {
 }
 
 // ---------------------------------------------------------------------------
-static void drawTree(int x, int y, bool small) {       // (x, y) = pied du tronc
-  int h = small ? 15 : 21, w = small ? 5 : 7;
-  uint16_t d1 = rgb(24, 96, 52), d2 = rgb(38, 130, 66), tr = rgb(110, 70, 40);
-  canvas.fillEllipse(x + 2, y + 1, w + 2, 2, SNOW2);
-  canvas.fillRect(x - 1, y - 3, 3, 4, tr);
-  canvas.fillTriangle(x - w, y - 3, x + w, y - 3, x, y - h * 6 / 10, d1);
-  canvas.fillTriangle(x - w + 1, y - h * 3 / 10 - 2, x + w - 1, y - h * 3 / 10 - 2, x, y - h * 8 / 10, d2);
-  canvas.fillTriangle(x - w + 2, y - h * 6 / 10 - 1, x + w - 2, y - h * 6 / 10 - 1, x, y - h, d1);
-  canvas.fillTriangle(x - 2, y - h * 9 / 10, x + 2, y - h * 9 / 10, x, y - h, TFT_WHITE);                    // neige au sommet
-  canvas.fillRect(x - w + 1, y - 4, 3, 1, TFT_WHITE);
-}
-static void drawRock(int x, int y) {
-  canvas.fillEllipse(x + 1, y + 1, 11, 5, SNOW2);
-  canvas.fillEllipse(x, y - 2, 9, 5, rgb(110, 115, 130));
-  canvas.fillEllipse(x - 2, y - 4, 5, 2, rgb(160, 165, 180));
-  canvas.fillEllipse(x, y - 6, 6, 1, TFT_WHITE);
-}
-static void drawGate(int x, int y) {
-  int xl = x - (int)GATE_HALF, xr = x + (int)GATE_HALF;
-  canvas.drawFastVLine(xl, y - 14, 15, rgb(90, 90, 100)); canvas.drawFastVLine(xr, y - 14, 15, rgb(90, 90, 100));
-  canvas.fillTriangle(xl, y - 14, xl, y - 7, xl + 9, y - 10, rgb(225, 50, 50));
-  canvas.fillTriangle(xr, y - 14, xr, y - 7, xr - 9, y - 10, rgb(50, 90, 225));
-  for (int i = xl + 4; i < xr - 3; i += 6) canvas.drawPixel(i, y, TRACK);
-}
-static void drawSkier(int x, int y, float lean) {
-  uint16_t ski = rgb(30, 50, 140), jacket = rgb(235, 60, 55), helmet = rgb(40, 70, 190);
-  int l5 = (int)(lean * 5), l3 = (int)(lean * 3);
-  for (int s = -1; s <= 1; s += 2) {                                                     // skis
-    canvas.drawLine(x + s * 3 - l3, y - 3, x + s * 3 + l5, y + 12, ski); canvas.drawLine(x + s * 3 - l3 + 1, y - 3, x + s * 3 + l5 + 1, y + 12, ski);
-    canvas.drawLine(x + s * 6 - l3 / 2, y - 1, x + s * 8 + l5 / 2 + s, y + 9, rgb(90, 90, 100));                    // batons
+// dessin (remaster 16 bits, planche : tools/art/arcade4.py)
+using namespace px16;
+static const Sheet ART = {skiart::SPR, skiart::BLOB};
+static void drawSnow() {                       // congeres douces tramees + cristaux, ancrees au sol
+  int off = (int)scroll;
+  for (int y = 0; y < SCR_H; y++) {
+    uint32_t wy = (uint32_t)(y + off); uint8_t* row = fb + y * 240; const uint8_t* by = BAYER[wy & 3];
+    // phases en 1/256 de tour * 256 : x*0,045+y*0,05 ; y*0,11-x*0,018 ; x*0,12
+    uint32_t p1 = wy * 522, p2 = wy * 1147, p3 = 0;
+    for (int x = 0; x < 240; x += 4, p1 += 469 * 4, p2 -= 188 * 4, p3 += 1252 * 4) {                             // relief calcule par blocs de 4 pixels
+      int n = SN[(p1 >> 8) & 255] + SN[(p2 >> 8) & 255] * 4 / 5 + SN[(p3 >> 8) & 255] / 2;                     // unite : 64 = 1,0
+      if (n >= -26) { memset(row + x, CWH, 4); continue; }
+      for (int k = 0; k < 4; k++) { int d = by[k]; uint8_t v = (n + 64) * 16 <= d * 38 + 19 ? IS + 4 : CWH; if (n < -112 + d * 2) v = ((k + wy) & 1) ? IS + 3 : IS + 4; row[x + k] = v; }
+    }
+    uint32_t h = hsh((int)(wy & 1023), 9, 6); if (h & 1) row[(h >> 3) % 240] = IB + 3;
   }
-  canvas.fillEllipse(x + l3 / 2, y + 1, 5, 6, jacket);                                  // corps
-  canvas.fillRect(x - 3 + l3 / 2, y + 4, 7, 2, rgb(50, 50, 70));                         // pantalon
-  canvas.fillCircle(x + l3 / 2, y - 6, 4, helmet);                                       // casque
-  canvas.fillRect(x - 3 + l3 / 2, y - 5, 7, 2, rgb(255, 210, 90));                       // masque
+}
+static void groundShade(int cx, int cy, int w) {
+  float iw = 1.0f / ((w + 3) * (w + 3));
+  for (int y = -3; y <= 3; y++) for (int x = -w; x < w + 3; x++) if (x * x * iw + y * y / 11.5f < 1) pset(cx + 3 + x, cy + y, ((x + y) & 1) ? IS + 3 : IB + 4);
+}
+static void put(uint8_t id, int x, int y) { blit(ART, id, x - skiart::SPR[id].w / 2, y + 3 - skiart::SPR[id].h); }
+static void drawThing(int type, int x, int y) {
+  if (type == 3) {
+    int k = (animT / 8) % 5;
+    for (int i = x - 21; i < x + 22; i += 5) { pset(i, y, IT + 3); pset(i + 1, y, IT + 3); }
+    blit(ART, (uint8_t)(skiart::S_RED0 + k), x - 25, y - 21); blit(ART, (uint8_t)(skiart::S_BLUE0 + k), x + 11, y - 21);
+  } else if (type == 2) { groundShade(x, y, 10); put(skiart::S_ROCK, x, y); }
+  else { groundShade(x, y, type ? 7 : 10); put(type ? skiart::S_PINE2 : skiart::S_PINE, x, y); }
+}
+static void drawSkier(int x, float lean) {
+  groundShade(x, SKY + 10, 5);
+  blit(ART, lean < -0.25f ? skiart::S_SKIL : lean > 0.25f ? skiart::S_SKIR : skiart::S_SKI, x - 13, SKY - 11);
+  if (state == PLAY && fabsf(lean) > 0.25f) for (int i = 0; i < 10; i++) { uint32_t h = hsh(i, animT / 3, 8); pset(x - (int)(lean * (6 + h % 9)) + (int)(h % 5) - 2, SKY + 8 - (int)((h >> 4) % 10), i & 1 ? IB + 4 : IS + 3); }   // neige soulevee
 }
 
 static void render() {
-  canvas.fillScreen(SNOW);
-  for (auto &s : specs) { canvas.drawPixel((int)s.x, (int)s.y, SNOW2); canvas.drawPixel((int)s.x + 1, (int)s.y, SNOW2); }
-  // traces
-  for (int i = 1; i < nTrk; i++) {
-    canvas.drawLine((int)trk[i - 1].xl, (int)trk[i - 1].y, (int)trk[i].xl, (int)trk[i].y, TRACK);
-    canvas.drawLine((int)trk[i - 1].xr, (int)trk[i - 1].y, (int)trk[i].xr, (int)trk[i].y, TRACK);
+  if (!fb) { canvas.fillScreen(P_B); return; }
+  drawSnow();
+  for (int i = 1; i < nTrk; i++) {             // traces
+    int y0 = (int)trk[i - 1].y, y1 = (int)trk[i].y, m = y1 > y0 ? y1 - y0 : 1;
+    for (int y = y0; y <= y1; y++) { int xl = (int)(trk[i - 1].xl + (trk[i].xl - trk[i - 1].xl) * (y - y0) / m); pset(xl - 1, y, IS + 3); pset(xl, y, IB + 4); pset(xl + 6, y, IS + 3); pset(xl + 7, y, IB + 4); }
   }
-  // objets tries par y (les plus hauts d'abord = derriere)
-  int order[20], n = 0;
-  for (int i = 0; i < 20; i++) if (objs[i].on) order[n++] = i;
-  for (int i = 1; i < n; i++) { int k = order[i], j = i - 1; while (j >= 0 && objs[order[j]].y > objs[k].y) { order[j + 1] = order[j]; j--; } order[j + 1] = k; }
-  bool skierDone = false;
-  auto drawS = [&]() { if (state != TITLE && (invul == 0 || (animT & 4))) drawSkier((int)sx, SKY, sv / 4.0f); skierDone = true; };
-  for (int k = 0; k < n; k++) {
-    const Obj &o = objs[order[k]];
-    if (!skierDone && o.y > SKY + 8) drawS();
-    if (o.type == 3) drawGate((int)o.x, (int)o.y);
-    else if (o.type == 2) drawRock((int)o.x, (int)o.y);
-    else drawTree((int)o.x, (int)o.y, o.type == 1);
-  }
-  if (!skierDone) drawS();
-  for (auto &d : deco) drawTree((int)d.x, (int)d.y, d.s);
-  // infos
-  for (auto &p : pops) if (p.t > 0) ui::popText((int)p.x, (int)p.y, p.s, p.col);
+  // objets + sapins des bords, tries par y (les plus hauts d'abord = derriere)
+  struct It { int16_t x, y; uint8_t t; } it[36]; int n = 0;
+  for (auto &o : objs) if (o.on) it[n++] = {(int16_t)o.x, (int16_t)o.y, o.type};
+  for (auto &d : deco) it[n++] = {(int16_t)d.x, (int16_t)d.y, d.s};
+  if (state != TITLE && (invul == 0 || (animT & 4))) it[n++] = {(int16_t)sx, (int16_t)(SKY + 9), 9};
+  for (int i = 1; i < n; i++) { It k = it[i]; int j = i - 1; while (j >= 0 && it[j].y > k.y) { it[j + 1] = it[j]; j--; } it[j + 1] = k; }
+  for (int k = 0; k < n; k++) { if (it[k].t == 9) drawSkier(it[k].x, sv / 4.0f); else drawThing(it[k].t, it[k].x, it[k].y); }
+  for (int i = 0; i < 22; i++) { uint32_t h = hsh(i, 3, 41); int x = ((int)(h % 240) + (int)(6 * sinf(animT * 0.04f + i)) + 240) % 240; pset(x, (int)(((h >> 4) + animT * (1 + (i & 1)) / 2) % SCR_H), i & 1 ? IB + 3 : IB + 4); }   // flocons
   char b[32];
   if (state != TITLE) {
-    snprintf(b, sizeof b, "%lu", (unsigned long)score); txtO(b, 5, 2, &fonts::Font4, rgb(30, 50, 120), TFT_WHITE);
-    if (combo >= 2) { snprintf(b, sizeof b, "x%d", combo); txtO(b, 5, 26, &fonts::Font2, rgb(220, 60, 50), TFT_WHITE); }
-    for (int i = 0; i < lives; i++) { int hx = SCR_W - 12 - i * 13; canvas.fillCircle(hx, 9, 4, rgb(40, 70, 190)); canvas.fillRect(hx - 3, 9, 7, 2, rgb(255, 210, 90)); }
+    snprintf(b, sizeof b, "%lu", (unsigned long)score); plate(2, 2, (int)strlen(b) * 4 + 9, 13); text(b, 7, 6, CWH);
+    if (combo >= 2) { snprintf(b, sizeof b, "X%d", combo); plate(2, 17, (int)strlen(b) * 4 + 9, 13); text(b, 7, 21, CGD); }
+    int w = lives * 10 + 5; plate(SCR_W - 2 - w, 2, w, 13); for (int i = 0; i < lives; i++) blit(ART, skiart::S_HEART, SCR_W - 13 - i * 10, 5);
   }
+  convert();
+  for (auto &p : pops) if (p.t > 0) ui::popText((int)p.x, (int)p.y, p.s, p.col);
   if (state == TITLE) {
-    canvas.fillRoundRect(40, 26, 160, 54, 8, rgb(24, 44, 110)); canvas.drawRoundRect(40, 26, 160, 54, 8, rgb(170, 210, 250)); canvas.drawRoundRect(42, 28, 156, 50, 6, rgb(60, 90, 170));
-    txtO("SLALOM", SCR_W / 2, 31, &fonts::Font4, rgb(255, 255, 255), rgb(30, 50, 140), textdatum_t::top_center, 1.2f);
-    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 62, &fonts::Font2, rgb(200, 225, 250), textdatum_t::top_center); }
-    else if ((millis() / 500) & 1) txt(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 64, &fonts::Font0, rgb(255, 215, 90), textdatum_t::top_center);
+    canvas.fillRoundRect(40, 30, 160, 58, 8, PAL[CBK]); canvas.fillRoundRect(42, 32, 156, 54, 7, PAL[IB + 1]); canvas.drawRoundRect(43, 33, 154, 52, 6, PAL[IB + 3]);
+    txtO("SLALOM", SCR_W / 2, 37, &fonts::Font4, PAL[CWH], PAL[IB], textdatum_t::top_center, 1.2f);
+    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txtO(b, SCR_W / 2, 67, &fonts::Font2, PAL[CWH], PAL[CBK], textdatum_t::top_center); }
+    else if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 71, &fonts::Font0, PAL[CWH], PAL[CBK], textdatum_t::top_center);
   }
   if (state == PAUSED) ui::pause();
   if (state == OVER) ui::gameOver(L("FINISHED!", "TERMINE !"), score, best, (score) > 0 && (uint32_t)(score) >= (uint32_t)(best));
@@ -221,14 +212,8 @@ void loop() {
   present(0, 0);
 }
 
-void icon(int x, int y) {
-  canvas.fillRoundRect(x, y, 64, 64, 6, SNOW);
-  canvas.drawLine(x + 36, y + 30, x + 28, y + 62, TRACK); canvas.drawLine(x + 42, y + 30, x + 34, y + 62, TRACK);
-  // clip : les arbres ne doivent pas deborder de l'icone
-  drawTree(x + 10, y + 30, false); drawTree(x + 52, y + 24, true); drawTree(x + 56, y + 58, false);
-  canvas.drawFastVLine(x + 14, y + 50, 12, rgb(90, 90, 100)); canvas.fillTriangle(x + 14, y + 50, x + 14, y + 56, x + 22, y + 53, rgb(225, 50, 50));
-  canvas.drawFastVLine(x + 40, y + 52, 10, rgb(90, 90, 100)); canvas.fillTriangle(x + 40, y + 52, x + 40, y + 57, x + 33, y + 54, rgb(50, 90, 225));
-  drawSkier(x + 30, y + 28, 0.25f);
+void icon(int x, int y) {                       // secours : le menu affiche l'icone de icons_art.h
+  canvas.fillRoundRect(x, y, 64, 64, 6, PAL[CWH]); blitSkin(ART, skiart::S_SKI, x + 19, y + 18, true); blitSkin(ART, skiart::S_RED0, x + 3, y + 34, true); blitSkin(ART, skiart::S_BLUE0, x + 46, y + 34, true);
 }
 
 }  // namespace ski

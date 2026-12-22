@@ -449,6 +449,7 @@ static void render() {
     canvas.fillRoundRect(40, 14, 160, 52, 8, rgb(255, 255, 255)); canvas.drawRoundRect(40, 14, 160, 52, 8, rgb(30, 50, 140)); canvas.drawRoundRect(42, 16, 156, 48, 6, rgb(150, 180, 240));
     txt(L("FLIGHT","AVION"), SCR_W / 2, 18, &fonts::Font4, rgb(30, 50, 140), textdatum_t::top_center, 1.3f);
     if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 52, &fonts::Font0, rgb(200, 90, 30), textdatum_t::top_center); }
+    else if ((millis() / 500) & 1) txt(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 52, &fonts::Font0, rgb(200, 90, 30), textdatum_t::top_center);
   }
   if (state == PAUSED) ui::pause();
   if (state == OVER) ui::gameOver("CRASH !", score, best, (score) > 0 && (uint32_t)(score) >= (uint32_t)(best));

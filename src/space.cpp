@@ -3,6 +3,7 @@
 //  M5 (A) = jouer ; B (cote) = recalibrer ; HAUT (PWR) = pause
 // ============================================================================
 #include "common.h"
+#include "meteors_art.h"
 
 namespace space {
 
@@ -33,7 +34,7 @@ static void reset() {
 }
 void begin() {
   pr.begin(dns("space"), false); best = pr.getInt("best", 0);
-  tilt::load();
+  tilt::load(); px16::init();
   for (auto &s : stars) s = {(float)rnd(0, SCR_W), (float)rnd(0, SCR_H), rnd(4, 20) / 10.f};
   reset(); state = TITLE; last = 0; acc = 0;
 }
@@ -55,7 +56,8 @@ static void gameOver() {
 
 static void step() {
   animT++;
-  for (auto &s : stars) { bool big = s.v > 1.5f; canvas.fillRect((int)s.x, (int)s.y, big ? 2 : 1, big ? 2 : 1, big ? P_B : P_L); }
+  // defilement des etoiles (perdu en v1.8.0) ; esp_random et pas rnd : le decor ne doit pas decaler le hasard du defi du jour
+  for (auto &s : stars) { s.y += s.v * (state == PLAY ? 1.f + speedMul * 0.4f : 1.f); if (s.y > SCR_H) { s.y = 0; s.x = (float)(esp_random() % SCR_W); } }
   for (auto &p : sparks) if (p.life > 0) { p.x += p.vx; p.y += p.vy; p.life--; }
   if (state == TITLE) return;
   if (state == OVER) { overT++; for (auto &m : mets) if (m.on) { m.y += m.vy; m.ang += m.spin; if (m.y > SCR_H + 20) m.on = false; } return; }
@@ -82,66 +84,65 @@ static void step() {
   }
 }
 
-static void drawMeteor(const Met &m) {
-  int cx = (int)m.x, cy = (int)m.y;
-  float vl = sqrtf(m.vx * m.vx + m.vy * m.vy); if (vl < 0.01f) vl = 1; float dx = -m.vx / vl, dy = -m.vy / vl;       // direction de la traine (derriere)
-  static const uint16_t TC[5] = {P_G, rgb(236, 130, 50), P_R, rgb(120, 50, 130), rgb(60, 40, 120)};
-  for (int k = 4; k >= 0; k--) {                                                                                 // traine : 5 disques de plus en plus petits et froids
-    int rr = (int)(m.r * (0.85f - k * 0.13f)); if (rr < 1) rr = 1; int d = (int)(m.r * (0.5f + k * 0.75f));
-    canvas.fillCircle(cx + (int)(dx * d), cy + (int)(dy * d), rr, TC[k]);
+// ---------------------------------------------------------------------------- dessin (remaster 16 bits, art : tools/art/meteors.py)
+using namespace px16;
+static const Sheet ART = {metart::SPR, metart::BLOB};
+
+static void drawTail(const Met &m) {           // trainee de feu tramee, ligne par ligne derriere la roche
+  float R = m.r, Ln = R * 3.1f, dx = -m.vx / (m.vy > 0.2f ? m.vy : 0.2f); int n = (int)Ln;
+  for (int u = 0; u <= n; u++) {
+    float k = u / Ln, w = R * 0.95f * powf(1 - k, 0.75f) + sinf(u * 0.6f - animT * 0.9f) * 0.9f * k; if (w < 0.5f) w = 0.5f;
+    float cx = m.x + dx * u; int y = (int)m.y - u; if (y < 0) break; if (y >= SCR_H) continue;
+    int x0 = (int)(cx - w), x1 = (int)(cx + w); if (x0 < 0) x0 = 0; if (x1 > SCR_W - 1) x1 = SCR_W - 1;
+    float base = (1 - k) * 1.25f - 0.225f, iw = 0.55f / w;
+    for (int x = x0; x <= x1; x++) {
+      float heat = base - fabsf(x - cx) * iw + (BAYER[y & 3][x & 3] + 0.5f) * (0.45f / 16);
+      if (heat <= -0.12f) continue;
+      fb[y * 240 + x] = heat > 0.95f ? CWH : heat > 0.68f ? CGD : heat > 0.42f ? IT + 3 : heat > 0.2f ? IT + 2 : heat > 0.02f ? IT + 1 : IT;
+    }
   }
-  int px[8], py[8];
-  for (int i = 0; i < 8; i++) { float a = m.ang + i * 0.7854f, r = m.r * m.shape[i] / 100.f; px[i] = cx + (int)(cosf(a) * r); py[i] = cy + (int)(sinf(a) * r); }
-  const uint16_t LT = rgb(222, 172, 124), MD = rgb(164, 112, 92), DK = rgb(98, 66, 88);
-  for (int i = 0; i < 8; i++) {                                                                                  // eclairage depuis le haut-gauche
-    float am = m.ang + (i + 0.5f) * 0.7854f, dt = cosf(am) * -0.707f + sinf(am) * -0.707f;
-    canvas.fillTriangle(cx, cy, px[i], py[i], px[(i + 1) & 7], py[(i + 1) & 7], dt > 0.35f ? LT : (dt > -0.35f ? MD : DK));
-  }
-  for (int i = 0; i < 8; i++) canvas.drawLine(px[i], py[i], px[(i + 1) & 7], py[(i + 1) & 7], P_K);              // contour noir
-  if (m.r > 6) { int ox = (int)(m.r * 0.3f * cosf(m.ang + 1.0f)), oy = (int)(m.r * 0.3f * sinf(m.ang + 1.0f)); canvas.fillCircle(cx + ox, cy + oy, m.r / 4 + 1, DK); canvas.drawPixel(cx + ox - 1, cy + oy - 1, MD); }
-  if (m.r > 10) { int ox = (int)(m.r * 0.5f * cosf(m.ang + 3.6f)), oy = (int)(m.r * 0.5f * sinf(m.ang + 3.6f)); canvas.fillCircle(cx + ox, cy + oy, 2, DK); }
-  canvas.fillRect(cx - m.r / 3, cy - m.r / 2, 2, 2, P_B);                                                        // reflet
 }
-static void drawShip(int x, int y, float bank, bool flame) {
-  int w = 10, sh = (int)(bank * 2);
-  uint16_t body = skin::c(0, P_L), dk = skin::c(1, P_M), red = skin::c(3, P_R), lt = skin::c(2, P_B);
-  if (flame) { int f = 4 + (animT & 3) * 2; canvas.fillTriangle(x - 4, y + 7, x + 4, y + 7, x, y + 9 + f + 2, P_K); canvas.fillTriangle(x - 3, y + 7, x + 3, y + 7, x, y + 8 + f, P_G); canvas.fillTriangle(x - 1, y + 7, x + 1, y + 7, x, y + 7 + f / 2, P_B); }
-  canvas.fillTriangle(x - w - 1, y + 9, x, y - 3, x + w + 1, y + 9, P_K);                                    // contour des ailes
-  canvas.fillTriangle(x - w, y + 8, x, y - 2, x + w, y + 8, dk);
-  canvas.fillTriangle(x - 5 + sh, y + 10, x + sh, y - 13, x + 5 + sh, y + 10, P_K);                         // contour du fuselage
-  canvas.fillTriangle(x - 4 + sh, y + 9, x + sh, y - 12, x + 4 + sh, y + 9, body);
-  canvas.fillTriangle(x + sh, y - 12, x + sh, y + 9, x + 4 + sh, y + 9, dk);                               // cote ombre
-  canvas.fillTriangle(x - 2 + sh, y - 5, x + sh, y - 12, x + 2 + sh, y - 5, red);
-  canvas.fillRect(x - 1 + sh, y - 3, 3, 4, P_K); canvas.fillRect(x + sh, y - 2, 1, 2, P_S);               // cockpit
-  canvas.fillRect(x - w, y + 6, 3, 3, red); canvas.fillRect(x + w - 2, y + 6, 3, 3, red);
-  canvas.drawPixel(x - 2 + sh, y + 2, lt);
+static void drawMeteor(const Met &m) {         // 10 tailles x 12 angles ; 3 roches (pierre, terre, fer)
+  int R = (int)m.r; R = R < 5 ? 5 : R > 14 ? 14 : R;
+  int a = (int)floorf(m.ang * (12 / 6.2831853f) + 0.5f) % 12; if (a < 0) a += 12;
+  static const int MAT[3] = {IE, IS, IT};
+  blit(ART, (uint8_t)(metart::S_ROCK5_0 + (R - 5) * 12 + a), (int)m.x - R - 3, (int)m.y - R - 3, IS, MAT[m.shape[0] % 3]);
+}
+static void drawShip(int x, int y, float bank, bool flame) {      // sur le canvas (ailes et nez aux couleurs du skin)
+  if (flame) blitSkin(ART, (uint8_t)(metart::S_FLAME0 + ((animT / 2) & 3)), x - 3, y + 9, true);
+  blitSkin(ART, bank < -0.25f ? metart::S_SHIPL : bank > 0.25f ? metart::S_SHIPR : metart::S_SHIP, x - 13, y - 13);
 }
 static void backdrop() {
-  ui::night(100);
-  canvas.fillRect(0, 100, SCR_W, 35, rgb(40, 28, 96)); canvas.fillRect(0, 100, SCR_W, 1, P_K);
-  for (int i = 0; i < 3; i++) canvas.fillCircle(70 + i * 70 + (i & 1) * 20, 40 + i * 14, 20 - i * 3, rgb(34 + i * 4, 24, 86 + i * 6));   // nebuleuse
-  canvas.fillCircle(26, 112, 12, P_K); canvas.fillCircle(26, 112, 11, P_R); canvas.fillCircle(24, 110, 9, P_G); canvas.fillCircle(21, 107, 3, P_B); canvas.fillRect(27, 116, 4, 2, P_R);   // planete
+  bg(metart::BG);
+  for (auto &s : stars) {                      // 3 plans d'etoiles, derriere la planete
+    int x = (int)s.x, y = (int)s.y; float px_ = x - 30, py_ = y - 112; if (px_ * px_ + py_ * py_ < 27 * 27) continue;
+    if (s.v > 1.5f) { pset(x, y, CWH); pset(x, y - 1, IB + 3); pset(x, y - 2, IB + 2); pset(x, y - 3, IB + 1); }
+    else pset(x, y, s.v > 0.9f ? IS + 3 : IS + 1);
+  }
 }
 static void render() {
+  if (!fb) { canvas.fillScreen(P_K); return; }
   backdrop();
-  for (auto &s : stars) { uint8_t b = 90 + (int)(s.v * 70); canvas.drawPixel((int)s.x, (int)s.y, rgb(b, b, b)); if (s.v > 1.5f) canvas.drawPixel((int)s.x, (int)s.y - 1, rgb(b / 2, b / 2, b / 2)); }
+  for (auto &m : mets) if (m.on) drawTail(m);
   for (auto &m : mets) if (m.on) drawMeteor(m);
-  for (auto &p : sparks) if (p.life > 0) canvas.fillRect((int)p.x, (int)p.y, 2, 2, p.life > 12 ? rgb(255, 220, 120) : rgb(230, 90, 40));
-  if (state != OVER && state != TITLE && (invul == 0 || (animT & 4))) drawShip((int)shipX, SHIP_Y, shipV / 5.0f, true);
-  if (state == TITLE) drawShip(SCR_W / 2, 100, 0, true);
+  for (auto &p : sparks) if (p.life > 0) { uint8_t c = p.life > 18 ? CWH : p.life > 12 ? CGD : p.life > 6 ? IT + 3 : IT + 1; int x = (int)p.x, y = (int)p.y; pset(x, y, c); pset(x + 1, y, c); if (p.life > 8) { pset(x, y + 1, c); pset(x + 1, y + 1, c); } }
+  char b[24];
   if (state == PLAY || state == PAUSED || state == READY) {
-    char b[16]; snprintf(b, sizeof b, "%lu", (unsigned long)(score / 10));
-    int sw = (int)strlen(b) * 8 + 10; canvas.fillRect(2, 2, sw, 17, P_K); canvas.fillRect(3, 3, sw - 2, 15, P_D); canvas.fillRect(3, 3, sw - 2, 1, P_M);
-    txt(b, 7, 3, &fonts::Font2, P_B);
-    { int lw = lives * 14 + 6, lx = SCR_W - lw - 2; canvas.fillRect(lx, 2, lw, 17, P_K); canvas.fillRect(lx + 1, 3, lw - 2, 15, P_D); canvas.fillRect(lx + 1, 3, lw - 2, 1, P_M); }
-    for (int i = 0; i < lives; i++) { int hx = SCR_W - 12 - i * 14; canvas.fillTriangle(hx - 5, 17, hx, 4, hx + 5, 17, P_K); canvas.fillTriangle(hx - 3, 16, hx, 6, hx + 3, 16, skin::c(0, P_L)); canvas.fillTriangle(hx, 6, hx, 16, hx + 3, 16, P_M); }
+    snprintf(b, sizeof b, "%lu", (unsigned long)(score / 10));
+    plate(2, 2, (int)strlen(b) * 4 + 9, 13); text(b, 7, 6, CWH);
+    int w = lives * 14 + 5; plate(SCR_W - 2 - w, 2, w, 13);
+    for (int i = 0; i < lives; i++) blitHalf(ART, metart::S_SHIP, SCR_W - 18 - i * 14, 2);
   }
+  convert();
+  if (state != OVER && state != TITLE && (invul == 0 || (animT & 4))) drawShip((int)shipX, SHIP_Y, shipV / 5.0f, true);
   if (state == TITLE) {
-    txtO(L("METEORS","METEORES"), SCR_W / 2, 10, &fonts::Font4, P_G, P_K, textdatum_t::top_center, 1.5f);
-    if (best > 0) { char b[24]; snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txt(b, SCR_W / 2, 74, &fonts::Font2, P_G, textdatum_t::top_center); }
+    drawShip(SCR_W / 2, 100, sinf(animT * 0.04f) * 0.6f, true);
+    txtO(L("METEORS","METEORES"), SCR_W / 2, 12, &fonts::Font4, PAL[CGD], PAL[CBK], textdatum_t::top_center, 1.4f);
+    if (best > 0) { snprintf(b, sizeof b, L("best %lu","record %lu"), (unsigned long)best); txtO(b, SCR_W / 2, 58, &fonts::Font2, PAL[CWH], PAL[CBK], textdatum_t::top_center); }
+    else if ((animT / 25) & 1) txtO(L("PRESS A", "APPUIE SUR A"), SCR_W / 2, 60, &fonts::Font0, PAL[CWH], PAL[CBK], textdatum_t::top_center);
   }
   if (state == PAUSED) ui::pause();
-  if (state == OVER) ui::gameOver("SHIP DESTROYED", (uint32_t)(score / 10), best, ((uint32_t)(score / 10)) > 0 && (uint32_t)((uint32_t)(score / 10)) >= (uint32_t)(best));
+  if (state == OVER) ui::gameOver(L("SHIP DESTROYED", "VAISSEAU DETRUIT"), (uint32_t)(score / 10), best, score / 10 > 0 && score / 10 >= best);
 }
 
 void loop() {
@@ -162,13 +163,9 @@ void loop() {
   present(0, 0);
 }
 
-void icon(int x, int y) {
-  canvas.fillRoundRect(x, y, 64, 64, 6, P_K);
-  canvas.fillRect(x + 2, y + 46, 60, 16, P_D);
-  canvas.fillRect(x + 8, y + 8, 2, 2, P_B); canvas.fillRect(x + 50, y + 6, 2, 2, P_L); canvas.fillRect(x + 30, y + 4, 1, 1, P_L); canvas.fillRect(x + 56, y + 34, 2, 2, P_B);
-  canvas.fillCircle(x + 46, y + 20, 11, P_K); canvas.fillCircle(x + 46, y + 20, 10, P_M); canvas.fillCircle(x + 43, y + 17, 7, P_L); canvas.fillCircle(x + 50, y + 25, 3, P_D); canvas.fillRect(x + 40, y + 14, 3, 2, P_B);
-  canvas.fillCircle(x + 14, y + 32, 7, P_K); canvas.fillCircle(x + 14, y + 32, 6, P_M); canvas.fillCircle(x + 12, y + 30, 4, P_L); canvas.fillCircle(x + 5, y + 24, 3, P_R);
-  { int sx = x + 30, sy = y + 46; canvas.fillTriangle(sx - 11, sy + 10, sx, sy - 1, sx + 11, sy + 10, P_K); canvas.fillTriangle(sx - 9, sy + 9, sx, sy + 1, sx + 9, sy + 9, P_M); canvas.fillTriangle(sx - 5, sy + 12, sx, sy - 13, sx + 5, sy + 12, P_K); canvas.fillTriangle(sx - 4, sy + 11, sx, sy - 11, sx + 4, sy + 11, P_L); canvas.fillTriangle(sx - 2, sy - 6, sx, sy - 11, sx + 2, sy - 6, P_R); canvas.fillRect(sx, sy - 3, 2, 3, P_S); canvas.fillTriangle(sx - 3, sy + 12, sx + 3, sy + 12, sx, sy + 17, P_G); }
+void icon(int x, int y) {                       // secours : le menu affiche l'icone de icons_art.h
+  canvas.fillRoundRect(x, y, 64, 64, 6, PAL[IB]);
+  blitSkin(ART, metart::S_ROCK5_0 + 9 * 12, x + 24, y + 3); blitSkin(ART, metart::S_ROCK5_0 + 3 * 12, x + 4, y + 18); drawShip(x + 32, y + 46, 0, true);
 }
 
 void preview(int cx, int cy) { drawShip(cx, cy, sinf(millis() * 0.003f) * 0.6f, true); }
