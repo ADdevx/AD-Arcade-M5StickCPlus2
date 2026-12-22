@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LPJEPIBbwpKJgqCQrfNhxOsuVwRDE8HcJ/mQetMvQuA=' 'sha256-RPSqzET5/rDOe9OKwHB2NhSkkaxi3EluMN6dx9GZXZ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C6HG36ouIZ+llDsSrLiE0IMUOfq6jjQKapJvRgRhdWs=' 'sha256-RPSqzET5/rDOe9OKwHB2NhSkkaxi3EluMN6dx9GZXZ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="AD Arcade: 18 original pixel-art games for the M5StickC Plus2, StickS3, Cardputer and M5Stack. Free to flash.">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="fr_FR">
-<meta name="ad-version" content="1.10.1">
+<meta name="ad-version" content="1.10.5">
 <link rel="alternate" hreflang="en" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=en">
 <link rel="alternate" hreflang="fr" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=fr">
 <link rel="alternate" hreflang="x-default" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/">
@@ -476,7 +476,30 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
 .dock > span { font-size: .85rem; color: var(--mute); }
 @media (max-width: 520px) { .dock > span { display: none; } }
 
+/* ---------- fetes de fin d'annee : actif si <html class="noel"> (mis par le script du 1er decembre au 6 janvier) ; images : tools/art/noel_site.py */
+.noel-only { display: none; }
+.noel .noel-only { display: block; }
+.noel { --night: #0a1230; --dusk: #14224f; --violet: #27508a; --ember: #c8323a; --line: rgba(190, 220, 255, .22); }
+.noel .nav { background: rgba(10, 18, 48, .78); }
+.noel .nav::before, .noel .nav::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 39px; pointer-events: none; background: url(img/noel/lights0.png) 50% 0 / 240px 39px repeat-x; image-rendering: pixelated; }
+.noel .nav::after { background-image: url(img/noel/lights1.png); animation: noel-blink 1.6s steps(1) infinite; }
+@keyframes noel-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+.noel .hero { padding-top: clamp(64px, 7vw, 96px); }
+.noel .logo { position: relative; margin-top: .3em; }
+.noel .logo::before { content: ""; position: absolute; z-index: 2; left: -.2em; top: -.33em; width: .84em; height: .56em; background: url(img/noel/hat.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; transform: rotate(-9deg); pointer-events: none; }
+.noel .noel-wish { display: inline-block; margin-bottom: 26px; padding: 6px 14px; font-family: var(--display); font-size: 1.05rem; color: #fff; background: repeating-linear-gradient(120deg, #a3222b 0 14px, #b92c36 14px 28px); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #7c1820; }
+.noel .btn.dl::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: url(img/noel/cap.png) 0 0 / 64px 10px repeat-x; image-rendering: pixelated; pointer-events: none; }
+.noel .sweep { background-image: repeating-linear-gradient(120deg, #c8323a 0 14px, #fff 14px 28px); }
+.noel .band .sweep { background-image: linear-gradient(#2a1606, #2a1606); }
+.noel-forest { height: 210px; margin-top: 10px; background: url(img/noel/forest.png) 50% 100% / 1920px 210px repeat-x; image-rendering: pixelated; pointer-events: none; }
+.noel .noel-forest + .facts { border-top: 0; }
+.noel .orbit::before { background: radial-gradient(closest-side, rgba(150, 200, 255, .26), transparent 70%); }
+.noel .dock { background: rgba(14, 26, 64, .9); }
+.noel footer { border-top: 0; background: rgba(10, 18, 48, .7); }
+@media (max-width: 720px) { .noel-forest { height: 140px; background-size: 1280px 140px; } .noel .nav::before, .noel .nav::after { height: 26px; background-size: 160px 26px; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .noel .nav::after { animation: none; }
   /* mouvement automatique en boucle coupe ; les transitions courtes (fondus, visite) restent */
   *, *::before, *::after { animation-iteration-count: 1 !important; }
   .eq i, .tiltdemo .bar, .tiltdemo .bar i, .flip span, .btnrow i, .final .blink, .card.in { animation: none !important; }
@@ -509,6 +532,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
   <section class="hero" id="hero">
     <div class="wrap">
       <div>
+        <p class="noel-only noel-wish" data-fr="Joyeuses fêtes !">Happy holidays!</p>
         <p class="eyebrow"><span data-fr="Firmware pour M5Stack">Firmware for M5Stack</span> · <span data-ver></span></p>
         <h1 class="logo" id="logo" aria-label="AD Arcade" translate="no">AD ARCADE</h1>
         <p class="tag" data-fr="Toute une salle d'arcade dans un stick grand comme ton pouce.">A whole arcade in a stick the size of your thumb.</p>
@@ -535,12 +559,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
     </div>
   </section>
 
+  <div class="noel-only noel-forest" aria-hidden="true"></div>
   <div class="facts">
     <div class="wrap">
       <div class="fact"><b data-count="18">18</b><span data-fr="jeux originaux">original games</span></div>
       <div class="fact"><b data-count="37">37</b><span data-fr="morceaux dans le lecteur">tunes in the music player</span></div>
       <div class="fact"><b data-count="5">5</b><span data-fr="appareils compatibles">devices supported</span></div>
-      <div class="fact"><b data-count="17">17</b><span data-fr="versions en 26 jours">releases in 26 days</span></div>
+      <div class="fact"><b data-count="20">20</b><span data-fr="versions en 6 semaines">releases in 6 weeks</span></div>
     </div>
   </div>
 
@@ -737,7 +762,11 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
         <div class="ver"><time data-fr="2 DÉC 2026">2 DEC 2026</time><h3>v1.9.6</h3><p data-fr="Médailles pour Pocket Siege et le Flipper. Choix des touches sur Cardputer. Jouable dans le navigateur.">Medals for Pocket Siege and Pinball. Cardputer key choice. Play it in your browser.</p></div>
         <div class="ver"><time data-fr="3 DÉC 2026">3 DEC 2026</time><h3>v1.9.7</h3><p data-fr="Trois fois plus de place sur StickC Plus et M5Stack. Section Aide sur le site.">Three times more room on the StickC Plus and M5Stack. Help section on the website.</p></div>
         <div class="ver"><time data-fr="3 DÉC 2026">3 DEC 2026</time><h3>v1.10.0</h3><p data-fr="Emberwood chapitre 2 et le Frost Wyrm. Remaster 16 bits de Snake, Alunissage, Poisson, Rivière, et un Tetris en hauteur.">Emberwood chapter 2 with the Frost Wyrm. 16-bit remaster of Snake, Lander, Fish, River and an upright Tetris.</p></div>
-        <div class="ver now"><time data-fr="4 DÉC 2026">4 DEC 2026</time><h3>v1.10.1</h3><p data-fr="Titres de musique lisibles, un indice sur les apparences verrouillées, son du StickS3 aligné sur les autres sticks.">Readable music titles, a hint on locked skins, StickS3 sound like the other sticks.</p></div>
+        <div class="ver"><time data-fr="4 DÉC 2026">4 DEC 2026</time><h3>v1.10.1</h3><p data-fr="Titres de musique lisibles, un indice sur les apparences verrouillées, son du StickS3 aligné sur les autres sticks.">Readable music titles, a hint on locked skins, StickS3 sound like the other sticks.</p></div>
+        <div class="ver"><time data-fr="6 DÉC 2026">6 DEC 2026</time><h3>v1.10.2</h3><p data-fr="Tetris jouable aux boutons sur le StickS3. Flipper et Snake du bon côté sur StickS3. Tetris garde A en bas avec l'écran retourné.">StickS3 Tetris with buttons. Flipper and Snake on the right side on the StickS3. Tetris keeps A at the bottom on a flipped screen.</p></div>
+        <div class="ver"><time data-fr="8 DÉC 2026">8 DEC 2026</time><h3>v1.10.3</h3><p data-fr="Sur M5Stack (écran 320x240), Tetris s'affiche debout, sans tourner l'appareil.">On the M5Stack (320x240 screen), Tetris is shown upright, no need to turn the device.</p></div>
+        <div class="ver"><time data-fr="11 DÉC 2026">11 DEC 2026</time><h3>v1.10.4</h3><p data-fr="Réglages, records et sauvegardes conservés lors des mises à jour.">Settings, records and saves are kept when you update.</p></div>
+        <div class="ver now"><time data-fr="22 DÉC 2026">22 DEC 2026</time><h3>v1.10.5</h3><p data-fr="Remaster 16 bits de Météores, Invaders, Labyrinthe, Casse-briques, Stack et Slalom. Icônes du menu redessinées. Invaders ne reste plus bloqué après la première vague.">16-bit remaster of Meteors, Invaders, Maze, Breakout, Stack and Slalom. Menu icons redrawn. Invaders no longer gets stuck after the first wave.</p></div>
       </div>
     </div>
   </section>
@@ -887,6 +916,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
 
 <div class="dock" id="dock"><b><span translate="no">AD Arcade</span></b><span><span data-ver></span> · <span data-fr="18 jeux · gratuit">18 games · free</span></span><a class="btn small" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span data-fr="Télécharger">Download</span></a></div>
 
+<div class="noel-only noel-forest" aria-hidden="true"></div>
 <footer>
   <div class="wrap">
     <span><span translate="no">AD Arcade</span> · <span data-ver></span> · <span data-fr="licence personnelle : gratuit à flasher et partager, pas à vendre.">personal license: free to flash and share, not for sale.</span></span>
@@ -901,6 +931,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
   const VNUM = document.querySelector('meta[name="ad-version"]').content, VER = 'v' + VNUM;
   document.querySelectorAll('[data-ver]').forEach(el => { el.textContent = VER; });
   const fine = matchMedia('(pointer: fine)').matches;
+  // fetes : du 1er decembre au 6 janvier, tout seul (heure du visiteur)
+  const now = new Date(), noel = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
+  document.documentElement.classList.toggle('noel', noel);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1081,20 +1114,26 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
 
   // ---- ciel
   const cv = document.getElementById('sky'), cx = cv.getContext('2d');
-  let W, H, stars = [];
+  let W, H, stars = [], flakes = [];
   function size() {
     W = cv.width = innerWidth; H = cv.height = innerHeight;
     stars = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: Math.random() * W, y: Math.random() * H * 2, z: Math.random() * .8 + .2, p: Math.random() * 6.28 }));
+    if (noel) flakes = Array.from({ length: Math.min(170, Math.round(W * H / 9500)) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: Math.random() * .8 + .2, p: Math.random() * 6.28 }));
   }
   size(); addEventListener('resize', size);
   function sky(t) {
-    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d0b24'); g.addColorStop(1, '#1d1450');
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, noel ? '#0a1230' : '#0d0b24'); g.addColorStop(1, noel ? '#1c3a72' : '#1d1450');
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     for (const s of stars) {
       const y = ((s.y - scrollY * s.z * .25) % (H * 2) + H * 2) % (H * 2); if (y > H) continue;
       const a = .35 + .65 * Math.abs(Math.sin(t / 900 * s.z + s.p));
       cx.fillStyle = s.z > .8 ? `rgba(255,236,190,${a})` : `rgba(170,160,230,${a * .8})`;
       const k = s.z > .85 ? 3 : 2; cx.fillRect(Math.round(s.x), Math.round(y), k, k);
+    }
+    for (const f of flakes) {                                   // neige : flocons carres, 3 tailles, legere derive
+      const y = ((f.y + t * .03 * (f.z + .4) - scrollY * f.z * .4) % (H + 10) + H + 10) % (H + 10) - 5;
+      const x = ((f.x + Math.sin(t / 1600 + f.p) * 14 * f.z) % W + W) % W, k = f.z > .75 ? 6 : f.z > .45 ? 4 : 3;
+      cx.fillStyle = `rgba(255,255,255,${.35 + f.z * .5})`; cx.fillRect(Math.round(x), Math.round(y), k, k);
     }
   }
 
