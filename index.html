@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-C6HG36ouIZ+llDsSrLiE0IMUOfq6jjQKapJvRgRhdWs=' 'sha256-RPSqzET5/rDOe9OKwHB2NhSkkaxi3EluMN6dx9GZXZ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dJqlm6GI4SHggRLpnwasI3n+VnVtOVpeZvIAIuUHsQk=' 'sha256-RPSqzET5/rDOe9OKwHB2NhSkkaxi3EluMN6dx9GZXZ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="AD Arcade: 18 original pixel-art games for the M5StickC Plus2, StickS3, Cardputer and M5Stack. Free to flash.">
@@ -15,6 +15,13 @@
 <meta name="ad-version" content="1.10.5">
 <link rel="alternate" hreflang="en" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=en">
 <link rel="alternate" hreflang="fr" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=fr">
+<link rel="alternate" hreflang="es" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=es">
+<link rel="alternate" hreflang="de" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=de">
+<link rel="alternate" hreflang="it" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=it">
+<link rel="alternate" hreflang="pt" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=pt">
+<link rel="alternate" hreflang="zh" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=zh">
+<link rel="alternate" hreflang="ja" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=ja">
+<link rel="alternate" hreflang="ko" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/?lang=ko">
 <link rel="alternate" hreflang="x-default" href="https://addevx.github.io/AD-Arcade-M5StickCPlus2/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230d0b24'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%23f7a722'/%3E%3Crect x='7' y='5' width='6' height='6' fill='%23050507'/%3E%3C/svg%3E">
@@ -57,7 +64,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { background: var(--night); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; overflow-x: hidden; }
+body { background: var(--night); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.6; overflow-x: hidden; font-variant-ligatures: none; /* fi et fl illisibles en Pixelify */ }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 50; background: var(--night); }
 img { max-width: 100%; display: block; }
 .px { image-rendering: pixelated; }
@@ -85,7 +92,20 @@ p { margin: 0; }
 @media (max-width: 820px) { .nav nav a:not(.btn) { display: none; } }
 .lang { font-family: var(--mono); font-size: .78rem; letter-spacing: .08em; min-width: 44px; min-height: 40px; padding: 0 10px; color: var(--mute); background: transparent; border: 1px solid var(--line); cursor: pointer; transition: color .2s, border-color .2s; }
 .lang:hover { color: var(--ink); border-color: var(--gold); }
-.lang b { color: var(--gold); font-weight: 600; }
+.lang { display: inline-flex; align-items: center; gap: 8px; }
+.langs { position: relative; }
+.lang-menu { position: absolute; z-index: 5; right: 0; top: calc(100% + 8px); width: 172px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 6px; background: var(--dusk); border: 2px solid var(--gold); box-shadow: 0 18px 40px -8px rgba(0,0,0,.7); }
+.lang-menu:not([hidden]) { display: grid; }
+.lang-menu button { min-height: 40px; padding: 6px 12px; text-align: left; font: 500 1rem/1.3 var(--body); color: var(--ink); background: none; border: 0; cursor: pointer; }
+.lang-menu button:hover { background: rgba(232, 176, 74, .18); }
+.lang-menu button[aria-current="true"] { background: var(--gold); color: #2a1606; }
+/* chinois, japonais, coreen : polices du systeme (celles du site n'ont que l'alphabet latin) */
+:root:lang(zh) { --display: "Pixelify Sans", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; --body: "Bricolage Grotesque", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; --mono: "JetBrains Mono", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", monospace; }
+:root:lang(ja) { --display: "Pixelify Sans", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif; --body: "Bricolage Grotesque", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif; --mono: "JetBrains Mono", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", monospace; }
+:root:lang(ko) { --display: "Pixelify Sans", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --body: "Bricolage Grotesque", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; --mono: "JetBrains Mono", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", monospace; }
+:root:lang(zh) :is(h2, h3), :root:lang(ja) :is(h2, h3), :root:lang(ko) :is(h2, h3) { line-height: 1.2; }
+:root:lang(ja) :is(h1, h2, h3, .tag) { word-break: auto-phrase; }
+:root:lang(ko) { word-break: keep-all; }
 
 .btn { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; font-family: var(--display); font-size: 1.05rem; text-decoration: none; border: 0; cursor: pointer; overflow: hidden;
   background: var(--gold); color: #2a1606; box-shadow: 0 4px 0 #9a6a1c, 0 0 0 2px #2a1606 inset; transition: box-shadow .12s, translate .12s; }
@@ -486,7 +506,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
 @keyframes noel-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 .noel .hero { padding-top: clamp(64px, 7vw, 96px); }
 .noel .logo { position: relative; margin-top: .3em; }
-.noel .logo::before { content: ""; position: absolute; z-index: 2; left: -.2em; top: -.33em; width: .84em; height: .56em; background: url(img/noel/hat.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; transform: rotate(-9deg); pointer-events: none; }
+.noel .logo > :first-child > .ch:first-child { position: relative; }
+.noel .logo > :first-child > .ch:first-child::before { content: ""; position: absolute; z-index: 2; left: -.19em; top: -.185em; width: .75em; height: .5em; background: url(img/noel/hat.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
 .noel .noel-wish { display: inline-block; margin-bottom: 26px; padding: 6px 14px; font-family: var(--display); font-size: 1.05rem; color: #fff; background: repeating-linear-gradient(120deg, #a3222b 0 14px, #b92c36 14px 28px); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #7c1820; }
 .noel .btn.dl::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: url(img/noel/cap.png) 0 0 / 64px 10px repeat-x; image-rendering: pixelated; pointer-events: none; }
 .noel .sweep { background-image: repeating-linear-gradient(120deg, #c8323a 0 14px, #fff 14px 28px); }
@@ -522,7 +543,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
       <a href="#specs" data-fr="Fiche technique">Specs</a>
       <a href="#faq" data-fr="FAQ">FAQ</a>
       <a href="#help" data-fr="Aide">Help</a>
-      <button type="button" class="lang" id="lang" aria-label="Lire le site en français" data-fr-label="Read the site in English" translate="no">FR</button>
+      <div class="langs" id="langs" translate="no">
+        <button type="button" class="lang" id="lang" aria-label="Choose a language" data-fr-label="Choisir la langue" aria-expanded="false" aria-controls="langMenu"><svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h5v1H3zM1 1h2v1H1zM8 1h2v1H8zM0 3h1v5H0zM10 3h1v5h-1zM1 9h2v1H1zM8 9h2v1H8zM3 10h5v1H3zM1 2h1v1H1zM9 2h1v1H9zM1 8h1v1H1zM9 8h1v1H9zM5 1h1v9H5zM1 5h9v1H1zM4 1h1v1H4zM6 1h1v1H6zM3 2h1v7H3zM7 2h1v7H7zM4 9h1v1H4zM6 9h1v1H6z"/></svg><span id="langCode">EN</span></button>
+        <div class="lang-menu" id="langMenu" hidden><button type="button" lang="en" data-l="en">English</button><button type="button" lang="fr" data-l="fr">Français</button><button type="button" lang="es" data-l="es">Español</button><button type="button" lang="de" data-l="de">Deutsch</button><button type="button" lang="it" data-l="it">Italiano</button><button type="button" lang="pt" data-l="pt">Português</button><button type="button" lang="zh" data-l="zh">中文</button><button type="button" lang="ja" data-l="ja">日本語</button><button type="button" lang="ko" data-l="ko">한국어</button></div>
+      </div>
       <a class="btn small magnet" href="https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest" target="_blank" rel="noopener"><span data-fr="Télécharger">Download</span></a>
     </nav>
   </div>
@@ -1013,8 +1037,9 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
   // ---- historique : s'ouvre sur la version la plus recente
   const tl = document.querySelector('.timeline'); tl.scrollLeft = tl.scrollWidth;
 
-  // ---- langue : anglais dans le HTML, francais dans data-fr ; choix garde dans le navigateur
-  let lang = 'en';
+  // ---- langue : anglais par defaut (dans le HTML), francais dans data-fr, autres dans lang/*.json (tools/site_lang) ; choix garde dans le navigateur
+  let lang = 'en', T = {};   // T : traductions de lang/<langue>.json (en et fr sont dans le HTML)
+  const LANGS = ['en', 'fr', 'es', 'de', 'it', 'pt', 'zh', 'ja', 'ko'], tr = en => T[en] ?? en;
   const META = [[document.querySelector('meta[name="description"]'), 'AD Arcade : 18 jeux originaux en pixel art pour M5StickC Plus2, StickS3, Cardputer et M5Stack. Gratuit à flasher.'],
     [document.querySelector('meta[property="og:description"]'), "Toute une salle d'arcade dans un stick grand comme ton pouce. 18 jeux originaux pour les consoles M5Stack."]].map(([el, fr]) => [el, el.content, fr]);
 
@@ -1028,27 +1053,44 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
     document.getElementById('binLink').href = `https://github.com/ADdevx/AD-Arcade-M5StickCPlus2/releases/latest/download/${file}`;
     document.getElementById('cmd').textContent = `esptool.py --chip ${chip} write_flash 0x0 ${file}`;
     document.getElementById('burnNote').innerHTML = burn
-      ? `${fr ? 'Lien M5Burner direct' : 'Direct M5Burner link'} : <a href="https://burner.m5stack.com/${burn}" target="_blank" rel="noopener">${devBtns[dev].textContent}</a>`
-      : (fr ? "Pas encore de fiche M5Burner pour cet appareil : utilise la commande ci-dessous." : 'No M5Burner listing for this device yet: use the command below.');
+      ? `${fr ? 'Lien M5Burner direct' : tr('Direct M5Burner link')} : <a href="https://burner.m5stack.com/${burn}" target="_blank" rel="noopener">${devBtns[dev].textContent}</a>`
+      : (fr ? "Pas encore de fiche M5Burner pour cet appareil : utilise la commande ci-dessous." : tr('No M5Burner listing for this device yet: use the command below.'));
     devBtns.forEach((b, k) => b.setAttribute('aria-checked', k === dev ? 'true' : 'false'));
   }
   devBtns.forEach((b, k) => b.addEventListener('click', () => { dev = k; renderDev(); }));
   const wallCount = document.getElementById('wallCount'), langBtn = document.getElementById('lang');
-  function countLabel() { const n = wall.querySelectorAll('.card:not([hidden])').length; wallCount.textContent = lang === 'fr' ? `${n} jeu${n > 1 ? 'x' : ''}` : `${n} game${n > 1 ? 's' : ''}`; }
-  function setLang(l) {
-    lang = l; document.documentElement.lang = l;
-    document.querySelectorAll('[data-fr]').forEach(el => { if (el.dataset.en === undefined) el.dataset.en = el.innerHTML; el.innerHTML = l === 'fr' ? el.dataset.fr : el.dataset.en; });
-    document.querySelectorAll('[data-fr-label]').forEach(el => { if (el.dataset.enLabel === undefined) el.dataset.enLabel = el.getAttribute('aria-label'); el.setAttribute('aria-label', l === 'fr' ? el.dataset.frLabel : el.dataset.enLabel); });
-    document.querySelectorAll('[data-fr-alt]').forEach(el => { if (el.dataset.enAlt === undefined) el.dataset.enAlt = el.alt; el.alt = l === 'fr' ? el.dataset.frAlt : el.dataset.enAlt; });
-    langBtn.innerHTML = l === 'fr' ? 'EN' : 'FR';
-    document.getElementById('copy').textContent = l === 'fr' ? 'Copier' : 'Copy';
+  function countLabel() { const n = wall.querySelectorAll('.card:not([hidden])').length; wallCount.textContent = lang === 'fr' ? `${n} jeu${n > 1 ? 'x' : ''}` : tr(n > 1 ? '{n} games' : '{n} game').replace('{n}', n); }
+  const langMenu = document.getElementById('langMenu'), langBox = document.getElementById('langs');
+  let want = 'en';
+  async function setLang(l) {
+    want = l; let t = {};
+    if (l !== 'en' && l !== 'fr') { try { const r = await fetch(`lang/${l}.json?v=${VNUM}`); if (!r.ok) throw 0; t = await r.json(); } catch (_) { l = 'en'; } }
+    if (want !== l && l !== 'en') return;   // une autre langue a ete choisie pendant le chargement
+    T = t; lang = l; document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
+    const pick = (en, fr) => l === 'fr' ? fr : tr(en);
+    document.querySelectorAll('[data-fr]').forEach(el => { if (el.dataset.en === undefined) el.dataset.en = el.innerHTML; el.innerHTML = pick(el.dataset.en, el.dataset.fr); });
+    document.querySelectorAll('[data-fr-label]').forEach(el => { if (el.dataset.enLabel === undefined) el.dataset.enLabel = el.getAttribute('aria-label'); el.setAttribute('aria-label', pick(el.dataset.enLabel, el.dataset.frLabel)); });
+    document.querySelectorAll('[data-fr-alt]').forEach(el => { if (el.dataset.enAlt === undefined) el.dataset.enAlt = el.alt; el.alt = pick(el.dataset.enAlt, el.dataset.frAlt); });
+    document.getElementById('langCode').textContent = l.toUpperCase();
+    langMenu.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.l === l ? 'true' : 'false'));
+    document.getElementById('copy').textContent = pick('Copy', 'Copier');
     countLabel(); renderDev();
-    META.forEach(([el, en, fr]) => { el.content = l === 'fr' ? fr : en; });
+    META.forEach(([el, en, fr]) => { el.content = pick(en, fr); });
   }
-  let saved = null; try { saved = localStorage.getItem('ad-lang'); } catch (_) {}
+  let saved = null; try { saved = localStorage.getItem('ad-lang2'); } catch (_) {}   // "ad-lang" : ancien choix, ignore
   const asked = new URLSearchParams(location.search).get('lang');
-  setLang(asked === 'fr' || asked === 'en' ? asked : saved || ((navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en'));
-  langBtn.addEventListener('click', () => { setLang(lang === 'fr' ? 'en' : 'fr'); try { localStorage.setItem('ad-lang', lang); } catch (_) {} });
+  setLang(LANGS.includes(asked) ? asked : LANGS.includes(saved) ? saved : 'en');
+  function openLang(on) { langMenu.hidden = !on; langBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  langBtn.addEventListener('click', () => { openLang(langMenu.hidden); if (!langMenu.hidden) langMenu.querySelector('[aria-current="true"]').focus({ preventScroll: true }); });
+  langMenu.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setLang(b.dataset.l); try { localStorage.setItem('ad-lang2', b.dataset.l); } catch (_) {} openLang(false); langBtn.focus(); });
+  langBox.addEventListener('keydown', e => {
+    if (langMenu.hidden) return;
+    if (e.key === 'Escape') { openLang(false); langBtn.focus(); }
+    const k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!k) return;
+    e.preventDefault(); const all = [...langMenu.children], n = all.indexOf(document.activeElement); all[(n + k + all.length) % all.length].focus();
+  });
+  document.addEventListener('pointerdown', e => { if (!langBox.contains(e.target)) openLang(false); });
+  langBox.addEventListener('focusout', e => { if (e.relatedTarget && !langBox.contains(e.relatedTarget)) openLang(false); });
 
   // ---- filtre du mur : inclinaison / boutons (Tetris et Snake comptent dans les deux)
   const fbtns = document.querySelectorAll('.wall-bar button');
@@ -1216,7 +1258,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 30px; justify-content: 
 
   document.getElementById('copy').addEventListener('click', e => {
     const txt = document.getElementById('cmd').textContent, b = e.currentTarget, fr = lang === 'fr';
-    navigator.clipboard.writeText(txt).then(() => { b.textContent = fr ? 'Copié' : 'Copied'; setTimeout(() => b.textContent = fr ? 'Copier' : 'Copy', 1500); })
+    navigator.clipboard.writeText(txt).then(() => { b.textContent = fr ? 'Copié' : tr('Copied'); setTimeout(() => b.textContent = lang === 'fr' ? 'Copier' : tr('Copy'), 1500); })
       .catch(() => { const s = getSelection(), r = document.createRange(); r.selectNodeContents(document.getElementById('cmd')); s.removeAllRanges(); s.addRange(r); });
   });
 })();
